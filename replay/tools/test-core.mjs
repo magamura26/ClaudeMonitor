@@ -159,4 +159,26 @@ assert.equal(shell('D="c:/tmp/x"; python run.py'),'shell:python','a segment that
 const many = buildIndex(Array.from({length:6},(_,i)=>({k:'in',seq:i+1,t:i+1,ev:'tool.call',data:{tool:'Read',file_path:`/r/d${i%2}/f${i}.ts`}})));
 assert.equal(buildGraph(many.timeline,3).byDir,true,'past the file limit, files fold into folders');
 assert.equal(buildGraph(many.timeline,3).resources.size,2);
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, and ${sample.frames.length} sample frame boundaries.`);
+// Waterfall: turns of requests, the calls each asked for, subagent turns under their Agent call.
+const wf = sample.waterfall;
+const mainSteps = raw.filter(r=>r.k==='step'&&r.agent==='main');
+assert.equal(wf.top.length,new Set(mainSteps.map(r=>r.turn)).size,'one top-level turn per main turn');
+assert.equal(wf.top[0].steps.length,mainSteps.filter(r=>r.turn===wf.top[0].turn).length);
+assert.equal(wf.turns.reduce((n,t)=>n+t.steps.reduce((m,x)=>m+x.tools.length,0),0),sample.timeline.lanes.reduce((n,l)=>n+l.tools.length,0),'every tool call is under a request');
+const first = wf.top[0].steps[0];
+assert.deepEqual(plain(first.segments.map(g=>g.kind)),['waiting','thinking','writing','input'],'request split into waiting, thinking, writing, tool input');
+assert.ok(first.tools.every(b=>first.toolIds.includes(b.id)),'calls matched to the request whose tool block named them');
+assert.equal(first.stop.reason,'tool_use');
+const spawnCall = wf.top[0].steps.flatMap(x=>x.tools).find(b=>b.kind==='agent');
+assert.equal(spawnCall.subTurns?.length,1,'the subagent turn sits under the Agent call that started it');
+assert.equal(spawnCall.subTurns[0].agent,'rounding-tests');
+assert.ok(wf.top[0].prompt.startsWith('Checkout sometimes shows'),'turn labelled with its prompt');
+assert.ok(wf.top[0].t1>=Math.max(...wf.top[0].steps.map(x=>x.t1)),'turn ends after its last request');
+const reminder = buildIndex([
+  {k:'msg',seq:1,t:1,agent:'main',i:0,role:'user',content:[{type:'text',text:'<system-reminder>ignore me</system-reminder>'},{type:'text',text:'Fix the bug'}]},
+  {k:'step',seq:2,t:1,agent:'main',turn:'t1',step:0,model:'claude-opus-5-5',msgs:1},
+  {k:'stop',seq:3,t:5,agent:'main',turn:'t1',step:0,reason:'end_turn'}
+]).waterfall;
+assert.equal(reminder.top[0].prompt,'Fix the bug','system reminders are not the prompt');
+assert.deepEqual(plain(reminder.top[0].steps[0].segments.map(g=>[g.kind,g.t0,g.t1])),[['waiting',1,5]],'a request with no blocks is all waiting');
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, and ${sample.frames.length} sample frame boundaries.`);
