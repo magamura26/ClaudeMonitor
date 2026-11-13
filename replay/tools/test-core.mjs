@@ -120,4 +120,24 @@ for(const t of [sample.start-1,...raw.filter(r=>r.k==='frame').flatMap(r=>[r.t-1
 }
 assert.ok(raw.some(r=>r.k==='frame' && Object.values(r.agents||{}).includes(null)),'sample removes an agent');
 assert.ok(raw.filter(r=>r.k==='frame'&&r.key).length>=2,'sample has multiple keyframes');
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, and ${sample.frames.length} sample frame boundaries.`);
+// Timeline: a lane per agent, tool calls paired with their results, phases from the model stream.
+const tl = sample.timeline;
+assert.equal(tl.lanes[0].id,'main','main lane first');
+assert.equal(tl.lanes.length,new Set(raw.filter(r=>r.k==='in'&&r.ev==='tool.call').map(r=>r.agent??r.data?.agentId??'main')).size,'one lane per agent with tool calls');
+const calls = raw.filter(r=>r.k==='in'&&r.ev==='tool.call').length;
+assert.equal(tl.lanes.reduce((n,l)=>n+l.tools.length,0),calls,'every tool call is a bar');
+for (const l of tl.lanes) for (const b of l.tools) { assert.ok(b.t1>=b.t0); assert.ok(b.kind && b.label); }
+const failed = raw.filter(r=>r.k==='err'&&raw.find(i=>i.k==='in'&&i.seq===r.of)?.ev==='tool.call').length;
+assert.equal(tl.lanes.flatMap(l=>l.tools).filter(b=>b.status==='error').length,failed,'failed calls are marked');
+assert.ok(tl.lanes.every(l=>l.phases.length>0),'phases from the model stream when frames carry no spans');
+assert.equal(tl.turns.length,new Set(raw.filter(r=>r.k==='step'&&r.agent==='main').map(r=>r.turn)).size);
+const spans = buildIndex([
+  {k:'head',seq:1,t:0,v:2},
+  {k:'frame',seq:2,t:10,key:true,agents:{main:{status:'running',model:'claude-opus-5-5',spans:[{phase:'thinking',t0:5,t1:8},{phase:'tool',t0:8}]}},ops:[{id:'u1',agentId:'main',tool:'Read',kind:'read',label:'a.ts',startedAt:8,status:'running'}]},
+  {k:'in',seq:3,t:8,ev:'tool.call',data:{tool:'Read',tool_use_id:'u1',file_path:'/x/a.ts'}},
+  {k:'out',seq:4,t:12,of:3,ev:'tool.call',dur:4,data:{isError:true}},
+  {k:'frame',seq:5,t:13,agents:{main:{status:'idle',model:'claude-opus-5-5',spans:[{phase:'tool',t0:8,t1:12},{phase:'writing',t0:12,t1:13}]}}}
+]).timeline;
+assert.deepEqual(plain(spans.lanes[0].phases.map(p=>[p.phase,p.t0,p.t1])),[['thinking',5,8],['tool',8,12],['writing',12,13]],'spans collected across frames, open ones closed later');
+assert.deepEqual(plain([spans.lanes[0].tools[0].kind,spans.lanes[0].tools[0].label,spans.lanes[0].tools[0].status,spans.lanes[0].tools[0].t1]),['read','a.ts','error',12]);
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, and ${sample.frames.length} sample frame boundaries.`);

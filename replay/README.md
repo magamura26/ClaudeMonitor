@@ -16,7 +16,8 @@ On other systems the default directory is `~/.claude/claude-monitor/`. The plugi
 
 ## Controls
 
-- Drag the timeline to seek. Blue ticks mark engine events, peach ticks mark main-agent turn boundaries, and pink ticks mark errors.
+- The **Timeline** shows one lane per agent: model phases (thinking, writing, waiting, tool run) on top, tool calls below, coloured by kind, with failed calls outlined. Wheel zooms around the pointer, drag or shift+wheel pans, double-click or **Fit** (or **0**) shows the whole session, **+**/**-** zoom. Hover a bar for its tool, label, duration and status; click it to jump there and expand its `tool.call` event. **Follow playhead** keeps the playhead in view during playback. Dashed lines mark where a subagent started; peach marks are main-agent turns. Bars after the playhead are dimmed.
+- Drag the overview strip's slider to seek; the blue box on it is the timeline's window. Blue ticks mark engine events, peach ticks mark main-agent turn boundaries, and pink ticks mark errors.
 - Play or pause with the button or **Space**. Choose **1×**, **4×**, **16×**, or **60×** speed. Playback stops at the end; Play starts it again.
 - Use the previous/next buttons or **Left/Right arrow** to step through engine events. Keyboard shortcuts leave form controls alone.
 - Expand thinking, tool calls, tool results, and reply usage in the conversation. **Follow** scrolls to the latest entry as playback advances.
