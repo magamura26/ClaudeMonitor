@@ -89,6 +89,15 @@ assert.equal(stateAt(twoWriters,5700).say,'main 3','busier writer keeps the moni
 assert.ok(stateAt(twoWriters,5700).agents.main,'second writer keyframe does not reset agents');
 assert.equal(stateAt(twoWriters,11000).say,'main 9');
 assert.equal(stateAt(buildIndex([{k:'head',seq:1,t:1,v:2},{k:'frame',seq:2,t:1,key:true,say:'only'}]),5).say,'only');
+// A reload: the old run stops at seq 3, the new run counts past it; its lines stay with the new writer.
+const reload=buildIndex([
+  {k:'head',seq:1,t:1000,v:2},{k:'frame',seq:2,t:1000,key:true,agents:{old:{status:'idle'}},say:'old'},{k:'frame',seq:3,t:2000,say:'old 2'},
+  {k:'head',seq:1,t:3000,v:2},{k:'frame',seq:2,t:3000,key:true,agents:{fresh:{status:'running'}},say:'new'},
+  {k:'frame',seq:3,t:4000,say:'new 3'},{k:'frame',seq:4,t:5000,say:'new 4'},{k:'frame',seq:5,t:6000,say:'new 5'}
+]);
+assert.equal(reload.writers.length,2);
+assert.equal(reload.writers[1].frames.length,4,'frames past the old run seq stay with the new writer');
+assert.ok(stateAt(reload,6000).agents.fresh && !stateAt(reload,6000).agents.old,'state after the reload is the new run only');
 
 const path = process.argv[2] || new URL('../samples/session_sample.log',import.meta.url);
 const raw = (await readFile(path,'utf8')).split(/\r?\n/).filter(Boolean).map(JSON.parse);

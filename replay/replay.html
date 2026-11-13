@@ -94,7 +94,7 @@ function buildIndex(records) {
       latestTurn.set(agent,r.turn);
     }
     var w = -1;
-    writerLast.forEach((last, i) => { if (last < r.seq && (w < 0 || last > writerLast[w])) w = i; });
+    writerLast.forEach((last, i) => { if (last < r.seq && (w < 0 || last >= writerLast[w])) w = i; });
     if (w < 0 || r.seq === 1) { writerLast.push(r.seq); w = writerLast.length - 1; } else writerLast[w] = r.seq;
     if (r.k === 'frame') { frames.push(r); frameWriter.set(r, w); }
     if (['in','out','err'].includes(r.k)) { events.push({r,order,agent}); names.add(String(r.ev ?? '(unnamed)')); agentIds.add(agent); }

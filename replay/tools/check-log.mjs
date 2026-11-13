@@ -54,7 +54,7 @@ try {
     // starts a new writer that may write alongside the old one: a line continues the writer whose
     // last seq is the highest below its own.
     let writer = -1;
-    writers.forEach((last, i) => { if (last < record.seq && (writer < 0 || last > writers[writer])) writer = i; });
+    writers.forEach((last, i) => { if (last < record.seq && (writer < 0 || last >= writers[writer])) writer = i; });
     if (writer < 0 || (record.seq === 1 && writers.length > 0)) {
       assert(writers.length === 0 || record.seq === 1, 'seq must increase within a writer (a new writer starts at 1)');
       if (writers.length > 0) {
