@@ -7,6 +7,8 @@ export type Feature = (typeof FEATURES)[number]
 export type Switches = Record<Feature, boolean> & {
   density: 'compact' | 'normal'
   bandLayout: 'auto' | 'wide' | 'compact'
+  paneLayout: 'auto' | 'wide' | 'compact'
+  tabStyle: 'pill' | 'underline' | 'boxed'
   stallMinutes: number
   repeatCount: number
   watchdogNotify: boolean
@@ -27,6 +29,8 @@ export function readSwitches(options: PluginOptions): Switches {
     ...switches,
     density: options.density === 'normal' ? 'normal' : 'compact',
     bandLayout: options.bandLayout === 'wide' || options.bandLayout === 'compact' ? options.bandLayout : 'auto',
+    paneLayout: options.paneLayout === 'wide' || options.paneLayout === 'compact' ? options.paneLayout : 'auto',
+    tabStyle: options.tabStyle === 'underline' || options.tabStyle === 'boxed' ? options.tabStyle : 'pill',
     stallMinutes: num(options.stallMinutes, 5, 1),
     repeatCount: num(options.repeatCount, 3, 2),
     watchdogNotify: options.watchdogNotify === true,

@@ -10,6 +10,8 @@ import { MAIN } from '../core/state'
 import { clip, fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, PHASE_COLOR, PHASE_LABEL, rowText, shortModel, spinner, totalTokens } from '../core/style'
 import type { Switches } from '../core/switches'
 import { cctopBody } from './cctop'
+import { kit, svgSize } from './kit'
+import { usageBody } from './usage'
 import { filesBody } from './filetree'
 
 export const DECK_PANE = 'deck'
@@ -20,7 +22,8 @@ const ops = atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
 const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
 const alerts = atom({ plugin: 'agentdeck', key: 'alerts' } as const, {} as Record<string, string>)
 const cmdFilter = atom({ plugin: 'agentdeck', key: 'cmdFilter' } as const, 'all' as 'all' | 'failed')
-const bandLayout = atom({ plugin: 'agentdeck', key: 'bandLayout' } as const, null as BandLayout | null)
+const paneLayout = atom({ plugin: 'agentdeck', key: 'paneLayout' } as const, null as BandLayout | null)
+const wrapRows = atom({ plugin: 'agentdeck', key: 'wrapRows' } as const, false)
 
 const PX_PER_CELL = 7.8
 
@@ -69,26 +72,59 @@ export function deckPane(on: On, s: Switches) {
     }
     if (s.filetree) tabs.push({ id: 'files', label: 'Files' })
     if (s.cctop) tabs.push({ id: 'top', label: 'Top' })
+    if (s.agents) tabs.push({ id: 'usage', label: 'Usage' })
     const want = await read($, deckTab)
     const tab = tabs.some(x => x.id === want) ? want : (tabs[0]?.id ?? 'live')
 
-    const header = (
-      <Box flexDirection="row" gap={1}>
-        {tabs.map((x, i) => (
-          <Button key={`tab:${x.id}`} label={x.label} hotkey={String(i + 1)} variant={x.id === tab ? 'primary' : undefined} onPress={() => update($, deckTab, () => x.id)} />
-        ))}
-      </Box>
-    )
-    const section = (title: string, extra?: string) => (
-      <Text key={`h:${title}`} bold {...t}>
-        {title}
-        {extra !== undefined && <Text dimColor> {extra}</Text>}
-      </Text>
-    )
+    // The tab strip in the chosen style; every style keeps the same keys and hotkeys.
+    const isGraphic = e.surface !== 'terminal'
+    const pick = (id: DeckTab) => () => update($, deckTab, () => id)
+    const header =
+      s.tabStyle === 'underline' ? (
+        <Box flexDirection="row" gap={2} flexWrap="wrap">
+          {tabs.map((x, i) => (
+            <Button key={`tab:${x.id}`} plain hotkey={String(i + 1)} onPress={pick(x.id)}>
+              <Text color={x.id === tab ? '#d97757' : undefined} dimColor={x.id !== tab} bold={x.id === tab} underline={x.id === tab}>
+                {x.label}
+              </Text>
+            </Button>
+          ))}
+        </Box>
+      ) : s.tabStyle === 'boxed' ? (
+        <Box flexDirection="row" gap={0} flexWrap="wrap">
+          {tabs.map((x, i) => (
+            <Box
+              key={`tb:${x.id}`}
+              borderStyle="single"
+              borderColor={x.id === tab ? '#d97757' : undefined}
+              borderDimColor={x.id !== tab}
+              backgroundColor={isGraphic && x.id === tab ? '#2a1d17' : undefined}
+              paddingX={1}
+            >
+              <Button key={`tab:${x.id}`} plain hotkey={String(i + 1)} onPress={pick(x.id)}>
+                <Text color={x.id === tab ? '#f3c2ad' : undefined} dimColor={x.id !== tab} bold={x.id === tab}>
+                  {x.label}
+                </Text>
+              </Button>
+            </Box>
+          ))}
+        </Box>
+      ) : (
+        <Box flexDirection="row" gap={1} flexWrap="wrap">
+          {tabs.map((x, i) => (
+            <Button key={`tab:${x.id}`} label={x.label} hotkey={String(i + 1)} variant={x.id === tab ? 'primary' : 'secondary'} onPress={pick(x.id)} />
+          ))}
+        </Box>
+      )
+    const k = kit(ui, e.surface, t)
+    const section = k.label
+    const wrap = await read($, wrapRows)
+    const wrapTool = { key: 'wrap', label: wrap ? 'Wrap: on' : 'Wrap: off', isOn: wrap, hotkey: 'w', onPress: () => update($, wrapRows, w => !w) }
     const show = (id: string) => (id === MAIN ? $.ui.view({}) : $.ui.view({ agentId: id }))
 
-    if (tab === 'files') return (<Box flexDirection="column">{header}{await filesBody($, e, s.density, s.diff)}</Box>)
-    if (tab === 'top') return (<Box flexDirection="column">{header}{await cctopBody($, e, s)}</Box>)
+    if (tab === 'files') return (<Box flexDirection="column" gap={1}>{header}{await filesBody($, e, s.density, s.diff)}</Box>)
+    if (tab === 'usage') return (<Box flexDirection="column" gap={1}>{header}{await usageBody($, e, s)}</Box>)
+    if (tab === 'top') return (<Box flexDirection="column" gap={1}>{header}{await cctopBody($, e, s)}</Box>)
 
     // The Live view: the drawing, what runs now, the plan and the recent calls.
     const liveBody = async (live: Live) => {
@@ -97,18 +133,23 @@ export function deckPane(on: On, s: Switches) {
       const working = live.lanes.filter(l => l.agent.status === 'running')
       const recent = live.ops.filter(o => o.status !== 'running').slice(-14).reverse()
       const { done, total } = planCounts(live.plan)
-      const width = Math.max(280, Math.min(1400, cols * PX_PER_CELL))
-      const drawing = activitySvg(live, await layoutMode($, s), width, Math.min(140, 40 + live.lanes.length * 18), 120_000)
+      // The pane's width in pixels, from its columns; the drawing is made at it and given exactly that box.
+      const width = Math.max(280, Math.min(1600, (cols - 1) * PX_PER_CELL))
+      const drawing = activitySvg(live, await layoutMode($, s, 'pane'), width, Math.min(140, 40 + live.lanes.length * 18), 120_000, true)
+      const size = svgSize(drawing.source)
       return (
-        <Box key="live" flexDirection="column">
+        <Box key="live" flexDirection="column" gap={1}>
           {Svg !== undefined && (
-            <Box flexDirection="column" alignItems="center">
-              <Svg source={drawing.source} alt={`${live.hud.title}. ${live.hud.detail}`} isInteractive />
-              <Button key="layout" label={drawing.compact ? 'wide view' : 'compact view'} plain dimColor onPress={() => update($, bandLayout, () => (drawing.compact ? 'wide' : 'compact'))} />
+            <Box flexDirection="column" gap={1}>
+              <Svg source={drawing.source} alt={`${live.hud.title}. ${live.hud.detail}`} width={size?.width} height={size?.height} isInteractive />
+              {k.toolbar('layout', [
+                { key: 'lay:compact', label: 'Compact', isOn: drawing.compact, onPress: () => update($, paneLayout, () => 'compact') },
+                { key: 'lay:wide', label: 'Wide', isOn: !drawing.compact, onPress: () => update($, paneLayout, () => 'wide') },
+              ])}
             </Box>
           )}
           {section('Now', live.turn.isRunning ? fmtAge(now - live.turn.startedAt) : 'idle')}
-          {working.length === 0 && live.running.length === 0 && <Text dimColor {...t}>  Nothing running. The next turn shows up here as it happens.</Text>}
+          {working.length === 0 && live.running.length === 0 && k.notice('idle', 'Nothing running. The next turn shows up here as it happens.')}
           {working.map(l => (
             <Button key={`w:${l.id}`} plain onPress={() => show(l.id)}>
               <Text color={PHASE_COLOR[l.agent.phase ?? 'waiting']} {...t}>
@@ -166,7 +207,7 @@ export function deckPane(on: On, s: Switches) {
       )
     }
 
-    if (tab === 'live') return (<Box flexDirection="column">{header}{await liveBody(live)}</Box>)
+    if (tab === 'live') return (<Box flexDirection="column" gap={1}>{header}{await liveBody(live)}</Box>)
 
     if (tab === 'agents') {
       // The engine's list gives the tree and the status; ours adds phase, tokens and calls.
@@ -186,18 +227,12 @@ export function deckPane(on: On, s: Switches) {
       walk(MAIN, 1)
 
       return (
-        <Box flexDirection="column">
+        <Box flexDirection="column" gap={1}>
           {header}
-          <Box flexDirection="row" gap={1}>
-            <Button
-              key="clear"
-              label="clear finished"
-              plain
-              dimColor
-              onPress={() => update($, agents, a => Object.fromEntries(Object.entries(a).filter(([id, x]) => id === MAIN || x.status === 'running')))}
-            />
-          </Box>
-          {rows.length === 1 && <Text dimColor {...t}>No subagents yet: each one the model or a plugin starts appears under main.</Text>}
+          {k.toolbar('agents', [
+            { key: 'clear', label: 'Clear finished', onPress: () => update($, agents, a => Object.fromEntries(Object.entries(a).filter(([id, x]) => id === MAIN || x.status === 'running'))) },
+          ])}
+          {rows.length === 1 && k.notice('nosub', 'No subagents yet. Each one the model or a plugin starts appears under main.')}
           {rows.map(({ id, depth }) => {
             const a = known[id]
             const i = info.get(id)
@@ -259,86 +294,104 @@ export function deckPane(on: On, s: Switches) {
       const running = live.tasks.filter(isProcRunning)
       const ended = live.tasks.filter(x => !isProcRunning(x)).slice(-12).reverse()
       const fg = live.running.filter(o => o.kind === 'bash' || o.kind === 'agent')
-      const row = (x: DeckTask, isLive: boolean) => (
-        <Box key={`t:${x.id}`} flexDirection="column">
-          <Text {...t}>
-            {'  '}
-            <Text color={isLive ? '#34d399' : '#64748b'}>{isLive && x.type !== 'cron' ? spinner(now) : (TASK_GLYPH[x.type] ?? '•')}</Text>{' '}
-            <Text bold={isLive} dimColor={!isLive}>{clip(x.description || x.id, Math.max(16, cols - 34))}</Text>
-            <Text dimColor>
-              {' '}
-              {x.type} · {x.status}
-              {x.startedAt !== undefined ? ` · ${fmtAge((x.endedAt ?? now) - x.startedAt)}` : ''}
-            </Text>
-          </Text>
-          {x.command !== undefined && x.command !== x.description && (
-            <Text dimColor {...t}>
-              {'    '}
-              {x.type === 'cron' ? '⏲ ' : '$ '}
-              {clip(x.command, Math.max(16, cols - 8))}
-            </Text>
-          )}
-        </Box>
-      )
+      // Wide panes get the command in a column of its own; narrow ones under the name, shown when wrapping.
+      const isWide = cols >= 100
+      const procCols = [
+        { key: 'st', label: '', width: 2 },
+        { key: 'type', label: 'type', width: 9 },
+        { key: 'name', label: 'name', grow: true },
+        ...(isWide ? [{ key: 'cmd', label: 'command', grow: true }] : []),
+        { key: 'status', label: 'status', width: 10 },
+        { key: 'age', label: 'age', width: 7, align: 'right' as const },
+      ]
+      const procRow = (x: DeckTask, isLive: boolean) => {
+        const cmd = x.command !== undefined && x.command !== x.description ? `${x.type === 'cron' ? '⏲ ' : '$ '}${x.command}` : ''
+        const name = x.description || x.id
+        return {
+          key: x.id,
+          cells: {
+            st: { text: isLive && x.type !== 'cron' ? spinner(now) : (TASK_GLYPH[x.type] ?? '•'), color: isLive ? '#34d399' : '#64748b' },
+            type: { text: x.type, dim: true },
+            name: { text: isWide || !wrap || cmd === '' ? name : `${name}\n${cmd}`, bold: isLive, dim: !isLive },
+            cmd: { text: cmd, mono: true, dim: true },
+            status: { text: x.status, color: isLive ? '#34d399' : undefined, dim: !isLive },
+            age: { text: x.startedAt !== undefined ? fmtAge((x.endedAt ?? now) - x.startedAt) : '—', dim: true },
+          },
+        }
+      }
       return (
-        <Box flexDirection="column">
+        <Box flexDirection="column" gap={1}>
           {header}
+          {k.toolbar('procs', [wrapTool])}
           {section('Background', running.length === 0 ? 'none running' : `${running.length} running`)}
-          {running.length === 0 && (
-            <Text dimColor {...t}>  Background shells, monitors, agents, workflows and crons show here. The list refreshes as each one starts and when a turn ends.</Text>
-          )}
-          {running.map(x => row(x, true))}
+          {k.grid({ key: 'bg', cols: procCols, rows: running.map(x => procRow(x, true)), wrap, empty: 'Background shells, monitors, agents, workflows and crons show here as each one starts.' })}
           {fg.length > 0 && section('Foreground', `${fg.length} running`)}
-          {fg.map(o => (
-            <Text key={`f:${o.id}`} {...t}>
-              {'  '}
-              <Text color={KIND_COLOR[o.kind]}>{spinner(now)}</Text> {clip(opTitle(o), Math.max(16, cols - 20))} <Text dimColor>{opDuration(o, now)}</Text>
-            </Text>
-          ))}
-          {ended.length > 0 && section('Finished')}
-          {ended.map(x => row(x, false))}
+          {fg.length > 0 &&
+            k.grid({
+              key: 'fg',
+              cols: [
+                { key: 'st', label: '', width: 2 },
+                { key: 'what', label: 'what', grow: true },
+                { key: 'age', label: 'age', width: 7, align: 'right' as const },
+              ],
+              rows: fg.map(o => ({ key: o.id, cells: { st: { text: spinner(now), color: KIND_COLOR[o.kind] }, what: { text: opTitle(o), mono: o.kind === 'bash' }, age: { text: opDuration(o, now), dim: true } } })),
+              wrap,
+            })}
+          {ended.length > 0 && section('Finished', String(ended.length))}
+          {ended.length > 0 && k.grid({ key: 'done', cols: procCols, rows: ended.map(x => procRow(x, false)), wrap })}
         </Box>
       )
     }
 
-    // cmds: every shell command this session, newest first; a press copies it.
+    // cmds: every shell command this session, newest first, as a grid; ⧉ copies one.
     const filter = await read($, cmdFilter)
     const all = live.ops.filter(o => o.kind === 'bash')
     const failed = all.filter(o => o.status === 'error' || o.status === 'denied')
     const shown = (filter === 'failed' ? failed : all).slice(-80).reverse()
+    const hasAgents = cols >= 80 && shown.some(o => o.agentId !== MAIN)
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" gap={1}>
         {header}
-        <Box flexDirection="row" gap={1}>
-          <Button key="c:all" label={`all ${all.length}`} hotkey="a" variant={filter === 'all' ? 'primary' : undefined} onPress={() => update($, cmdFilter, () => 'all')} />
-          <Button key="c:failed" label={`failed ${failed.length}`} hotkey="f" variant={filter === 'failed' ? 'primary' : undefined} onPress={() => update($, cmdFilter, () => 'failed')} />
-          <Text dimColor {...t}>
-            press a command to copy it
-          </Text>
-        </Box>
-        {shown.length === 0 && <Text dimColor {...t}>{filter === 'failed' ? 'No failed commands.' : 'No commands run yet.'}</Text>}
-        {shown.map(o => (
-          <Button
-            key={`cmd:${o.id}`}
-            plain
-            onPress={async press => {
-              await $.ui.copy({ text: o.label, surface: press.surface })
-              $.ui.toast('Command copied')
-            }}
-          >
-            <Text color={opColor(o)} {...t}>
-              {opGlyph(o, now)}
-            </Text>{' '}
-            <Text dimColor {...t}>
-              {opDuration(o, now).padStart(6)} {o.tool === 'Bash' ? 'sh' : o.tool === 'PowerShell' ? 'ps' : 'mon'}
-              {o.bgId !== undefined ? ' bg' : '   '}
-            </Text>{' '}
-            <Text {...t} mono>
-              {clip(o.label, Math.max(20, cols - 18))}
-            </Text>
-            {o.agentId !== MAIN && <Text dimColor {...t}> · {clip(agentName(o.agentId, known[o.agentId]), 16)}</Text>}
-          </Button>
-        ))}
+        {k.toolbar(
+          'cmds',
+          [
+            { key: 'c:all', label: `All ${all.length}`, hotkey: 'a', isOn: filter === 'all', onPress: () => update($, cmdFilter, () => 'all') },
+            { key: 'c:failed', label: `Failed ${failed.length}`, hotkey: 'f', isOn: filter === 'failed', onPress: () => update($, cmdFilter, () => 'failed') },
+            wrapTool,
+          ],
+          '⧉ copies a command',
+        )}
+        {k.grid({
+          key: 'cmds',
+          wrap,
+          empty: filter === 'failed' ? 'No failed commands.' : 'No commands run yet.',
+          cols: [
+            { key: 'st', label: '', width: 2 },
+            { key: 'dur', label: 'time', width: 6, align: 'right' as const },
+            { key: 'sh', label: 'sh', width: 3 },
+            { key: 'bg', label: 'bg', width: 2 },
+            { key: 'cmd', label: 'command', grow: true },
+            ...(hasAgents ? [{ key: 'agent', label: 'agent', width: 14 }] : []),
+          ],
+          rows: shown.map(o => ({
+            key: o.id,
+            cells: {
+              st: { text: opGlyph(o, now), color: opColor(o) },
+              dur: { text: opDuration(o, now), dim: true },
+              sh: { text: o.tool === 'Bash' ? 'sh' : o.tool === 'PowerShell' ? 'ps' : 'mon', dim: true },
+              bg: { text: o.bgId !== undefined ? 'bg' : '', color: '#60a5fa' },
+              cmd: { text: o.label, mono: true },
+              agent: { text: o.agentId === MAIN ? '' : agentName(o.agentId, known[o.agentId]), dim: true },
+            },
+            action: {
+              label: '⧉',
+              onPress: async () => {
+                await $.ui.copy({ text: o.label, surface: e.surface })
+                $.ui.toast('Command copied')
+              },
+            },
+          })),
+        })}
       </Box>
     )
   })

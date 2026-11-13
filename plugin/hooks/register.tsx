@@ -73,6 +73,7 @@ function tabCommands(s: Switches): { name: string; tab: DeckTab; description: st
   }
   if (s.filetree) out.push({ name: 'files', tab: 'files', description: 'agentdeck: files read, changed and searched this session' })
   if (s.cctop) out.push({ name: 'cctop', tab: 'top', description: 'agentdeck: btop-style dashboard of tokens, calls, CPU and memory' })
+  if (s.agents) out.push({ name: 'usage', tab: 'usage', description: 'agentdeck: tokens, calls and time this session, by activity, model, tool and agent' })
   return out
 }
 

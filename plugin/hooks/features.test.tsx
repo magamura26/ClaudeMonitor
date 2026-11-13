@@ -4,10 +4,13 @@ import type { On } from 'claude-code'
 import { unifiedDiff } from './core/linediff'
 import { classify, planAfter } from './core/ops'
 import { FrameDiff, STRING_MAX, toJson } from './core/recorder'
-import { isCompact } from './core/layout'
+import { fluid, isCompact } from './core/layout'
 import { modelColor } from './core/style'
 import { bandSvg, cardSvg, runs, strip } from './core/timeline'
 import { spark, tilesSvg } from './features/cctop'
+import { classifyTurn } from './core/stats'
+import { svgSize } from './features/kit'
+import { shareBar } from './features/usage'
 import { planBar } from './features/progress'
 import type { DeckAgent, DeckOp } from '../types'
 
@@ -175,7 +178,7 @@ test('Files tab shows the session diff of a changed file', { options: ALL_ON }, 
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
     await ui.press({ key: 'tab:files' })
-    await ui.press({ key: 'f:external/p/a.txt' })
+    await ui.press({ key: 'a:/p/a.txt' })
     const code = await ui.find({ type: 'Code' })
     expect(code).toBeDefined()
     expect(JSON.stringify(code)).toContain('+TWO')
@@ -258,7 +261,7 @@ test('every tab and the band draw at 110 and 144 columns', { options: ALL_ON }, 
     for (const surface of SURFACES) {
       const target = pane()
       const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...target, props: { ...target.props, bodyColumns: columns - 30 } } as never)
-      for (const tab of ['live', 'agents', 'procs', 'cmds', 'files', 'top']) {
+      for (const tab of ['live', 'agents', 'procs', 'cmds', 'files', 'top', 'usage']) {
         await ui.press({ key: `tab:${tab}` })
         expect(await ui.drawn()).toBeDefined()
       }
@@ -327,3 +330,52 @@ test('session log appends every event as NDJSON lines', { options: { ...ALL_ON, 
   const times = lines.map(l => (l as { t: number }).t)
   expect(times.every((t, i) => i === 0 || t >= times[i - 1]!)).toBe(true)
 })
+
+test('fluid drawings drop their fixed size and stretch to the slot', () => {
+  const svg = fluid('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300"><rect/></svg>')
+  expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="100%"')).toBe(true)
+  expect(svg).toContain('viewBox="0 0 420 300"')
+  expect(svg).not.toContain('height="300"')
+})
+
+test('svgSize reads the root box the drawing is given', () => {
+  expect(svgSize('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="188" viewBox="0 0 420 188"></svg>')).toEqual({ width: 420, height: 188 })
+  expect(svgSize('<svg viewBox="0 0 1 1"></svg>')).toBe(undefined)
+})
+
+test('classifyTurn files a turn under what it mostly did', () => {
+  expect(classifyTurn(new Set(['read', 'edit']), false, false)).toBe('coding')
+  expect(classifyTurn(new Set(['edit', 'bash']), true, true)).toBe('debugging')
+  expect(classifyTurn(new Set(['bash']), false, true)).toBe('testing')
+  expect(classifyTurn(new Set(['read', 'search']), false, false)).toBe('exploration')
+  expect(classifyTurn(new Set(['agent', 'edit']), false, false)).toBe('delegation')
+  expect(classifyTurn(new Set(), false, false)).toBe('conversation')
+  expect(shareBar(1, 4, 8)).toBe('██······')
+})
+
+test('Usage tab adds up calls by tool and turns by activity', { options: ALL_ON }, async ($, on) => {
+  answerTools(on)
+  await $.turn.start({ text: 'go', turnId: 't1' } as never)
+  await $.tool.call({ tool: 'Edit', file_path: '/p/a.ts', old_string: 'a', new_string: 'b' } as never)
+  await $.tool.call({ tool: 'Edit', file_path: '/p/b.ts', old_string: 'a', new_string: 'b' } as never)
+  await $.turn.complete({ answer: 'done', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
+    await ui.press({ key: 'tab:usage' })
+    expect(await ui.find({ type: 'Text', text: 'Edit' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'coding' })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+for (const tabStyle of ['underline', 'boxed'] as const) {
+  test(`tabs work in the ${tabStyle} style`, { options: { ...ALL_ON, tabStyle } }, async ($, on) => {
+    answerTools(on)
+    for (const surface of SURFACES) {
+      const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
+      await ui.press({ key: 'tab:cmds' })
+      expect(await ui.find({ type: 'Text', text: 'No commands run yet.' })).toBeDefined()
+      await ui.unmount()
+    }
+  })
+}

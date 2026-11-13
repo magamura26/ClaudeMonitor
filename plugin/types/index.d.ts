@@ -67,7 +67,15 @@ export type DeckTask = { id: string; type: string; status: string; description: 
 
 export type DeckSample = { t: number; cpuPct?: number; memMb?: number; hostPct?: number; tokens: number; tools: number }
 
-export type DeckTab = 'live' | 'agents' | 'procs' | 'cmds' | 'files' | 'top'
+export type DeckTab = 'live' | 'agents' | 'procs' | 'cmds' | 'files' | 'top' | 'usage'
+
+// Cumulative usage for the Usage tab: per tool, per model, per kind of turn.
+export type DeckStats = {
+  byTool: Record<string, { kind: OpKind; calls: number; ms: number; errors: number; maxMs: number }>
+  byModel: Record<string, { in: number; out: number; cacheR: number; cacheW: number; steps: number }>
+  byActivity: Record<string, { turns: number; tokens: number; ms: number }>
+  turns: number
+}
 
 // How the activity drawing is laid out: one wide row, a compact three-row card, or chosen by width.
 export type BandLayout = 'auto' | 'wide' | 'compact'
@@ -89,6 +97,9 @@ declare module 'claude-code' {
       cmdFilter: 'all' | 'failed'
       bandHidden: boolean
       bandLayout: BandLayout | null
+      paneLayout: BandLayout | null
+      wrapRows: boolean
+      stats: DeckStats
       alerts: Record<string, string>
       samples: DeckSample[]
       cctopSort: 'tokens' | 'calls'

@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { DeckAgent, DeckSample, DeckUsage } from '../../types'
+import { svgSize } from './kit'
 import { MAIN } from '../core/state'
 import type { Switches } from '../core/switches'
 import { clip, fmtAge, fmtTokens, modelColor, rowText, shortModel, totalTokens } from '../core/style'
@@ -221,10 +222,11 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
     { in: 0, out: 0, calls: 0 },
   )
 
+  const tilesSrc = tilesSvg(tiles, Math.max(280, Math.min(1600, (cols - 1) * 7.8)))
   return (
     <Box flexDirection="column" gap={1}>
       {Svg !== undefined ? (
-        <Svg source={tilesSvg(tiles, Math.max(280, Math.min(1200, cols * 7.8)))} alt={tiles.map(x => `${x.label} ${x.value}`).join(', ')} />
+        <Svg source={tilesSrc} width={svgSize(tilesSrc)?.width} height={svgSize(tilesSrc)?.height} alt={tiles.map(x => `${x.label} ${x.value}`).join(', ')} />
       ) : (
         <Box flexDirection="column">
           {tiles.map(x => (

@@ -6,6 +6,7 @@ import { notifyTasks, notifyTurn } from '../features/notify'
 import { watchCall } from '../features/watchdog'
 import { classify, planAfter } from './ops'
 import { recordStep, recordTurnEnd } from './recorder'
+import { statsCall, statsStop, statsTurnEnd, statsTurnStart } from './stats'
 import { MAIN } from './state'
 import { needs } from './switches'
 import type { Switches } from './switches'
@@ -187,6 +188,7 @@ export function collect(on: On, s: Switches) {
         await update($, tasks, list => list.map(t => (t.id === stopped ? { ...t, status: 'killed', endedAt } : t)))
       }
       if (s.watchdog) await watchCall($, s, id, tool, input, status === 'error')
+      if (need.ops) await statsCall($, tool, what.kind, what.label, endedAt - startedAt, status !== 'ok', e.agentId === undefined)
       return ran
     }).catch(($, e, next) => next(e))
   }
@@ -207,6 +209,7 @@ export function collect(on: On, s: Switches) {
         }
         if (chunk.kind === 'stop' && chunk.usage !== null) {
           const u = chunk.usage
+          await statsStop($, u.model ?? e.model, u, e.agentId === undefined)
           await update($, agents, patchAgent(id, await $.clock.now(), a => ({
             model: u.model ?? a.model,
             tokens: {
@@ -229,6 +232,7 @@ export function collect(on: On, s: Switches) {
       await setPhase($, id, 'waiting', now, { status: 'running' })
       if (e.agentId === undefined) {
         await update($, turn, () => ({ isRunning: true, startedAt: now, spawned: 0, finished: 0, steps: 0 }))
+        statsTurnStart()
         // A finished plan from an earlier turn is not this turn's progress.
         await update($, plan, p => (p.items.length > 0 && p.items.every(i => i.status === 'completed') ? { items: [] } : p))
         // Hide lasts for one turn.
@@ -244,6 +248,7 @@ export function collect(on: On, s: Switches) {
       await setPhase($, id, 'idle', now, { status: 'idle', currentTool: undefined, model: e.usage?.model ?? (await read($, agents))[id]?.model })
       if (e.agentId === undefined) {
         await update($, turn, t => ({ ...t, isRunning: false, endedAt: now }))
+        await statsTurnEnd($, now - (await read($, turn)).startedAt)
         // A call still open when the turn ended was cut off.
         await update($, ops, list => (list.some(o => o.status === 'running' && o.agentId === MAIN) ? list.map(o => (o.status === 'running' && o.agentId === MAIN ? { ...o, status: 'error' as const, endedAt: now } : o)) : list))
       }

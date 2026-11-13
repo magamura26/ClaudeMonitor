@@ -3,9 +3,10 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { DeckBaseline, DeckFile } from '../../types'
 import { unifiedDiff } from '../core/linediff'
-import { rowText } from '../core/style'
+import { fmtAge, rowText } from '../core/style'
 import type { Density } from '../core/style'
-import { buildTree, relPath } from '../core/tree'
+import { relPath } from '../core/tree'
+import { kit } from './kit'
 
 const files = atom({ plugin: 'agentdeck', key: 'files' } as const, {} as Record<string, DeckFile>)
 const treeFilter = atom({ plugin: 'agentdeck', key: 'treeFilter' } as const, 'all' as 'all' | 'modified')
@@ -13,7 +14,8 @@ const baselines = atom({ plugin: 'agentdeck', key: 'baselines' } as const, {} as
 const diffPath = atom({ plugin: 'agentdeck', key: 'diffPath' } as const, null as string | null)
 
 const MARK: Record<DeckFile['op'], string> = { read: 'R', write: 'M', search: 'S' }
-const MARK_COLOR: Record<DeckFile['op'], 'subtle' | 'warning' | 'suggestion'> = { read: 'subtle', write: 'warning', search: 'suggestion' }
+const FLAG: Record<DeckFile['op'], string> = { read: '○', write: '●', search: '⌕' }
+const FLAG_COLOR: Record<DeckFile['op'], string> = { read: '#60a5fa', write: '#fbbf24', search: '#22d3ee' }
 const MAX_ROWS = 500
 
 let cwd = ''
@@ -40,6 +42,7 @@ export async function filesBody($: EngineInterface, e: RenderInput<'Pane'>, dens
   const { Box, Button, Code, Text } = $.ui.resolve(e)
   const t = rowText(e.surface, density)
   const all = await read($, files)
+  const now = await $.clock.now()
 
   const open = hasDiff ? await read($, diffPath) : null
   if (open !== null) {
@@ -65,53 +68,60 @@ export async function filesBody($: EngineInterface, e: RenderInput<'Pane'>, dens
 
   const list = Object.values(all)
   const filter = await read($, treeFilter)
-  const shown = filter === 'modified' ? list.filter(f => f.op === 'write') : list
-  const rows = buildTree(shown, cwd).slice(0, MAX_ROWS)
+  const shown = (filter === 'modified' ? list.filter(f => f.op === 'write') : list)
+    // Changed files first, then the most recently touched.
+    .sort((a, b) => (a.op === 'write' ? 0 : 1) - (b.op === 'write' ? 0 : 1) || b.lastAt - a.lastAt)
+    .slice(0, MAX_ROWS)
   const modified = list.filter(f => f.op === 'write').length
+  const k = kit($.ui.resolve(e), e.surface, t)
+  const wide = e.props.bodyColumns >= 70
 
   return (
-    <Box flexDirection="column">
-      <Box flexDirection="row" gap={1}>
-        <Button key="all" label="all" hotkey="a" variant={filter === 'all' ? 'primary' : undefined} onPress={() => update($, treeFilter, () => 'all')} />
-        <Button key="modified" label="modified" hotkey="m" variant={filter === 'modified' ? 'primary' : undefined} onPress={() => update($, treeFilter, () => 'modified')} />
-        <Button key="clear" label="clear" hotkey="c" onPress={() => update($, files, () => ({}))} />
-        <Text dimColor {...t}>
-          {list.length} files, {modified} modified
-        </Text>
-      </Box>
-      {rows.length === 0 && <Text dimColor>{filter === 'modified' ? 'No files changed yet.' : 'No files touched yet.'}</Text>}
-      {rows.map(row => {
-        const indent = '  '.repeat(row.depth)
-        const file = row.file
-        if (file === undefined) {
-          return (
-            <Text key={`d:${row.rel}`} dimColor {...t}>
-              {indent}
-              {row.name}
-            </Text>
-          )
-        }
-        const isActive = file.state === 'active'
-        const opensDiff = hasDiff && file.op === 'write'
-        const press = opensDiff ? () => update($, diffPath, () => file.path) : () => $.prompt.fill({ text: `@${row.rel} `, mode: 'insert' })
-        return (
-          <Button key={`f:${row.rel}`} plain onPress={press}>
-            {indent}
-            <Text color={isActive ? 'claude' : MARK_COLOR[file.op]} bold={isActive} {...t}>
-              {MARK[file.op]}
-            </Text>{' '}
-            <Text color={isActive ? 'claude' : undefined} dimColor={!isActive && file.op !== 'write'} {...t}>
-              {row.name}
-            </Text>
-            {file.agentId !== undefined && (
-              <Text dimColor {...t}>
-                {' '}
-                [{file.agentId.slice(0, 6)}]
-              </Text>
-            )}
-          </Button>
-        )
+    <Box flexDirection="column" gap={1}>
+      {k.toolbar(
+        'files',
+        [
+          { key: 'all', label: 'All', hotkey: 'a', isOn: filter === 'all', onPress: () => update($, treeFilter, () => 'all') },
+          { key: 'modified', label: 'Modified', hotkey: 'm', isOn: filter === 'modified', onPress: () => update($, treeFilter, () => 'modified') },
+          { key: 'clear', label: 'Clear', hotkey: 'c', onPress: () => update($, files, () => ({})) },
+        ],
+        `${list.length} files, ${modified} modified`,
+      )}
+      {k.grid({
+        key: 'files',
+        empty: filter === 'modified' ? 'No files changed yet.' : 'No files touched yet.',
+        cols: [
+          { key: 'flag', label: '', width: 3 },
+          { key: 'name', label: 'file', grow: true },
+          ...(wide ? [{ key: 'dir', label: 'folder', grow: true }] : []),
+          { key: 'n', label: '×', width: 4, align: 'right' as const },
+          { key: 'age', label: 'last', width: 6, align: 'right' as const },
+        ],
+        rows: shown.map(file => {
+          const rel = relPath(file.path, cwd)
+          const cut = Math.max(rel.lastIndexOf('/'), rel.lastIndexOf('\\'))
+          const name = rel.slice(cut + 1)
+          const dir = cut >= 0 ? rel.slice(0, cut) : '.'
+          const isActive = file.state === 'active'
+          const opensDiff = hasDiff && file.op === 'write'
+          return {
+            key: file.path,
+            cells: {
+              flag: { text: `${FLAG[file.op]} ${MARK[file.op]}`, color: isActive ? '#d97757' : FLAG_COLOR[file.op], bold: true },
+              name: { text: name, bold: file.op === 'write', color: isActive ? '#d97757' : undefined, dim: !isActive && file.op !== 'write' },
+              dir: { text: dir, dim: true, mono: true },
+              n: { text: String(file.count), dim: true },
+              age: { text: fmtAge(now - file.lastAt), dim: true },
+            },
+            action: opensDiff
+              ? { label: 'diff', onPress: () => update($, diffPath, () => file.path) }
+              : { label: '@', onPress: () => $.prompt.fill({ text: `@${rel} `, mode: 'insert' }) },
+          }
+        }),
       })}
+      <Text dimColor size="footnote">
+        M modified · R read · S searched · diff shows a changed file since its first change · @ adds a file to the prompt
+      </Text>
     </Box>
   )
 }

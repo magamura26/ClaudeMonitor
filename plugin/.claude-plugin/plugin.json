@@ -1,6 +1,6 @@
 {
   "name": "agentdeck",
-  "version": "0.5.1",
+  "version": "0.7.1",
   "description": "Live agent deck: an animated activity band above the prompt and a Claude-Monitor pane with live work, agents, background processes, shell commands, files and a resource view, each switched on or off.",
   "types": "./types/index.d.ts",
   "userConfig": {
@@ -14,7 +14,9 @@
     "recordName": { "type": "string", "title": "Session log: name", "description": "The [name] in session_[name].log. Empty: the session title, else its id.", "default": "" },
     "watchdog": { "type": "boolean", "title": "Stuck / loop alert", "description": "Alerts when an agent stalls or repeats the same call.", "default": true },
     "notify": { "type": "boolean", "title": "Done notification", "description": "Native notification when long work finishes.", "default": true },
-    "bandLayout": { "type": "string", "title": "Band layout", "description": "wide (one row), compact (three stacked rows, fits a side pane) or auto (by width).", "options": ["auto", "wide", "compact"], "default": "auto" },
+    "bandLayout": { "type": "string", "title": "Band layout (chat)", "description": "The band above the prompt: wide (one row), compact (three stacked rows) or auto (by width).", "options": ["auto", "wide", "compact"], "default": "auto" },
+    "paneLayout": { "type": "string", "title": "Live layout (pane)", "description": "The drawing in the Live tab of the pane: wide, compact or auto (by width), apart from the band.", "options": ["auto", "wide", "compact"], "default": "auto" },
+    "tabStyle": { "type": "string", "title": "Tab style", "description": "pill (the app's buttons), underline (text tabs, the open one underlined in Claude orange) or boxed (square framed tabs).", "options": ["pill", "underline", "boxed"], "default": "pill" },
     "density": { "type": "string", "title": "Text density", "description": "compact or normal.", "options": ["compact", "normal"], "default": "compact" },
     "stallMinutes": { "type": "number", "title": "Watchdog: stall minutes", "description": "Alert when a running agent shows no activity for this long.", "default": 5 },
     "repeatCount": { "type": "number", "title": "Watchdog: repeat count", "description": "Alert when an agent makes the same call this many times in a row.", "default": 3 },

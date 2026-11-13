@@ -11,6 +11,7 @@ import type { Switches } from '../core/switches'
 import { hasDeck } from '../core/switches'
 import { runs, strip } from '../core/timeline'
 import { openDeck } from './deck'
+import { svgSize } from './kit'
 
 const bandHidden = atom({ plugin: 'agentdeck', key: 'bandHidden' } as const, false)
 const bandLayout = atom({ plugin: 'agentdeck', key: 'bandLayout' } as const, null as BandLayout | null)
@@ -48,7 +49,7 @@ export function progressBand(on: On, s: Switches) {
       const flip = () => update($, bandLayout, () => (drawing.compact ? 'wide' : 'compact'))
       return (
         <Box flexDirection="column">
-          <Svg source={drawing.source} alt={alt} isInteractive />
+          <Svg source={drawing.source} alt={alt} width={svgSize(drawing.source)?.width} height={svgSize(drawing.source)?.height} isInteractive />
           <Box flexDirection="row" gap={1}>
             <Button key="bar" plain onPress={open}>
               <Text color={color}>●</Text> {clip(hud.title, 60)}{' '}
