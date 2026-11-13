@@ -1,0 +1,41 @@
+# Claude Replay
+
+A standalone viewer for Claude-Monitor session logs. Replay the monitor state, model conversation, and engine events on one timeline.
+
+Double-click `replay.html` in a modern Edge, Chrome, or Firefox browser, then drop a recording onto the page or choose **Open recording**. Try `samples/session_sample.log` first. The viewer is a single HTML file: it needs no server, installation, or internet connection. Recordings stay on your device.
+
+## Record a session
+
+Enable the Claude-Monitor plugin's `record` option. By default, recordings are written to:
+
+```text
+%USERPROFILE%\.claude\claude-monitor\session_<name>.log
+```
+
+On other systems the default directory is `~/.claude/claude-monitor/`. The plugin's `recordDir` and `recordName` options override the directory and recording name. This viewer reads version 2 NDJSON recordings; it does not read Claude Code's own conversation JSONL files.
+
+## Controls
+
+- Drag the timeline to seek. Blue ticks mark engine events, peach ticks mark main-agent turn boundaries, and pink ticks mark errors.
+- Play or pause with the button or **Space**. Choose **1×**, **4×**, **16×**, or **60×** speed. Playback stops at the end; Play starts it again.
+- Use the previous/next buttons or **Left/Right arrow** to step through engine events. Keyboard shortcuts leave form controls alone.
+- Expand thinking, tool calls, tool results, and reply usage in the conversation. **Follow** scrolls to the latest entry as playback advances.
+- Filter engine events by name or agent, or search their full JSON data. Click an event to seek to its time and expand its JSON; click again to collapse it.
+- Conversation and event panels initially show the most recent 160/150 entries up to the playhead. Use **Show earlier** to inspect older entries.
+
+Files are decoded incrementally with loading progress. Malformed or truncated lines are skipped and counted. Seeking uses recorded keyframes and deltas, including agent removal and operation updates. Large recordings avoid rendering every row at once, but parsed records are kept in memory, so memory use grows with file size.
+
+## Check a recording
+
+With Node.js installed, run from this directory:
+
+```sh
+node tools/check-log.mjs samples/session_sample.log
+node tools/test-core.mjs samples/session_sample.log
+```
+
+The first command streams and validates the recording's order, event links, and initial keyframe. The second extracts the viewer's DOM-free core, tests parsing and seeking, and compares sample states against an independent sequential fold. Neither needs packages. The checker rejects malformed lines that the viewer would skip. Recorder reloads may restart sequence numbers at a new `head` record.
+
+`node tools/make-sample.mjs` regenerates the included three-minute example. `ref/` contains read-only copies of the recorder format, monitor state types, HUD behavior, and colors used to implement playback.
+
+For optional browser checks, install Playwright in your development environment and run `node tools/test-browser.mjs` with Edge installed. Add `--large` to exercise a generated 105 MiB recording. Set `BROWSER_CHANNEL=chrome` to use Chrome; `PLAYWRIGHT_MODULE_ROOT` may point at an existing directory containing the Playwright package. Screenshots go to `.test-output/`.

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Claude Replay</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--surface:#151920;--raised:#1c222c;--line:#2b3441;--text:#e2e8f0;--muted:#9daabe;--opus:#d97757;--sonnet:#60a5fa;--green:#34d399;--mono:Consolas,'Cascadia Code',Menlo,monospace;font-family:Segoe UI,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button,.file-button,select,input[type=search]{border:1px solid var(--line);border-radius:5px;background:var(--raised);color:var(--text);padding:7px 11px}button,.file-button{cursor:pointer}button:hover,.file-button:hover{background:#283343;border-color:#65758b}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.file-button:focus-within{outline:2px solid var(--sonnet);outline-offset:3px}input[type=checkbox],input[type=range]{accent-color:var(--sonnet)}button.primary,.file-button{background:#304b70;border-color:#496b98}h1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.5px;font-weight:650}h2{font-size:15px;font-weight:600}h3{font-size:13px;font-weight:600}small,.muted{color:var(--muted)}.mono,time,pre,.chip,.stat{font-family:var(--mono);font-variant-numeric:tabular-nums}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;font-size:12px;line-height:1.6}.top{padding:19px 24px 12px;border-bottom:1px solid var(--line);background:var(--surface)}.identity{display:flex;align-items:center;gap:16px}.brand-mark{width:26px;height:24px;display:flex;gap:3px;align-items:center}.brand-mark i{display:block;width:4px;border-radius:1px;background:var(--opus)}.brand-mark i:nth-child(1){height:12px}.brand-mark i:nth-child(2){height:24px}.brand-mark i:nth-child(3){height:18px}.identity .session-meta{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file-button{display:inline-block}.file-button input{position:absolute;width:1px;height:1px;opacity:0}.transport{display:flex;align-items:center;gap:8px;margin-top:19px;flex-wrap:wrap}.transport button{min-width:37px}.transport .play{min-width:85px}.clock{margin-left:12px;font-family:var(--mono);font-size:13px}.wall{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}.timeline{margin-top:10px}.timeline canvas{width:100%;height:29px;display:block}.timeline input{width:100%;margin:0;height:20px;cursor:pointer}.time-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-family:var(--mono)}.notice{padding:9px 24px;font-size:12px;border-bottom:1px solid var(--line);background:#17202b;color:#b7cbe7;min-height:33px;overflow-wrap:anywhere}.notice.warn{background:#32271c;color:#fbd38d}.layout{display:grid;grid-template-columns:minmax(290px, .85fr) minmax(350px,1.3fr) minmax(310px,1fr);height:calc(100dvh - 221px);min-height:390px}.panel{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}.panel:last-child{border-right:0}.panel-head{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:8px;min-height:52px;background:var(--surface)}.panel-head label{font-size:12px;white-space:nowrap}.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-color:#38465a var(--bg);padding:18px}.hud{padding-bottom:18px;border-bottom:1px solid var(--line)}.hud-title{font-size:19px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}.hud-detail{font-size:12px;line-height:1.7;margin-top:6px}.status{font-size:11px;border:1px solid var(--line);padding:3px 7px;border-radius:4px;white-space:nowrap}.status.running{color:var(--green)}.stats{display:flex;gap:18px;margin-top:17px;flex-wrap:wrap}.stat{font-size:17px}.stat small{font-size:11px;display:block;margin-top:4px;font-family:Segoe UI,system-ui,sans-serif}.section{margin-top:22px}.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.lane{padding:12px 0;border-top:1px solid var(--line)}.lane:first-child{border-top:0}.lane-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.agent-label{border-left:3px solid var(--agent-color,var(--muted));padding-left:9px;overflow-wrap:anywhere;min-width:0}.lane .model{margin-top:4px;font-size:11px}.lane-state{font-size:12px;margin:9px 0;color:var(--muted);overflow-wrap:anywhere}.lane-stats{font-size:11px;color:var(--muted);margin-top:8px}.spans{position:relative;height:7px;background:var(--raised);border-radius:2px;overflow:hidden;margin:10px 0}.span{position:absolute;height:100%;min-width:1px}.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.chip{border:1px solid var(--chip-color,var(--line));border-radius:3px;padding:3px 6px;font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plan{padding:0;list-style:none;margin:0}.plan li{display:flex;gap:10px;margin:9px 0;line-height:1.5;font-size:13px}.plan .mark{width:15px;flex-shrink:0}.completed .mark{color:var(--green)}.in_progress .mark{color:var(--sonnet)}.pending{color:var(--muted)}.task{padding:9px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.6;overflow-wrap:anywhere}.usage-row{margin:12px 0;font-size:12px}.usage-label{display:flex;justify-content:space-between;gap:12px}.meter{height:4px;background:var(--raised);margin-top:8px;border-radius:2px;overflow:hidden}.meter i{display:block;height:100%;background:var(--sonnet)}.group{margin:10px 0 20px}.group:first-child{margin-top:0}.group-head{display:flex;gap:8px;align-items:center;padding-bottom:9px;border-bottom:1px solid var(--line);font-size:12px}.entry{padding:12px 0;border-bottom:1px solid #222a35;font-size:13px;line-height:1.65}.entry-meta{display:flex;gap:8px;align-items:center;font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:5px}.entry p{white-space:pre-wrap;overflow-wrap:anywhere}.entry details summary{cursor:pointer;overflow-wrap:anywhere}.entry.request{color:var(--muted);font-size:12px}.entry.error{color:#fda4af}.entry .role{color:var(--sonnet)}details[open]>summary{margin-bottom:8px}.filters{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:7px}.filters input{grid-column:1/-1;min-width:0;font-size:12px}.filters select{min-width:0;font-size:12px;padding:6px}.events-list{padding:0 12px 16px}.event{border-bottom:1px solid var(--line)}.event-button{border:0;border-radius:0;background:none;display:grid;grid-template-columns:52px 28px minmax(0,1fr);text-align:left;gap:7px;padding:11px 5px;width:100%;font-family:var(--mono);font-size:11px}.event-button:hover{background:var(--raised)}.event.selected{border-left:2px solid var(--sonnet);background:#182333}.event-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.event-agent{display:block;font-size:10px;color:var(--muted);margin-top:5px}.kind-in{color:var(--sonnet)}.kind-out{color:var(--green)}.kind-err{color:#fda4af}.event pre{padding:0 6px 12px;margin:0;max-height:400px;overflow:auto;font-size:11px}.earlier{width:100%;font-size:12px;margin:12px 0}.empty-inline{padding:12px 0;color:var(--muted);font-size:12px;line-height:1.7}.welcome{max-width:670px;margin:10vh auto;padding:40px;border:1px dashed #465a74;border-radius:9px;background:var(--surface);text-align:center}.welcome h2{font-size:25px;letter-spacing:-.6px;font-weight:600}.welcome p{margin:14px auto 24px;max-width:50ch;line-height:1.7;color:var(--muted)}.welcome .hint{font-size:12px;margin-bottom:0}.drop-shield{display:none;position:fixed;inset:8px;z-index:10;border:2px dashed var(--sonnet);border-radius:10px;background:#0f1115ed;place-items:center;pointer-events:none;font-size:23px}body.dragging .drop-shield{display:grid}[hidden]{display:none!important}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0}main{flex:1;min-height:0;display:flex;flex-direction:column}.layout{height:auto;flex:1;min-height:0}.panel,.scroll{min-height:0}.scroll{flex:1}.welcome{flex-shrink:0}
+@media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="identity"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>Claude Replay</h1><span class="session-meta" id="sessionMeta">Claude-Monitor session viewer</span><label class="file-button">Open recording<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label></div>
+  <div class="transport" id="transport">
+    <button id="prev" title="Previous event (Left arrow)" aria-label="Previous event" disabled>⏮</button><button id="play" class="primary play" title="Play or pause (Space)" disabled>▶ Play</button><button id="next" title="Next event (Right arrow)" aria-label="Next event" disabled>⏭</button>
+    <label class="sr-only" for="speed">Playback speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option><option value="60">60×</option></select>
+    <span class="clock"><span id="elapsed">00:00</span><span class="muted"> / </span><span id="duration">00:00</span></span><time class="wall" id="wall">No recording loaded</time>
+  </div>
+  <div class="timeline"><canvas id="ticks" aria-label="Engine events and turn boundaries; red ticks indicate errors"></canvas><label class="sr-only" for="scrub">Session timeline</label><input id="scrub" type="range" min="0" max="1" step="1" value="0" disabled><div class="time-labels"><span id="startTime">Start</span><span>Events <span style="color:#d97757">│</span> turn boundary <span style="color:#fda4af">│</span> error</span><span id="endTime">End</span></div></div>
+</header>
+<div class="notice" id="notice" role="status" aria-live="polite">Open a recording or drop it anywhere. Playback stays on this device.</div>
+<main>
+  <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
+  <div class="layout" id="layout" hidden>
+    <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
+    <section class="panel" aria-labelledby="conversationHeading"><div class="panel-head"><h2 id="conversationHeading">Conversation <small id="conversationCount"></small></h2><label><input id="follow" type="checkbox" checked> Follow</label></div><div class="scroll" id="conversation" tabindex="0" aria-label="Conversation at selected time"></div></section>
+    <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
+  </div>
+</main>
+<div class="drop-shield" aria-hidden="true">Drop recording to replay</div>
+<script id="core">
+// DOM-free recorder v2 reader. Frame replacement semantics follow ref/recorder.ts:FrameDiff.
+var LOG_KINDS = new Set(['head','in','out','err','step','block','stop','msg','frame','compact']);
+function isObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+function fieldsMatch(value, spec) {
+  return Object.entries(spec).every(([key,type]) => value[key] === undefined || (typeof value[key] === type && (type !== 'number' || Number.isFinite(value[key]))));
+}
+function parseLine(line) {
+  if (!line.trim()) return null;
+  try {
+    var r = JSON.parse(line.replace(/^\uFEFF/,''));
+    if (!isObject(r) || !LOG_KINDS.has(r.k) || !Number.isSafeInteger(r.seq) || r.seq < 1 || !Number.isSafeInteger(r.t) || r.t < 0 || r.t > 8640000000000000) return null;
+    if (!fieldsMatch(r,{agent:'string',ev:'string',model:'string',effort:'string',role:'string',kind:'string',session:'string',title:'string',cwd:'string',plugin:'string',step:'number',msgs:'number'})) return null;
+    if (r.turn !== undefined && typeof r.turn !== 'string' && typeof r.turn !== 'number') return null;
+    if (r.k === 'frame') {
+      if (r.key !== undefined && typeof r.key !== 'boolean') return null;
+      if (r.say !== undefined && typeof r.say !== 'string') return null;
+      if (r.agents !== undefined && (!isObject(r.agents) || Object.values(r.agents).some(a => a !== null && !isObject(a)))) return null;
+      for (var a of Object.values(r.agents || {})) if (a !== null) {
+        if (!fieldsMatch(a,{parentId:'string',type:'string',description:'string',model:'string',status:'string',phase:'string',currentTool:'string',step:'number',toolCalls:'number',startedAt:'number',lastActivityAt:'number',phaseAt:'number'})) return null;
+        if (a.spans !== undefined && (!Array.isArray(a.spans) || a.spans.some(s => !isObject(s) || !Number.isFinite(s.t0) || !fieldsMatch(s,{phase:'string',t1:'number'})))) return null;
+        if (a.tokens !== undefined && (!isObject(a.tokens) || !fieldsMatch(a.tokens,{in:'number',out:'number',cacheR:'number',cacheW:'number'}))) return null;
+      }
+      if (r.ops !== undefined && (!Array.isArray(r.ops) || r.ops.some(o => !isObject(o) || typeof o.id !== 'string' || !fieldsMatch(o,{agentId:'string',tool:'string',kind:'string',label:'string',status:'string',bgId:'string',startedAt:'number',endedAt:'number'})))) return null;
+      if (r.set !== undefined) {
+        if (!isObject(r.set)) return null;
+        if ('turn' in r.set && (!isObject(r.set.turn) || !fieldsMatch(r.set.turn,{isRunning:'boolean',startedAt:'number',endedAt:'number',spawned:'number',finished:'number',steps:'number'}))) return null;
+        if ('plan' in r.set && (!isObject(r.set.plan) || !Array.isArray(r.set.plan.items) || r.set.plan.items.some(p => !isObject(p) || !fieldsMatch(p,{id:'string',content:'string',status:'string'})))) return null;
+        if ('tasks' in r.set && (!Array.isArray(r.set.tasks) || r.set.tasks.some(t => !isObject(t) || !fieldsMatch(t,{id:'string',type:'string',status:'string',description:'string',command:'string',startedAt:'number',endedAt:'number'})))) return null;
+        if ('usage' in r.set && (!isObject(r.set.usage) || !fieldsMatch(r.set.usage,{contextPct:'number'}) || !Array.isArray(r.set.usage.rateLimits) || r.set.usage.rateLimits.some(l => !isObject(l) || !fieldsMatch(l,{kind:'string',percentUsed:'number'})))) return null;
+      }
+    }
+    return r;
+  } catch { return null; }
+}
+function upperBound(list, t, get = r => r.t) {
+  var lo = 0, hi = list.length;
+  while (lo < hi) { var mid = (lo + hi) >>> 1; if (get(list[mid]) <= t) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function buildIndex(records) {
+  var frames = [], keys = [], events = [], conversation = [], heads = [], boundaries = [];
+  var inputs = new Map(), latestTurn = new Map(), names = new Set(), agentIds = new Set(), run = 0;
+  // Resolve response links in file order, before sorting: seq is scoped to a recorder run.
+  records.forEach((r, order) => {
+    if (r.k === 'head') { inputs.clear(); latestTurn.clear(); heads.push(r); run++; }
+    if (r.k === 'in') inputs.set(r.seq, r);
+    var input = (r.k === 'out' || r.k === 'err') ? inputs.get(r.of) : undefined;
+    var sourceId = input?.data?.agentId ?? ((r.k === 'out' || r.k === 'err') ? undefined : r.data?.agentId);
+    var agent = r.agent ?? input?.agent ?? (typeof sourceId === 'string' ? sourceId : 'main');
+    if (r.k === 'step' && r.turn !== undefined) {
+      if (latestTurn.get(agent) !== r.turn) boundaries.push({t:r.t,agent,turn:r.turn});
+      latestTurn.set(agent,r.turn);
+    }
+    if (r.k === 'frame') frames.push(r);
+    if (['in','out','err'].includes(r.k)) { events.push({r,order,agent}); names.add(String(r.ev ?? '(unnamed)')); agentIds.add(agent); }
+    if (['step','block','stop','msg','compact'].includes(r.k)) {
+      conversation.push({r,order,agent,run,turn:r.turn ?? latestTurn.get(agent)}); agentIds.add(agent);
+    }
+  });
+  var compare = (a,b) => a.r.t-b.r.t || a.order-b.order;
+  events.sort(compare); conversation.sort(compare); frames.sort((a,b) => a.t-b.t);
+  // Messages are captured just before a step, so attach an initial message to the following turn.
+  var followingStep = new Map();
+  for (var i=conversation.length-1;i>=0;i--) {
+    var entry=conversation[i];
+    var scope=JSON.stringify([entry.run,entry.agent]);
+    if(entry.r.k==='step') followingStep.set(scope,entry.r);
+    var next=followingStep.get(scope);
+    if(entry.r.k==='msg' && next && (entry.r.t===next.t || entry.turn===undefined)) entry.turn=next.turn;
+  }
+  frames.forEach((r,i) => { if(r.key) keys.push(i); });
+  var start = Infinity, end = -Infinity;
+  for (var r of records) { start=Math.min(start,r.t); end=Math.max(end,r.t); }
+  return {frames,keys,events,conversation,heads,boundaries,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
+}
+function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
+function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
+function stateAt(index, t) {
+  var stop = upperBound(index.frames,t);
+  var key = upperBound(index.keys,t,i=>index.frames[i].t)-1;
+  var from = key < 0 ? 0 : index.keys[key];
+  var state = emptyState(), ops = new Map();
+  for(var i=from;i<stop;i++) {
+    var f=index.frames[i];
+    if(f.key) {state=emptyState();ops.clear();}
+    for(var field of ['turn','plan','tasks','usage']) if(f.set && Object.hasOwn(f.set,field)) state[field]=copyValue(f.set[field]);
+    for(var [id,agent] of Object.entries(f.agents||{})) { if(agent===null) delete state.agents[id]; else state.agents[id]=copyValue(agent); }
+    for(var op of f.ops||[]) ops.set(op.id,copyValue(op));
+    if(Object.hasOwn(f,'say')) state.say=f.say;
+  }
+  state.ops=[...ops.values()];
+  return state;
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const KIND_COLOR={read:'#60a5fa',edit:'#fbbf24',bash:'#34d399',search:'#22d3ee',web:'#f472b6',agent:'#fb923c',mcp:'#a3e635',plan:'#e2e8f0',other:'#94a3b8'};
+const PHASE_COLOR={waiting:'#64748b',thinking:'#a78bfa',writing:'#d97757',tool:'#34d399',idle:'#475569'};
+const PHASE_LABEL={waiting:'Waiting for model',thinking:'Thinking',writing:'Writing',tool:'Running',idle:'Idle'};
+const modelColor = model => /opus/i.test(model||'')?'#d97757':/sonnet/i.test(model||'')?'#60a5fa':/haiku/i.test(model||'')?'#34d399':/fable/i.test(model||'')?'#c084fc':'#94a3b8';
+const safeText = value => {try{return String(value??'');}catch{return JSON.stringify(value)??'';}};
+const esc = value => safeText(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const json = value => JSON.stringify(value,null,2) ?? '';
+const shortModel = m => String(m||'').replace(/^claude-/,'').replace(/-\d{8}$/,'');
+const tokens = t => ['in','out','cacheR','cacheW'].reduce((sum,k)=>sum+(Number(t?.[k])||0),0);
+const fmtTokens = n => n>=1e6?`${(n/1e6).toFixed(1)}M`:n>=1000?`${(n/1000).toFixed(1)}k`:String(n);
+const fmtAge = ms => {const s=Math.max(0,Math.round(ms/1000));return s<60?`${s}s`:s<3600?`${Math.floor(s/60)}m${String(s%60).padStart(2,'0')}s`:`${Math.floor(s/3600)}h${String(Math.floor(s/60)%60).padStart(2,'0')}m`;};
+const clock = ms => {const s=Math.max(0,Math.floor(ms/1000));return (s>=3600?`${Math.floor(s/3600)}:`:'')+`${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;};
+const wallTime = t => new Date(t).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});
+let index=null, now=0, playing=false, lastTick=0, lastPaint=0, loadId=0, selected=null;
+let eventMatches=[], eventLimit=150, conversationLimit=160, lastConversation='', lastEvents='', loadSummary='';
+let openDetails=new Set(), paintTimer=0, animationFrame=0;
+function notice(text,warn=false) {$('notice').textContent=text;$('notice').classList.toggle('warn',warn);}
+function setPlaying(value) {
+  cancelAnimationFrame(animationFrame);
+  playing=Boolean(value&&index&&index.end>index.start);
+  if(playing)selected=null;
+  $('play').textContent=playing?'Ⅱ Pause':'▶ Play';$('play').setAttribute('aria-pressed',String(playing));
+  lastTick=performance.now();if(playing) animationFrame=requestAnimationFrame(tick);
+}
+function tick(time) {
+  if(!playing)return;
+  const delta=(time-lastTick)*Number($('speed').value);lastTick=time;now=Math.min(index.end,now+delta);
+  if(time-lastPaint>=100 || now===index.end) {render();lastPaint=time;}
+  if(now>=index.end)setPlaying(false);else animationFrame=requestAnimationFrame(tick);
+}
+function seek(t,selection=null) {
+  if(!index)return;now=Math.max(index.start,Math.min(index.end,t));selected=selection;lastTick=performance.now();render();
+}
+function step(direction) {
+  if(!index||!index.events.length)return;
+  setPlaying(false);
+  let at=selected===null?(direction>0?upperBound(index.events,now,e=>e.r.t):upperBound(index.events,now-0.001,e=>e.r.t)-1):index.events.findIndex(e=>e.order===selected)+direction;
+  at=Math.max(0,Math.min(index.events.length-1,at));const entry=index.events[at];seek(entry.r.t,entry.order);
+}
+function disableTransport(disabled) {for(const id of ['prev','play','next','scrub']) $(id).disabled=disabled;}
+async function loadFile(file) {
+  if(!file)return;
+  const token=++loadId;setPlaying(false);disableTransport(true);$('layout').hidden=true;$('welcome').hidden=false;
+  notice(`Reading ${file.name}…`);
+  const records=[];let buffer='',bytes=0,bad=0,lines=0,lastYield=performance.now(),firstBad=[];
+  const reader=file.stream().getReader(),decoder=new TextDecoder();
+  function accept(line) {lines++;if(!line.trim())return;const r=parseLine(line);if(r)records.push(r);else{bad++;if(firstBad.length<3)firstBad.push(lines);}}
+  try {
+    while(true) {
+      if(token!==loadId){await reader.cancel();return;}
+      const {value,done}=await reader.read();
+      if(done){buffer+=decoder.decode();break;}
+      bytes+=value.byteLength;buffer+=decoder.decode(value,{stream:true});
+      let from=0,newline;
+      while((newline=buffer.indexOf('\n',from))!==-1) {
+        accept(buffer.slice(from,newline));from=newline+1;
+        if(performance.now()-lastYield>12) {
+          notice(`Reading ${file.name} · ${Math.floor(bytes/Math.max(1,file.size)*100)}% · ${records.length.toLocaleString()} records${bad?` · ${bad} skipped`:''}`);
+          await new Promise(resolve=>setTimeout(resolve,0));lastYield=performance.now();
+          if(token!==loadId){await reader.cancel();return;}
+        }
+      }
+      buffer=buffer.slice(from);
+    }
+    if(buffer)accept(buffer);
+    if(token!==loadId)return;
+    if(!records.length)throw new Error('No valid recorder records found. Choose a Claude-Monitor session log.');
+    const versions=[...new Set(records.filter(r=>r.k==='head').map(r=>r.v))];
+    if(versions.some(v=>v!==2))throw new Error(`Unsupported log version (${versions.join(', ')}). This viewer reads recorder version 2.`);
+    notice(`Indexing ${records.length.toLocaleString()} records…`);
+    await new Promise(resolve=>setTimeout(resolve,0));if(token!==loadId)return;
+    index=buildIndex(records);now=index.start;selected=null;eventLimit=150;conversationLimit=160;openDetails.clear();
+    lastConversation='';lastEvents='';
+    $('scrub').max=Math.max(1,index.end-index.start);$('scrub').value=0;
+    $('sessionMeta').textContent=`${file.name}${index.heads[0]?.title?' / '+index.heads[0].title:''}`;
+    $('sessionMeta').title=index.heads[0]?.cwd||file.name;
+    $('startTime').textContent=wallTime(index.start);$('endTime').textContent=clock(index.end-index.start);$('duration').textContent=clock(index.end-index.start);
+    fillSelect('eventFilter',index.names,'All event names');fillSelect('agentFilter',index.agentIds,'All agents');$('search').value='';
+    updateMatches();$('welcome').hidden=true;$('layout').hidden=false;disableTransport(false);
+    let warnings=[];
+    if(bad)warnings.push(`${bad.toLocaleString()} malformed line${bad===1?'':'s'} skipped (first: ${firstBad.join(', ')})`);
+    if(!index.keys.length)warnings.push('No keyframes; monitor state may be incomplete');
+    loadSummary=`${file.name} · ${index.count.toLocaleString()} records · ${index.events.length.toLocaleString()} engine events${warnings.length?' · '+warnings.join(' · '):' · All lines read'}`;
+    notice(loadSummary,warnings.length>0);drawTicks();render();
+  } catch(error) {
+    if(token!==loadId)return;
+    index=null;disableTransport(true);$('layout').hidden=true;$('welcome').hidden=false;notice(`Cannot open ${file.name}: ${error.message}`,true);
+  } finally {reader.releaseLock();}
+}
+function fillSelect(id,values,label) {
+  const select=$(id);select.replaceChildren(new Option(label,''));
+  for(const value of values)select.add(new Option(value,value));
+}
+function updateMatches() {
+  if(!index)return;
+  const name=$('eventFilter').value,agent=$('agentFilter').value,q=$('search').value.toLowerCase().trim();
+  eventMatches=index.events.filter(e=>(!name||String(e.r.ev??'(unnamed)')===name)&&(!agent||e.agent===agent)&&(!q||`${e.agent} ${json(e.r)}`.toLowerCase().includes(q)));
+  eventLimit=150;lastEvents='';
+}
+function drawTicks() {
+  const canvas=$('ticks'),width=canvas.clientWidth||600,dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(width*dpr);canvas.height=29*dpr;
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,width,29);if(!index)return;
+  const x=t=>(t-index.start)/Math.max(1,index.end-index.start)*(width-2)+1;
+  // Aggregate to pixels so a large recording does not draw overlapping ticks millions of times.
+  const columns=new Uint8Array(Math.ceil(width)+1);
+  for(const e of index.events){const col=Math.min(columns.length-1,Math.floor(x(e.r.t)));columns[col]=Math.max(columns[col],e.r.k==='err'?2:1);}
+  for(let i=0;i<columns.length;i++)if(columns[i]){ctx.fillStyle=columns[i]===2?'#fda4af':'#405b7e';ctx.fillRect(i,columns[i]===2?8:18,1,columns[i]===2?20:10);}
+  ctx.fillStyle='#d97757';for(const b of index.boundaries)if(b.agent==='main')ctx.fillRect(x(b.t),0,2,15);
+}
+function opTitle(op) {return op.kind==='plan'?'Updating plan':[{read:'Reading',edit:'Editing',bash:'$',search:'Searching',web:'Fetching',agent:'Delegating:',mcp:'',other:''}[op.kind]||'',op.label].filter(Boolean).join(' ');}
+function renderMonitor(state) {
+  const agents=Object.entries(state.agents).sort(([a,x],[b,y])=>a==='main'?-1:b==='main'?1:(y.lastActivityAt||0)-(x.lastActivityAt||0));
+  const main=state.agents.main,lead=main?.status==='running'?main:agents.find(([,a])=>a.status==='running')?.[1];
+  const phase=lead?.phase||(state.turn.isRunning?'waiting':'idle'),running=state.ops.filter(o=>o.status==='running'),op=running.find(o=>o.agentId==='main')||running[0];
+  const title=phase==='tool'&&op?opTitle(op):(PHASE_LABEL[phase]||phase);
+  const age=state.turn.startedAt?fmtAge((state.turn.isRunning?now:(state.turn.endedAt??now))-state.turn.startedAt):'0s';
+  const sum=agents.reduce((n,[,a])=>n+tokens(a.tokens),0),calls=agents.reduce((n,[,a])=>n+(a.toolCalls||0),0);
+  const detail=[age,`step ${state.turn.steps||0}`,shortModel(main?.model),`${fmtTokens(sum)} tok`].filter(Boolean).join(' · ');
+  const say=state.say,separator=say.indexOf(' · '),hudTitle=say?(separator<0?say:say.slice(0,separator)):title,hudDetail=separator<0?detail:say.slice(separator+3);
+  $('turnStatus').textContent=state.turn.isRunning?'Running':'Idle';$('turnStatus').classList.toggle('running',Boolean(state.turn.isRunning));
+  const stat=(value,label)=>`<div class="stat">${esc(value)}<small>${esc(label)}</small></div>`;
+  const active=agents.filter(([id,a])=>id!=='main'&&a.status==='running').length;
+  const procs=state.tasks.filter(t=>t.endedAt===undefined&&/running|pending|recurring|scheduled/i.test(t.status)).length;
+  const laneHtml=agents.map(([id,a])=>{
+    const color=modelColor(a.model),name=id==='main'?'main':a.description||`${a.type||'agent'}:${id.slice(0,4)}`;
+    const recentOps=state.ops.filter(o=>o.agentId===id).slice(-6),windowStart=now-60000;
+    const spans=(a.spans||[]).filter(s=>s.t0<=now&&(s.t1??now)>=windowStart).map(s=>{const start=Math.max(windowStart,s.t0),end=Math.min(now,s.t1??now);return `<i class="span" style="left:${(start-windowStart)/600}%;width:${Math.max(0,(end-start)/600)}%;background:${PHASE_COLOR[s.phase]||'#475569'}" title="${esc(s.phase)} · ${esc(fmtAge(end-start))}"></i>`;}).join('');
+    return `<article class="lane"><div class="lane-head"><div class="agent-label" style="--agent-color:${color}" title="${esc(id)}"><strong>${esc(name)}</strong><div class="model mono" style="color:${color}">${esc(shortModel(a.model)||'Model not recorded')}</div></div><span class="status">${esc(a.status||'idle')}</span></div><div class="lane-state">${esc(PHASE_LABEL[a.phase]||a.phase||'Idle')}${a.currentTool?` · ${esc(a.currentTool)}`:''}</div><div class="spans" aria-label="Activity over the last minute">${spans}</div><div class="lane-stats mono">${fmtTokens(tokens(a.tokens))} tokens · ${esc(a.toolCalls||0)} calls · step ${esc(a.step||0)}</div><div class="chips">${recentOps.map(o=>`<span class="chip" style="--chip-color:${KIND_COLOR[o.kind]||KIND_COLOR.other}" title="${esc(`${o.tool}: ${o.label} (${o.status})`)}">${esc(o.status==='running'?'●':o.status==='ok'?'✓':'!')} ${esc(o.label||o.tool)}</span>`).join('')}</div></article>`;
+  }).join('');
+  const plans=state.plan.items,done=plans.filter(p=>p?.status==='completed').length;
+  const rate=(label,value)=>{const pct=Math.max(0,Math.min(100,Number(value)||0));return `<div class="usage-row"><div class="usage-label"><span>${esc(label)}</span><span class="mono">${esc(value)}%</span></div><div class="meter"><i style="width:${pct}%;background:${pct>=85?'#fbbf24':'#60a5fa'}"></i></div></div>`;};
+  $('monitor').innerHTML=`<div class="hud"><div class="hud-title">${esc(hudTitle)}</div><div class="hud-detail muted mono">${esc(hudDetail)}</div><div class="stats">${stat(fmtTokens(sum),'tokens')}${stat(calls,'tool calls')}${stat(active,'active agents')}${stat(procs,'background')}</div></div><section class="section"><div class="section-title"><h3>Agent activity</h3><small>Last 60 seconds</small></div>${laneHtml||'<p class="empty-inline">No agent state at this time.</p>'}</section><section class="section"><div class="section-title"><h3>Plan</h3><small class="mono">${done}/${plans.length}</small></div><ul class="plan">${plans.map(p=>`<li class="${['pending','in_progress','completed'].includes(p?.status)?p.status:'pending'}"><span class="mark">${p?.status==='completed'?'✓':p?.status==='in_progress'?'◉':'○'}</span><span>${esc(p?.content)}</span></li>`).join('')}</ul>${plans.length?'':'<p class="empty-inline">No plan recorded yet.</p>'}</section><section class="section"><h3>Background tasks</h3>${state.tasks.map(t=>`<div class="task"><strong>${esc(t?.description||t?.id)}</strong><div class="muted mono">${esc(t?.type)} · ${esc(t?.status)}</div>${t?.command?`<pre>${esc(t.command)}</pre>`:''}</div>`).join('')||'<p class="empty-inline">No background tasks.</p>'}</section><section class="section"><h3>Usage</h3>${state.usage.contextPct===undefined?'<p class="empty-inline">Context usage not recorded.</p>':rate('Context',state.usage.contextPct)}${state.usage.rateLimits.map(r=>rate(r?.kind||'Rate limit',r?.percentUsed)).join('')}</section>`;
+}
+function detail(id,label,body,open=false) {return `<details data-detail="${esc(id)}"${openDetails.has(id)||open?' open':''}><summary>${esc(label)}</summary>${body}</details>`;}
+function contentHtml(content,key) {
+  if(typeof content==='string')return `<p>${esc(content)}</p>`;
+  if(!Array.isArray(content))return `<pre>${esc(json(content))}</pre>`;
+  return content.map((part,i)=>{
+    if(part?.type==='text')return `<p>${esc(part.text)}</p>`;
+    if(part?.type==='thinking')return detail(`${key}-${i}`,'Thinking',`<pre>${esc(part.thinking||part.text)}</pre>`);
+    if(part?.type==='tool_use')return detail(`${key}-${i}`,`Tool call · ${safeText(part.name)}`,`<pre>${esc(json(part.input))}</pre>`);
+    if(part?.type==='tool_result')return detail(`${key}-${i}`,`Tool result · ${safeText(part.tool_use_id)}${part.is_error?' · error':''}`,contentHtml(part.content,`${key}-${i}-body`));
+    return detail(`${key}-${i}`,part?.type||'Message content',`<pre>${esc(json(part))}</pre>`);
+  }).join('');
+}
+function renderConversation() {
+  const stop=upperBound(index.conversation,now,e=>e.r.t),start=Math.max(0,stop-conversationLimit),signature=`${stop}/${start}`;
+  $('conversationCount').textContent=stop.toLocaleString();if(signature===lastConversation)return;lastConversation=signature;
+  const panel=$('conversation'),oldTop=panel.scrollTop,oldHeight=panel.scrollHeight;let html='',group='';
+  if(start)html+=`<button class="earlier" data-earlier="conversation">Show ${Math.min(160,start)} earlier entries (${start.toLocaleString()} hidden)</button>`;
+  for(let i=start;i<stop;i++) {
+    const {r,order,agent,turn}=index.conversation[i],key=`c${order}`,nextGroup=JSON.stringify([agent,turn]);
+    if(group!==nextGroup){if(group)html+='</section>';group=nextGroup;html+=`<section class="group"><div class="group-head"><strong>${esc(agent)}</strong><span class="muted mono">${turn===undefined?'Conversation':`turn ${esc(turn)}`}</span></div>`;}
+    let body='',cls='';
+    if(r.k==='step'){cls='request';body=`Request · ${esc(shortModel(r.model))}${r.effort?` · ${esc(r.effort)}`:''} · step ${esc(r.step)} · ${esc(r.msgs)} messages`;}
+    else if(r.k==='block') {
+      if(r.kind==='thinking')body=detail(key,'Thinking',`<pre>${esc(r.text)}</pre>`);
+      else if(r.kind==='tool')body=detail(key,`Tool call · ${safeText(r.tool?.name)||'unknown'}`,`<pre>${esc(json(r.tool?.input))}</pre>`);
+      else body=`<p>${esc(r.text)}</p>`;
+    }else if(r.k==='stop'){cls='request';body=`Reply ended · ${esc(r.reason||'unknown')}${r.usage?detail(key,'Usage',`<pre>${esc(json(r.usage))}</pre>`):''}`;}
+    else if(r.k==='compact'){cls='request';body=`Conversation compacted · ${esc(r.before)} → ${esc(r.after)} messages`;}
+    else body=`<div class="role">${esc(r.role||'Message')}</div>${contentHtml(r.content,key)}`;
+    html+=`<article class="entry ${cls}"><div class="entry-meta"><time>${clock(r.t-index.start)}</time><span>#${esc(r.seq)}</span><span>${esc(r.k)}</span></div>${body}</article>`;
+  }
+  if(group)html+='</section>';
+  panel.innerHTML=html||'<p class="empty-inline">Model requests and conversation messages will appear here as you move through the session.</p>';
+  if($('follow').checked)panel.scrollTop=panel.scrollHeight;else if(panel.dataset.earlier==='true'){panel.scrollTop=oldTop+panel.scrollHeight-oldHeight;delete panel.dataset.earlier;}else panel.scrollTop=oldTop;
+}
+function renderEvents() {
+  const stop=upperBound(eventMatches,now,e=>e.r.t),start=Math.max(0,stop-eventLimit),signature=`${stop}/${start}/${selected}`;
+  $('eventCount').textContent=stop.toLocaleString();$('selection').textContent=selected===null?'':`#${index.events.find(e=>e.order===selected)?.r.seq??''}`;
+  if(signature===lastEvents)return;lastEvents=signature;
+  const panel=$('events'),oldTop=panel.scrollTop;let html='';
+  if(start)html+=`<button class="earlier" data-earlier="events">Show ${Math.min(150,start)} earlier events (${start.toLocaleString()} hidden)</button>`;
+  for(let i=start;i<stop;i++) {
+    const {r,order,agent}=eventMatches[i],isSelected=selected===order;
+    html+=`<article class="event${isSelected?' selected':''}"><button class="event-button" data-event="${order}" aria-expanded="${isSelected}" title="Seek to ${esc(wallTime(r.t))}"><time class="muted">${clock(r.t-index.start)}</time><span class="kind-${r.k}">${r.k}</span><span class="event-name">${esc(r.ev||'(unnamed)')}<span class="event-agent">${esc(agent)} · #${esc(r.seq)}${r.dur!==undefined?` · ${esc(r.dur)}ms`:''}</span></span></button>${isSelected?`<pre>${esc(json(r))}</pre>`:''}</article>`;
+  }
+  panel.innerHTML=html||'<p class="empty-inline">No matching engine events at this time.</p>';
+  if(selected!==null){const row=panel.querySelector('.selected');if(row)row.scrollIntoView({block:'nearest'});}else panel.scrollTop=oldTop;
+}
+function render() {
+  if(!index)return;
+  $('scrub').value=now-index.start;$('scrub').setAttribute('aria-valuetext',`${clock(now-index.start)} of ${clock(index.end-index.start)}`);
+  $('elapsed').textContent=clock(now-index.start);$('wall').textContent=wallTime(now);$('wall').dateTime=new Date(now).toISOString();
+  renderMonitor(stateAt(index,now));renderConversation();renderEvents();
+}
+for(const input of document.querySelectorAll('.file-input'))input.addEventListener('change',()=>{loadFile(input.files[0]);input.value='';});
+$('play').addEventListener('click',()=>{if(!index)return;if(now>=index.end)seek(index.start);setPlaying(!playing);});
+$('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));
+$('scrub').addEventListener('input',()=>{setPlaying(false);seek(index.start+Number($('scrub').value));});
+for(const id of ['eventFilter','agentFilter'])$(id).addEventListener('change',()=>{updateMatches();renderEvents();});
+$('search').addEventListener('input',()=>{clearTimeout(paintTimer);paintTimer=setTimeout(()=>{updateMatches();if(index)renderEvents();},120);});
+$('follow').addEventListener('change',()=>{if($('follow').checked)$('conversation').scrollTop=$('conversation').scrollHeight;});
+document.addEventListener('click',event=>{
+  const earlier=event.target.closest('[data-earlier]');
+  if(earlier){if(earlier.dataset.earlier==='conversation'){conversationLimit+=160;$('follow').checked=false;$('conversation').dataset.earlier='true';renderConversation();}else{const panel=$('events'),h=panel.scrollHeight;eventLimit+=150;renderEvents();panel.scrollTop+=panel.scrollHeight-h;}return;}
+  const button=event.target.closest('[data-event]');if(!button||!index)return;
+  const entry=index.events.find(e=>e.order===Number(button.dataset.event));if(!entry)return;
+  setPlaying(false);seek(entry.r.t,selected===entry.order?null:entry.order);
+});
+$('conversation').addEventListener('toggle',event=>{const id=event.target.dataset.detail;if(!id)return;if(event.target.open)openDetails.add(id);else openDetails.delete(id);},true);
+document.addEventListener('keydown',event=>{
+  if(!index||event.altKey||event.ctrlKey||event.metaKey||event.target.closest('input,select,textarea,button,summary,[contenteditable]'))return;
+  if(event.code==='Space'){event.preventDefault();$('play').click();}
+  else if(event.key==='ArrowLeft'){event.preventDefault();step(-1);}else if(event.key==='ArrowRight'){event.preventDefault();step(1);}
+});
+let dragDepth=0;
+document.addEventListener('dragenter',event=>{if([...event.dataTransfer.types].includes('Files')){event.preventDefault();dragDepth++;document.body.classList.add('dragging');}});
+document.addEventListener('dragover',event=>{event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';});
+document.addEventListener('dragleave',event=>{event.preventDefault();if(--dragDepth<=0){dragDepth=0;document.body.classList.remove('dragging');}});
+document.addEventListener('drop',event=>{event.preventDefault();dragDepth=0;document.body.classList.remove('dragging');loadFile(event.dataTransfer.files[0]);});
+window.addEventListener('resize',()=>{if(index)drawTicks();});
+</script>
+</body>
+</html>
