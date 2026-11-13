@@ -994,7 +994,7 @@ function buildWaterfallDom(t) {
       const out=Number(s.stop?.usage?.output_tokens)||0;
       const segs=s.segments.map(g=>bar(g.t0,g.t1,WF_COLOR[g.kind]||'#475569',` title="${esc(`${WF_LABEL[g.kind]}${g.name?' '+g.name:''} · ${fmtDur(g.t1-g.t0)}`)}"`)).join('');
       const end=after(s.t1,esc(fmtDur(s.t1-s.t0)));
-      rows+=row('step',depth,`<i style="background:${modelColor(s.model)}"></i>Request ${s.step+1}`,`${shortModel(s.model)}${s.effort?' · '+s.effort:''} · ${s.stop?.reason||'no stop'}${out?' · '+fmtTokens(out)+' out':''}`,segs+end,s.t0,null,`${s.msgs??'?'} messages sent · ${fmtDur(s.t1-s.t0)} · ${s.stop?.reason||'reply did not end'}`);
+      rows+=row('step',depth,`<i style="background:${modelColor(s.model)}"></i>Request ${(Number.isInteger(s.step)?s.step:0)+1}`,`${shortModel(s.model)}${s.effort?' · '+s.effort:''} · ${s.stop?.reason||'no stop'}${out?' · '+fmtTokens(out)+' out':''}`,segs+end,s.t0,null,`${s.msgs??'?'} messages sent · ${fmtDur(s.t1-s.t0)} · ${s.stop?.reason||'reply did not end'}`);
       for(const b of s.tools){
         const color=kindColor(b.kind),err=b.status==='error'?' class="err"':'';
         rows+=row(`tool${b.status==='error'?' error':''}`,depth+1,`<i style="background:${color}"></i>${esc(b.name)}`,b.label&&b.label!==b.name?b.label:'',bar(b.t0,b.t1,color,err)+after(b.t1,`${esc(fmtDur(b.t1-b.t0))}${b.status==='error'?' · error':b.status==='running'?' · no result':''}`),b.t0,b.order,`${b.name}${b.label?' · '+b.label:''} · ${fmtDur(b.t1-b.t0)} · ${b.status}`);
