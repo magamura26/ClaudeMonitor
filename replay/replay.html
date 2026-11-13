@@ -12,6 +12,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 .swim{flex-shrink:0;border-bottom:1px solid var(--line);background:var(--bg)}.swim-head{display:flex;align-items:center;gap:8px;padding:9px 24px 7px;font-size:12px;flex-wrap:wrap}.swim-head h2{font-size:13px;margin-right:4px}.swim-head button{padding:3px 9px;font-size:12px;min-width:30px}.swim-head label{white-space:nowrap}.swim-detail{font-family:var(--mono);font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 200px}.swim-legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px}.swim-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;box-sizing:border-box}.swim-legend b{width:1px;background:var(--line)}.swim-scroll{max-height:30vh;overflow-y:auto;overflow-x:hidden;padding:0 24px 8px;scrollbar-color:#38465a var(--bg)}#swimCanvas{display:block;width:100%;cursor:crosshair;touch-action:none}.swim-tip{position:fixed;z-index:20;pointer-events:none;background:#1c222c;border:1px solid var(--line);border-radius:5px;padding:7px 9px;font:12px/1.5 var(--mono);color:var(--text);max-width:440px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 6px 20px #0009}
 .tabs{display:flex;gap:4px;align-items:center}.tab{border:1px solid transparent;background:none;padding:5px 10px;border-radius:5px;font-size:14px;font-weight:600;color:var(--muted)}.tab:hover{background:var(--raised);border-color:var(--line)}.tab[aria-selected=true]{color:var(--text);background:var(--raised);border-color:var(--line)}.tab small{font-weight:400}.graph-controls{display:flex;gap:6px;align-items:center;font-size:12px}.graph-controls select,.graph-controls button{padding:4px 8px;font-size:12px}.graph-wrap{flex:1;min-height:0;position:relative;background:#0d0f13}.graph-wrap canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 .wf-controls{display:flex;gap:6px;align-items:center;font-size:12px;min-width:0}.wf-controls select{max-width:260px;min-width:0;padding:4px 6px;font-size:12px}.wf-controls button{padding:4px 8px;font-size:12px;min-width:28px}.wf-controls label{white-space:nowrap}.wf-summary{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:6px}.wf-title{font-size:14px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.wf-stats{font-size:11px;color:var(--muted);margin-top:6px}.wf-break{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:10px 0 7px;background:var(--raised)}.wf-break i{display:block;height:100%}.wf-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.wf-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}.wf-legend small{opacity:.7}.wf-grid{position:relative;--wf-label:40%}.wf-axis{display:grid;grid-template-columns:var(--wf-label) 1fr;height:20px;font:10px var(--mono);color:var(--muted);position:sticky;top:-18px;background:var(--bg);z-index:1}.wf-axis .ticks{position:relative;border-left:1px solid var(--line)}.wf-axis .ticks span{position:absolute;top:4px;padding-left:3px;border-left:1px solid #2b3441;height:16px;white-space:nowrap}.wf-row{display:grid;grid-template-columns:var(--wf-label) 1fr;align-items:center;min-height:24px;border-top:1px solid #1b212a;cursor:pointer}.wf-row:hover{background:#151b23}.wf-row.sel{background:#182333;box-shadow:inset 2px 0 var(--sonnet)}.wf-row.future{opacity:.35}.wf-row.step{background:#11151b}.wf-row.step .wf-label{font-weight:600}.wf-row.subturn .wf-label{color:#fdba74}.wf-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:3px 8px 3px calc(6px + var(--d,0) * 14px)}.wf-label i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}.wf-label small{color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:7px;font-weight:400}.wf-row.error .wf-label{color:#fda4af}.wf-track{position:relative;height:24px;border-left:1px solid var(--line)}.wf-track b{position:absolute;top:6px;height:12px;min-width:2px;border-radius:2px}.wf-track b.err{outline:2px solid #fda4af;outline-offset:-1px}.wf-row.step .wf-track b{top:7px;height:10px;border-radius:0}.wf-track em{position:absolute;top:5px;font:10px var(--mono);color:var(--muted);font-style:normal;white-space:nowrap;pointer-events:none}.wf-playhead{position:absolute;top:20px;bottom:0;width:2px;margin-left:-1px;background:#e2e8f0;pointer-events:none;left:calc(var(--wf-label) + (100% - var(--wf-label)) * var(--p,0))}
+.tok-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}.tok-summary b{color:var(--text);font-family:var(--mono);font-weight:600}#tokCanvas{display:block;width:100%;cursor:crosshair}.tok-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6}
 @media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -29,13 +30,13 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <div class="swim-head"><h2 id="swimHeading">Timeline</h2><button id="swimOut" title="Zoom out (-)" aria-label="Zoom out">−</button><button id="swimIn" title="Zoom in (+)" aria-label="Zoom in">+</button><button id="swimFit" title="Show the whole session (0, or double-click)">Fit</button><label><input type="checkbox" id="swimFollow" checked> Follow playhead</label><span class="swim-detail" id="swimDetail">Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.</span><span class="swim-legend" id="swimLegend"></span></div>
   <div class="swim-scroll"><canvas id="swimCanvas" aria-label="Agent swimlanes: model phases above, tool calls below, over time"></canvas></div>
 </section>
-<div class="swim-tip" id="swimTip" hidden></div><div class="swim-tip" id="graphTip" hidden></div>
+<div class="swim-tip" id="swimTip" hidden></div><div class="swim-tip" id="graphTip" hidden></div><div class="swim-tip" id="tokTip" hidden></div>
 <div class="notice" id="notice" role="status" aria-live="polite">Open a recording or drop it anywhere. Playback stays on this device.</div>
 <main>
   <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
   <div class="layout" id="layout" hidden>
     <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
-    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
+    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
     <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
   </div>
 </main>
@@ -132,6 +133,7 @@ function buildIndex(records) {
   index.timeline = buildTimeline(index, responseOf);
   index.graph = buildGraph(index.timeline);
   index.waterfall = buildWaterfall(index);
+  index.tokens = buildTokens(index);
   return index;
 }
 // Tool kind and label, as the monitor's collector gives them (ref: plugin hooks/core/ops.ts classify).
@@ -371,6 +373,40 @@ function buildWaterfall(index) {
   var top = turns.filter(t => !t.parentCall);
   return {turns, top};
 }
+// Tokens over time: every model request's usage (the prompt it sent is its context: new input plus
+// cache reads and writes), compactions, and the monitor's own context and rate-limit percentages.
+function buildTokens(index) {
+  var num = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0) ? v : 0;
+  var requests = [];
+  for (var T of index.waterfall.turns) for (var S of T.steps) {
+    var u = S.stop?.usage; if (!u) continue;
+    var input = num(u.input_tokens), output = num(u.output_tokens), cacheRead = num(u.cache_read_input_tokens), cacheWrite = num(u.cache_creation_input_tokens);
+    requests.push({t:S.t1, t0:S.t0, agent:T.agent, model:S.model || (typeof u.model === 'string' ? u.model : ''), turn:T.number, step:S.step, msgs:S.msgs, input, output, cacheRead, cacheWrite, context:input+cacheRead+cacheWrite});
+  }
+  requests.sort((p,q) => p.t-q.t);
+  var byAgent = new Map(), total = {input:0, output:0, cacheRead:0, cacheWrite:0}, cumulative = [];
+  for (var r of requests) {
+    if (!byAgent.has(r.agent)) byAgent.set(r.agent, []);
+    byAgent.get(r.agent).push(r);
+    total.input += r.input; total.output += r.output; total.cacheRead += r.cacheRead; total.cacheWrite += r.cacheWrite;
+    cumulative.push({t:r.t, input:total.input, output:total.output, cacheRead:total.cacheRead, cacheWrite:total.cacheWrite});
+  }
+  var compactions = index.conversation.filter(c => c.r.k === 'compact').map(c => ({t:c.r.t, agent:c.agent, before:c.r.before, after:c.r.after}));
+  // The monitor's percentages, one point each time they change.
+  var contextPct = [], limits = new Map(), last = '';
+  for (var f of index.frames) {
+    var usage = f.set && isObject(f.set.usage) ? f.set.usage : null; if (!usage) continue;
+    var key = JSON.stringify(usage); if (key === last) continue; last = key;
+    if (typeof usage.contextPct === 'number') contextPct.push({t:f.t, pct:usage.contextPct});
+    for (var l of Array.isArray(usage.rateLimits) ? usage.rateLimits : []) {
+      if (!isObject(l) || typeof l.kind !== 'string' || typeof l.percentUsed !== 'number') continue;
+      if (!limits.has(l.kind)) limits.set(l.kind, []);
+      limits.get(l.kind).push({t:f.t, pct:l.percentUsed});
+    }
+  }
+  var peak = requests.reduce((m,x) => x.context > (m?.context ?? -1) ? x : m, null);
+  return {requests, byAgent, cumulative, total, compactions, contextPct, limits, peak};
+}
 function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
 function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
 // The writer whose frames show at t: the one that wrote the most frames in the minute before t,
@@ -593,7 +629,7 @@ function render() {
   if(!index)return;
   $('scrub').value=now-index.start;$('scrub').setAttribute('aria-valuetext',`${clock(now-index.start)} of ${clock(index.end-index.start)}`);
   $('elapsed').textContent=clock(now-index.start);$('wall').textContent=wallTime(now);$('wall').dateTime=new Date(now).toISOString();
-  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();
+  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();
   if(followPlayhead())drawTicks();
   drawSwim();
 }
@@ -624,7 +660,7 @@ document.addEventListener('dragenter',event=>{if([...event.dataTransfer.types].i
 document.addEventListener('dragover',event=>{event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';});
 document.addEventListener('dragleave',event=>{event.preventDefault();if(--dragDepth<=0){dragDepth=0;document.body.classList.remove('dragging');}});
 document.addEventListener('drop',event=>{event.preventDefault();dragDepth=0;document.body.classList.remove('dragging');loadFile(event.dataTransfer.files[0]);});
-window.addEventListener('resize',()=>{if(index){if(graphAuto)gview=null;drawTicks();drawSwim();drawGraph(stateAt(index,now));}});
+window.addEventListener('resize',()=>{if(index){if(graphAuto)gview=null;drawTicks();drawSwim();drawGraph(stateAt(index,now));drawTokens();}});
 // Swimlane timeline: one lane per agent, model phases above, tool calls below. Wheel zooms around the
 // pointer, shift+wheel or drag pans, a click on a bar jumps to that tool call, a click elsewhere seeks.
 const LANE_H=40, AXIS_H=22, GUTTER=156, PHASE_Y=6, PHASE_H=9, TOOL_Y=18, TOOL_H=16;
@@ -644,7 +680,7 @@ function clampView() {
 function zoomAt(factor,t) {const a=(t-view.t0)/(view.t1-view.t0),span=(view.t1-view.t0)*factor;view={t0:t-a*span,t1:t-a*span+span};clampView();}
 function panBy(ms) {view={t0:view.t0+ms,t1:view.t1+ms};clampView();}
 function setFollow(on) {$('swimFollow').checked=on;}
-function viewChanged() {drawSwim();drawTicks();}
+function viewChanged() {drawSwim();drawTicks();if(typeof drawTokens==='function')drawTokens();}
 function fitText(ctx,text,max) {
   text=String(text??'');if(max<=8)return '';if(ctx.measureText(text).width<=max)return text;
   let lo=0,hi=text.length;while(lo<hi){const mid=(lo+hi+1)>>1;if(ctx.measureText(text.slice(0,mid)+'…').width<=max)lo=mid;else hi=mid-1;}
@@ -900,14 +936,15 @@ function graphTipText(hit) {
 }
 function setGraphTab(tab) {
   graphTab=tab;
-  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));
-  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
+  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));
+  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
   try{localStorage.setItem('replay.tab',tab);}catch{}
   if(index)render();
 }
 $('tabConversation').addEventListener('click',()=>setGraphTab('conversation'));
 $('tabGraph').addEventListener('click',()=>setGraphTab('graph'));
 $('tabWaterfall').addEventListener('click',()=>setGraphTab('waterfall'));
+$('tabTokens').addEventListener('click',()=>setGraphTab('tokens'));
 $('graphFit').addEventListener('click',()=>{fitGraph();drawGraph(index&&stateAt(index,now));});
 $('graphIn').addEventListener('click',()=>{zoomGraph(1.25);if(index)drawGraph(stateAt(index,now));});
 $('graphOut').addEventListener('click',()=>{zoomGraph(0.8);if(index)drawGraph(stateAt(index,now));});
@@ -1038,7 +1075,109 @@ $('waterfall').addEventListener('click',event=>{
   const r=wfRows[Number(el.dataset.i)];if(!r)return;
   setPlaying(false);seek(r.t0,r.order??null);
 });
-try{const saved=localStorage.getItem('replay.tab');if(saved==='graph'||saved==='waterfall')setGraphTab(saved);}catch{}
+// Tokens tab: three charts on the timeline's time window. Context sent with each request (a line per
+// agent, compactions marked), output tokens per request with the running total, and the monitor's
+// context and rate-limit percentages. Hover shows the request under the pointer; click seeks.
+const TK_LEFT=56, TK_RIGHT=14, TK_TITLE=26;
+const LIMIT_COLOR=['#fbbf24','#f472b6','#22d3ee','#a3e635'];
+let tokHover=null, tokCharts=[];
+function niceMax(v) {if(!(v>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e;}
+function tokRange() {return view?{t0:view.t0,t1:view.t1}:{t0:index.start,t1:Math.max(index.start+1,index.end)};}
+function agentStroke(agent) {const lane=index.timeline.lanes.find(l=>l.id===agent);return modelColor(lane?.model||index.tokens.byAgent.get(agent)?.[0]?.model);}
+function tokSummary() {
+  const k=index.tokens,tt=k.total,lane=k.peak&&index.timeline.lanes.find(l=>l.id===k.peak.agent);
+  const upto=k.cumulative[upperBound(k.cumulative,now,c=>c.t)-1];
+  const item=(label,value,title='')=>`<span title="${esc(title)}"><b>${esc(value)}</b> ${esc(label)}</span>`;
+  $('tokSummary').innerHTML=[item('requests',String(k.requests.length)),item('output',fmtTokens(tt.output),upto?`${fmtTokens(upto.output)} by the playhead`:''),item('new input',fmtTokens(tt.input),'input tokens not read from the cache'),item('cache read',fmtTokens(tt.cacheRead)),item('cache write',fmtTokens(tt.cacheWrite)),k.peak?item('peak context',fmtTokens(k.peak.context),`${lane?.name||k.peak.agent} at ${clock(k.peak.t-index.start)}`):'',k.compactions.length?item(k.compactions.length===1?'compaction':'compactions',String(k.compactions.length)):''].filter(Boolean).join('');
+}
+function drawTokens() {
+  if(!index||graphTab!=='tokens')return;
+  const k=index.tokens,c=$('tokCanvas'),dpr=window.devicePixelRatio||1,w=c.clientWidth||600;
+  const hasPct=k.contextPct.length>0||k.limits.size>0;
+  const charts=[{id:'context',title:'Context sent per request',h:150},{id:'output',title:'Output tokens per request · running total',h:120}];
+  if(hasPct)charts.push({id:'pct',title:'Context and rate limits used',h:100});
+  let y=0;for(const ch of charts){ch.y=y+TK_TITLE;y+=TK_TITLE+ch.h+14;}
+  const h=Math.max(y,120);
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=`${h}px`;}
+  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.textBaseline='middle';
+  const R=tokRange(),x0=TK_LEFT,x1=w-TK_RIGHT,X=t=>x0+(t-R.t0)/(R.t1-R.t0)*(x1-x0);
+  const inView=list=>{const a=Math.max(0,upperBound(list,R.t0,v=>v.t)-1),b=Math.min(list.length,upperBound(list,R.t1,v=>v.t)+1);return list.slice(a,b);};
+  tokCharts=charts;
+  for(const ch of charts){
+    const top=ch.y,bottom=ch.y+ch.h;
+    ctx.fillStyle='#c4cfdd';ctx.font=`600 12px ${SANS}`;ctx.fillText(ch.title,x0,top-TK_TITLE/2);
+    let max=1;
+    if(ch.id==='context')max=niceMax(Math.max(1,...inView(k.requests).map(r=>r.context)));
+    if(ch.id==='output')max=niceMax(Math.max(1,...inView(k.requests).map(r=>r.output)));
+    if(ch.id==='pct')max=100;
+    ch.max=max;const Y=v=>bottom-(v/max)*ch.h;ch.Y=Y;
+    ctx.font=`10px ${MONO}`;
+    for(let i=0;i<=4;i++){const v=max*i/4,yy=Math.round(Y(v))+.5;ctx.fillStyle='#1f2630';ctx.fillRect(x0,yy,x1-x0,1);ctx.fillStyle='#8593a8';ctx.fillText(ch.id==='pct'?`${Math.round(v)}%`:fmtTokens(Math.round(v)),4,yy);}
+    ctx.save();ctx.beginPath();ctx.rect(x0,top-2,x1-x0,ch.h+4);ctx.clip();
+    if(ch.id==='context'){
+      ctx.strokeStyle='#fb923c';ctx.setLineDash([4,3]);ctx.lineWidth=1;
+      for(const cp of k.compactions){const xx=Math.round(X(cp.t))+.5;ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();}
+      ctx.setLineDash([]);
+      for(const [agent,list] of k.byAgent){
+        const pts=inView(list);if(!pts.length)continue;const color=agentStroke(agent);
+        ctx.strokeStyle=color;ctx.lineWidth=agent==='main'?2:1.3;if(agent!=='main')ctx.setLineDash([5,3]);
+        // The line breaks at a compaction and across a long pause between turns, where context did not drift.
+        const gap=(p,q)=>k.compactions.some(cp=>cp.agent===agent&&cp.t>p.t&&cp.t<=q.t)||(p.turn!==q.turn&&q.t0-p.t>600000);
+        ctx.beginPath();pts.forEach((r,i)=>{const xx=X(r.t),yy=Y(r.context);if(i&&!gap(pts[i-1],r))ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);});ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle=color;for(const r of pts){ctx.beginPath();ctx.arc(X(r.t),Y(r.context),r===tokHover?4:2.2,0,Math.PI*2);ctx.fill();}
+      }
+    }
+    if(ch.id==='output'){
+      const pts=inView(k.requests),bw=Math.max(2,Math.min(10,(x1-x0)/Math.max(1,pts.length)*0.6));
+      for(const r of pts){const xx=X(r.t);ctx.fillStyle=agentStroke(r.agent);ctx.globalAlpha=r===tokHover?1:.8;ctx.fillRect(xx-bw/2,Y(r.output),bw,bottom-Y(r.output));}
+      ctx.globalAlpha=1;
+      const cum=inView(k.cumulative),cmax=niceMax(Math.max(1,...cum.map(v=>v.output)));
+      if(cum.length){ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1.3;ctx.beginPath();cum.forEach((v,i)=>{const xx=X(v.t),yy=bottom-(v.output/cmax)*ch.h;if(i)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);});ctx.stroke();
+        const lastV=cum[upperBound(cum,Math.min(now,R.t1),v=>v.t)-1]||cum[0];ctx.fillStyle='#e2e8f0';ctx.font=`10px ${MONO}`;ctx.textAlign='right';ctx.fillText(`total ${fmtTokens(lastV.output)} (scale ${fmtTokens(cmax)})`,x1-4,top+8);ctx.textAlign='left';}
+    }
+    if(ch.id==='pct'){
+      const lines=[];if(k.contextPct.length)lines.push(['context',k.contextPct,'#60a5fa']);[...k.limits].forEach(([kind,list],i)=>lines.push([kind.replace(/_/g,' '),list,LIMIT_COLOR[i%LIMIT_COLOR.length]]));
+      let lx=x0+4;
+      for(const [label,list,color] of lines){
+        const pts=inView(list);
+        if(pts.length){
+          // A step line: a percentage holds until the next change.
+          ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.beginPath();let ly=null;
+          for(const v of pts){const xx=Math.max(x0,X(v.t)),yy=Y(v.pct);if(ly===null)ctx.moveTo(xx,yy);else{ctx.lineTo(xx,ly);ctx.lineTo(xx,yy);}ly=yy;}
+          ctx.lineTo(Math.min(x1,X(Math.min(R.t1,index.end))),ly);ctx.stroke();
+        }
+        ctx.fillStyle=color;ctx.font=`10px ${MONO}`;ctx.fillText(label,lx,top+8);lx+=ctx.measureText(label).width+14;
+      }
+    }
+    // After the playhead: dimmed.
+    const px=X(now);if(px<x1){ctx.fillStyle='rgba(15,17,21,.62)';ctx.fillRect(Math.max(x0,px),top-2,x1-Math.max(x0,px),ch.h+4);}
+    if(px>=x0&&px<=x1){ctx.fillStyle='#e2e8f0';ctx.fillRect(Math.round(px)-1,top-2,2,ch.h+4);}
+    if(tokHover){const hx=Math.round(X(tokHover.t))+.5;ctx.strokeStyle='#ffffff55';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx,top);ctx.lineTo(hx,bottom);ctx.stroke();}
+    ctx.restore();
+  }
+  if(!k.requests.length){ctx.fillStyle='#9daabe';ctx.font=`12px ${SANS}`;ctx.fillText('No model replies with token usage in this recording.',x0,charts[0].y+40);}
+}
+function renderTokens() {if(!index||graphTab!=='tokens')return;tokSummary();drawTokens();}
+function tokAt(event) {
+  const r=$('tokCanvas').getBoundingClientRect(),x=event.clientX-r.left,w=$('tokCanvas').clientWidth,R=tokRange();
+  const t=R.t0+(x-TK_LEFT)/(w-TK_RIGHT-TK_LEFT)*(R.t1-R.t0),list=index.tokens.requests;if(!list.length||x<TK_LEFT)return {t,req:null};
+  const i=upperBound(list,t,v=>v.t);let best=null;for(const j of [i-1,i])if(list[j]&&(!best||Math.abs(list[j].t-t)<Math.abs(best.t-t)))best=list[j];
+  const px=Math.abs(best.t-t)/(R.t1-R.t0)*(w-TK_RIGHT-TK_LEFT);
+  return {t,req:px<=14?best:null};
+}
+function pctAt(list,t) {const v=list[upperBound(list,t,p=>p.t)-1];return v?v.pct:undefined;}
+$('tokCanvas').addEventListener('pointermove',event=>{
+  if(!index)return;const hit=tokAt(event),k=index.tokens,tip=$('tokTip');
+  if(hit.req!==tokHover){tokHover=hit.req;drawTokens();}
+  if(!hit.req){tip.hidden=true;return;}
+  const q=hit.req,lane=index.timeline.lanes.find(l=>l.id===q.agent),cp=pctAt(k.contextPct,q.t);
+  const lim=[...k.limits].map(([kind,list])=>{const v=pctAt(list,q.t);return v===undefined?'':`${kind.replace(/_/g,' ')} ${v}%`;}).filter(Boolean).join(' · ');
+  tip.textContent=[`${lane?.name||q.agent} · turn ${q.turn} · request ${(Number.isInteger(q.step)?q.step:0)+1}`,`${shortModel(q.model)} · ends ${clock(q.t-index.start)} · ${fmtDur(q.t-q.t0)}`,`context ${fmtTokens(q.context)}${q.msgs!=null?` · ${q.msgs} messages`:''}`,`new input ${fmtTokens(q.input)} · cache read ${fmtTokens(q.cacheRead)} · cache write ${fmtTokens(q.cacheWrite)}`,`output ${fmtTokens(q.output)}`,cp!==undefined||lim?`${cp!==undefined?`monitor context ${cp}%`:''}${cp!==undefined&&lim?' · ':''}${lim}`:''].filter(Boolean).join('\n');
+  tip.hidden=false;tip.style.left=`${Math.max(8,Math.min(window.innerWidth-tip.offsetWidth-8,event.clientX+14))}px`;tip.style.top=`${Math.max(8,Math.min(window.innerHeight-tip.offsetHeight-8,event.clientY+14))}px`;
+});
+$('tokCanvas').addEventListener('pointerleave',()=>{$('tokTip').hidden=true;if(tokHover){tokHover=null;drawTokens();}});
+$('tokCanvas').addEventListener('click',event=>{if(!index)return;const hit=tokAt(event);setPlaying(false);seek(hit.req?hit.req.t:hit.t);});
+try{const saved=localStorage.getItem('replay.tab');if(saved==='graph'||saved==='waterfall'||saved==='tokens')setGraphTab(saved);}catch{}
 </script>
 </body>
 </html>

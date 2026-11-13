@@ -181,4 +181,25 @@ const reminder = buildIndex([
 ]).waterfall;
 assert.equal(reminder.top[0].prompt,'Fix the bug','system reminders are not the prompt');
 assert.deepEqual(plain(reminder.top[0].steps[0].segments.map(g=>[g.kind,g.t0,g.t1])),[['waiting',1,5]],'a request with no blocks is all waiting');
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, and ${sample.frames.length} sample frame boundaries.`);
+// Tokens: one point per reply with usage; context = new input + cache reads + cache writes.
+const tk = sample.tokens;
+const stops = raw.filter(r=>r.k==='stop'&&r.usage);
+assert.equal(tk.requests.length,stops.length,'one point per reply with usage');
+const sum = key => stops.reduce((n,r)=>n+(r.usage[key]||0),0);
+assert.deepEqual(plain(tk.total),{input:sum('input_tokens'),output:sum('output_tokens'),cacheRead:sum('cache_read_input_tokens'),cacheWrite:sum('cache_creation_input_tokens')});
+assert.ok(tk.requests.every(r=>r.context===r.input+r.cacheRead+r.cacheWrite));
+assert.ok(tk.requests.every((r,i)=>i===0||r.t>=tk.requests[i-1].t),'in time order');
+assert.equal(tk.cumulative.at(-1).output,tk.total.output,'running total ends at the total');
+assert.deepEqual(plain([...tk.byAgent.keys()].sort()),['main','rounding-tests']);
+assert.equal(tk.peak.context,Math.max(...tk.requests.map(r=>r.context)));
+const pcts = raw.filter(r=>r.k==='frame'&&r.set?.usage).map(r=>r.set.usage.contextPct);
+assert.equal(tk.contextPct.at(-1).pct,pcts.at(-1),'the monitor context percentage follows the frames');
+assert.ok(tk.limits.has('five_hour'));
+const odd = buildIndex([
+  {k:'step',seq:1,t:1,agent:'main',turn:'t',step:0,model:'claude-opus-5-5',msgs:2},
+  {k:'stop',seq:2,t:3,agent:'main',turn:'t',step:0,reason:'end_turn',usage:{input_tokens:'5',output_tokens:-1,cache_read_input_tokens:10}},
+  {k:'compact',seq:3,t:4,agent:'main',before:40,after:3}
+]).tokens;
+assert.deepEqual(plain([odd.requests[0].input,odd.requests[0].output,odd.requests[0].context]),[0,0,10],'non-numbers and negatives count as zero');
+assert.equal(odd.compactions.length,1);
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, and ${sample.frames.length} sample frame boundaries.`);
