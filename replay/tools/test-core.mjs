@@ -228,4 +228,32 @@ assert.equal(found[0].errors,3,'failed calls in a loop are counted');
 assert.ok(found[0].label.startsWith('Bash npm test'),'description and timeout do not change the call');
 assert.equal(found[1].label,'Edit → Bash');
 assert.ok(found[0].calls.every(b=>b.loop===found[0]),'calls point at their loop');
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, and ${sample.frames.length} sample frame boundaries.`);
+// Where time went: each moment goes to one thing, the most specific when they overlap.
+const { timeBreakdown, toolTimeStats, slowestCalls } = context;
+for (const lane of sample.timeline.lanes) {
+  const b = timeBreakdown(sample, lane.id, sample.start, sample.end);
+  const sum = [...b.parts.values()].reduce((n,v)=>n+v,0);
+  assert.ok(Math.abs(sum-b.total)<1e-6,'parts add up to the range for '+lane.id);
+}
+const sub = timeBreakdown(sample,'rounding-tests',sample.start,sample.end);
+const subLane = sample.timeline.lanes.find(l=>l.id==='rounding-tests');
+assert.equal(sub.total,subLane.last-subLane.first,'a subagent counts only while it existed');
+const tb = buildIndex([
+  {k:'step',seq:1,t:1000,agent:'main',turn:'t',step:0,model:'claude-opus-5-5',msgs:1},
+  {k:'block',seq:2,t:3000,t0:2000,agent:'main',turn:'t',step:0,i:0,kind:'thinking',text:'x'},
+  {k:'block',seq:3,t:4000,t0:3000,agent:'main',turn:'t',step:0,i:1,kind:'tool',tool:{id:'u1',name:'Bash',input:{}}},
+  {k:'stop',seq:4,t:4000,agent:'main',turn:'t',step:0,reason:'tool_use'},
+  {k:'in',seq:5,t:4000,ev:'tool.call',data:{tool:'Bash',tool_use_id:'u1',command:'make'}},
+  {k:'out',seq:6,t:9000,of:5,ev:'tool.call',dur:5000,data:{}},
+  {k:'in',seq:7,t:5000,ev:'tool.call',data:{tool:'Read',tool_use_id:'u2',file_path:'/a'}},
+  {k:'err',seq:8,t:6000,of:7,ev:'tool.call',dur:1000,error:'nope'},
+  {k:'step',seq:9,t:9500,agent:'main',turn:'t',step:1,model:'claude-opus-5-5',msgs:3},
+  {k:'stop',seq:10,t:10000,agent:'main',turn:'t',step:1,reason:'end_turn'}
+]);
+const parts = Object.fromEntries(timeBreakdown(tb,'main',0,12000).parts);
+assert.deepEqual(plain(parts),{idle:1000+2000,waiting:1000+500,thinking:1000,input:1000,'tool:bash':5000,turn:500},'overlapping Read goes to the Bash call started first; gaps in a turn and outside it are told apart');
+const st = toolTimeStats(tb,0,12000);
+assert.deepEqual(plain(st.map(g=>[g.name,g.calls,g.total,g.max,g.failed])),[['Bash',1,5000,5000,0],['Read',1,1000,1000,1]]);
+assert.equal(slowestCalls(tb,0,12000,1)[0].name,'Bash');
+assert.equal(toolTimeStats(tb,4500,12000).length,1,'only calls that started in the range');
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, and ${sample.frames.length} sample frame boundaries.`);

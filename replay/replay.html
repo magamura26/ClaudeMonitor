@@ -14,7 +14,8 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 .wf-controls{display:flex;gap:6px;align-items:center;font-size:12px;min-width:0}.wf-controls select{max-width:260px;min-width:0;padding:4px 6px;font-size:12px}.wf-controls button{padding:4px 8px;font-size:12px;min-width:28px}.wf-controls label{white-space:nowrap}.wf-summary{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:6px}.wf-title{font-size:14px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.wf-stats{font-size:11px;color:var(--muted);margin-top:6px}.wf-break{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:10px 0 7px;background:var(--raised)}.wf-break i{display:block;height:100%}.wf-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.wf-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}.wf-legend small{opacity:.7}.wf-grid{position:relative;--wf-label:40%}.wf-axis{display:grid;grid-template-columns:var(--wf-label) 1fr;height:20px;font:10px var(--mono);color:var(--muted);position:sticky;top:-18px;background:var(--bg);z-index:1}.wf-axis .ticks{position:relative;border-left:1px solid var(--line)}.wf-axis .ticks span{position:absolute;top:4px;padding-left:3px;border-left:1px solid #2b3441;height:16px;white-space:nowrap}.wf-row{display:grid;grid-template-columns:var(--wf-label) 1fr;align-items:center;min-height:24px;border-top:1px solid #1b212a;cursor:pointer}.wf-row:hover{background:#151b23}.wf-row.sel{background:#182333;box-shadow:inset 2px 0 var(--sonnet)}.wf-row.future{opacity:.35}.wf-row.step{background:#11151b}.wf-row.step .wf-label{font-weight:600}.wf-row.subturn .wf-label{color:#fdba74}.wf-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:3px 8px 3px calc(6px + var(--d,0) * 14px)}.wf-label i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}.wf-label small{color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:7px;font-weight:400}.wf-row.error .wf-label{color:#fda4af}.wf-track{position:relative;height:24px;border-left:1px solid var(--line)}.wf-track b{position:absolute;top:6px;height:12px;min-width:2px;border-radius:2px}.wf-track b.err{outline:2px solid #fda4af;outline-offset:-1px}.wf-row.step .wf-track b{top:7px;height:10px;border-radius:0}.wf-track em{position:absolute;top:5px;font:10px var(--mono);color:var(--muted);font-style:normal;white-space:nowrap;pointer-events:none}.wf-playhead{position:absolute;top:20px;bottom:0;width:2px;margin-left:-1px;background:#e2e8f0;pointer-events:none;left:calc(var(--wf-label) + (100% - var(--wf-label)) * var(--p,0))}
 .tok-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}.tok-summary b{color:var(--text);font-family:var(--mono);font-weight:600}#tokCanvas{display:block;width:100%;cursor:crosshair}.tok-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6}
 .loops{position:relative}.loops summary{list-style:none;cursor:pointer;padding:3px 9px;border:1px solid #7f3a3a;border-radius:5px;color:#fca5a5;background:#2a1717;font-size:12px;white-space:nowrap}.loops summary::-webkit-details-marker{display:none}.loops[open] summary{background:#3a1d1d}.loops-list{position:absolute;z-index:15;top:calc(100% + 4px);left:0;min-width:320px;max-width:min(560px,90vw);max-height:50vh;overflow:auto;background:#151920;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #000a;padding:4px}.loops-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:4px;font-size:12px;line-height:1.5}.loops-list button:hover{background:var(--raised)}.loops-list i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}.loops-list small{display:block;color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:15px}.loops-list b{font-weight:600}.wf-loop{font-family:var(--mono);font-size:10px;margin-left:7px;padding:0 5px;border-radius:3px;color:#0f1115}.wf-row.loop-stuck{--loop-color:#f87171}.wf-row.loop-cycle{--loop-color:#fb923c}.wf-row.loop-repeat{--loop-color:#facc15}.wf-row.loop{box-shadow:inset 3px 0 var(--loop-color)}
-@media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.loops-list{position:fixed;left:16px;right:16px;top:auto;min-width:0;max-width:none}.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.tm-range{font-size:12px;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line)}.tm-range small{margin-left:6px;opacity:.75}.tm-sec{margin-top:16px}.tm-sec h3{margin-bottom:8px}.tm-sec h3 small{font-weight:400;color:var(--muted);margin-left:6px;font-size:11px}.tm-lead{font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.6}.tm-lead b{color:var(--text);font-weight:600}.tm-bar{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--raised)}.tm-bar.big{height:18px}.tm-sub{font-size:11px;color:var(--muted);margin:8px 0 4px}.tm-bar i{display:block;height:100%;min-width:0}.tm-legend{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px;font-size:12px}.tm-legend li{display:flex;align-items:center;gap:7px;min-width:0}.tm-legend i{width:9px;height:9px;border-radius:2px;flex-shrink:0}.tm-legend span{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}.tm-agent{display:grid;grid-template-columns:minmax(90px,30%) 1fr 64px;gap:10px;align-items:center;font-size:12px;margin:6px 0}.tm-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm-name i,.tm-tool i,.tm-slow i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.tm-track{background:#13171e;border-radius:3px}.tm-num{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right}.tm-table{font-size:12px}.tm-row{display:grid;grid-template-columns:minmax(0,1fr) 46px 64px 58px 64px 44px;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #1b212a;border-radius:0;background:none;padding:6px 4px;font-family:var(--mono);font-size:11px}.tm-row.head{color:var(--muted);border-top:0;font-family:inherit;font-size:10px;text-transform:uppercase;letter-spacing:.4px}.tm-row:not(.head):hover{background:#151b23}.tm-row span:not(:first-child){text-align:right}.tm-tool{position:relative;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:Segoe UI,system-ui,sans-serif;font-size:12px}.tm-tool b{position:absolute;left:0;bottom:-3px;height:2px;opacity:.8}.bad{color:#fda4af}.tm-more{font-size:11px;color:var(--muted);margin:6px 0 0}.tm-slow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #1b212a;border-radius:0;background:none;padding:6px 4px;font-size:12px}.tm-slow:hover{background:#151b23}.tm-slow-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tm-slow-name small{color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:5px}.tm-slow-meta{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}.tm-slow.bad .tm-slow-name{color:#fda4af}
+@media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.tm-row{grid-template-columns:minmax(0,1fr) 34px 54px 54px}.tm-row span:nth-child(4),.tm-row span:nth-child(6){display:none}.tm-agent{grid-template-columns:80px 1fr 52px}.loops-list{position:fixed;left:16px;right:16px;top:auto;min-width:0;max-width:none}.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -37,7 +38,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
   <div class="layout" id="layout" hidden>
     <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
-    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
+    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
     <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
   </div>
 </main>
@@ -462,6 +463,53 @@ function detectLoops(timeline) {
   }
   return loops.sort((p,q) => LOOP_RANK[q.kind]-LOOP_RANK[p.kind] || p.t0-q.t0);
 }
+// Where time went: every moment of a time range goes to exactly one thing an agent was doing, the
+// most specific one when several overlap: the model thinking, writing, writing tool input or being
+// waited for; else a tool running (the one started first); else being inside a turn with nothing
+// recorded; else idle between turns.
+var TIME_PRIO = {thinking:6, writing:5, input:4, waiting:3};
+function sweepTime(intervals, t0, t1) {
+  var pts = [], out = new Map(), active = [], last = t0;
+  for (var iv of intervals) { var a = Math.max(t0, iv.t0), b = Math.min(t1, iv.t1); if (b > a) { pts.push([a, 1, iv]); pts.push([b, -1, iv]); } }
+  pts.sort((p,q) => p[0]-q[0] || p[1]-q[1]);
+  var pick = () => { var best = null; for (var iv of active) if (!best || iv.prio > best.prio || (iv.prio === best.prio && iv.t0 < best.t0)) best = iv; return best; };
+  var add = (cat, ms) => { if (ms > 0) out.set(cat, (out.get(cat) || 0) + ms); };
+  for (var [t, d, iv2] of pts) { var cur = pick(); add(cur ? cur.cat : 'idle', t - last); last = t; if (d > 0) active.push(iv2); else active.splice(active.indexOf(iv2), 1); }
+  var end = pick(); add(end ? end.cat : 'idle', t1 - last);
+  return out;
+}
+function timeBreakdown(index, agent, t0, t1) {
+  var intervals = [];
+  for (var T of index.waterfall.turns) {
+    if (T.agent !== agent) continue;
+    intervals.push({t0:T.t0, t1:T.t1, cat:'turn', prio:1});
+    for (var S of T.steps) for (var g of S.segments) intervals.push({t0:g.t0, t1:g.t1, cat:g.kind, prio:TIME_PRIO[g.kind] || 3});
+  }
+  var lane = index.timeline.lanes.find(l => l.id === agent);
+  for (var b of lane?.tools || []) intervals.push({t0:b.t0, t1:b.t1, cat:'tool:'+b.kind, prio:2});
+  // A subagent only counts while it existed; the main agent counts over the whole range.
+  if (agent !== 'main' && lane) { t0 = Math.max(t0, lane.first); t1 = Math.min(t1, lane.last); }
+  var total = Math.max(0, t1 - t0), parts = total > 0 ? sweepTime(intervals, t0, t1) : new Map();
+  return {agent, t0, t1, total, parts};
+}
+// Tool calls that started in the range, by tool: count, summed time, average, longest, failures.
+function toolTimeStats(index, t0, t1) {
+  var groups = new Map();
+  for (var lane of index.timeline.lanes) for (var b of lane.tools) {
+    if (b.t0 < t0 || b.t0 > t1) continue;
+    var key = b.name, g = groups.get(key);
+    if (!g) { g = {name:b.name, kind:b.kind, calls:0, total:0, max:0, failed:0, slowest:null}; groups.set(key, g); }
+    var d = Math.max(0, b.t1 - b.t0);
+    g.calls++; g.total += d; if (b.status === 'error') g.failed++;
+    if (!g.slowest || d > g.max) { g.max = d; g.slowest = b; }
+  }
+  return [...groups.values()].sort((p,q) => q.total - p.total);
+}
+function slowestCalls(index, t0, t1, n) {
+  var all = [];
+  for (var lane of index.timeline.lanes) for (var b of lane.tools) if (b.t0 >= t0 && b.t0 <= t1) all.push(b);
+  return all.sort((p,q) => (q.t1-q.t0) - (p.t1-p.t0)).slice(0, n || 10);
+}
 function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
 function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
 // The writer whose frames show at t: the one that wrote the most frames in the minute before t,
@@ -575,7 +623,7 @@ async function loadFile(file) {
     $('startTime').textContent=wallTime(index.start);$('endTime').textContent=clock(index.end-index.start);$('duration').textContent=clock(index.end-index.start);
     fillSelect('eventFilter',index.names,'All event names');fillSelect('agentFilter',index.agentIds,'All agents');$('search').value='';
     updateMatches();$('welcome').hidden=true;$('layout').hidden=false;disableTransport(false);
-    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
+    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
     let warnings=[];
     if(bad)warnings.push(`${bad.toLocaleString()} malformed line${bad===1?'':'s'} skipped (first: ${firstBad.join(', ')})`);
     if(!index.keys.length)warnings.push('No keyframes; monitor state may be incomplete');
@@ -684,7 +732,7 @@ function render() {
   if(!index)return;
   $('scrub').value=now-index.start;$('scrub').setAttribute('aria-valuetext',`${clock(now-index.start)} of ${clock(index.end-index.start)}`);
   $('elapsed').textContent=clock(now-index.start);$('wall').textContent=wallTime(now);$('wall').dateTime=new Date(now).toISOString();
-  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();
+  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();renderTime();
   if(followPlayhead())drawTicks();
   drawSwim();
 }
@@ -754,7 +802,7 @@ function clampView() {
 function zoomAt(factor,t) {const a=(t-view.t0)/(view.t1-view.t0),span=(view.t1-view.t0)*factor;view={t0:t-a*span,t1:t-a*span+span};clampView();}
 function panBy(ms) {view={t0:view.t0+ms,t1:view.t1+ms};clampView();}
 function setFollow(on) {$('swimFollow').checked=on;}
-function viewChanged() {drawSwim();drawTicks();if(typeof drawTokens==='function')drawTokens();}
+function viewChanged() {drawSwim();drawTicks();if(typeof drawTokens==='function')drawTokens();if(typeof renderTime==='function')renderTime();}
 function fitText(ctx,text,max) {
   text=String(text??'');if(max<=8)return '';if(ctx.measureText(text).width<=max)return text;
   let lo=0,hi=text.length;while(lo<hi){const mid=(lo+hi+1)>>1;if(ctx.measureText(text.slice(0,mid)+'…').width<=max)lo=mid;else hi=mid-1;}
@@ -1018,8 +1066,8 @@ function graphTipText(hit) {
 }
 function setGraphTab(tab) {
   graphTab=tab;
-  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));
-  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
+  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));$('tabTime').setAttribute('aria-selected',String(tab==='time'));
+  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('time').hidden=tab!=='time';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
   try{localStorage.setItem('replay.tab',tab);}catch{}
   if(index)render();
 }
@@ -1027,6 +1075,7 @@ $('tabConversation').addEventListener('click',()=>setGraphTab('conversation'));
 $('tabGraph').addEventListener('click',()=>setGraphTab('graph'));
 $('tabWaterfall').addEventListener('click',()=>setGraphTab('waterfall'));
 $('tabTokens').addEventListener('click',()=>setGraphTab('tokens'));
+$('tabTime').addEventListener('click',()=>setGraphTab('time'));
 $('graphFit').addEventListener('click',()=>{fitGraph();drawGraph(index&&stateAt(index,now));});
 $('graphIn').addEventListener('click',()=>{zoomGraph(1.25);if(index)drawGraph(stateAt(index,now));});
 $('graphOut').addEventListener('click',()=>{zoomGraph(0.8);if(index)drawGraph(stateAt(index,now));});
@@ -1260,7 +1309,69 @@ $('tokCanvas').addEventListener('pointermove',event=>{
 });
 $('tokCanvas').addEventListener('pointerleave',()=>{$('tokTip').hidden=true;if(tokHover){tokHover=null;drawTokens();}});
 $('tokCanvas').addEventListener('click',event=>{if(!index)return;const hit=tokAt(event);setPlaying(false);seek(hit.req?hit.req.t:hit.t);});
-try{const saved=localStorage.getItem('replay.tab');if(saved==='graph'||saved==='waterfall'||saved==='tokens')setGraphTab(saved);}catch{}
+// Time tab: where time went over the timeline's window. The main agent's time as one bar, each agent's
+// as a bar on the same scale, tool time by tool, and the slowest calls. Rebuilt when the window moves.
+const TIME_LABEL={waiting:'waiting for the model',thinking:'thinking',writing:'writing',input:'writing tool input',turn:'in a turn, nothing recorded',idle:'idle between turns'};
+const TIME_COLOR={waiting:PHASE_COLOR.waiting,thinking:PHASE_COLOR.thinking,writing:PHASE_COLOR.writing,input:'#f0a37f',turn:'#334155',idle:'#1c222b'};
+let timeBuiltFor='';
+const timeLabel=k=>k.startsWith('tool:')?`tool · ${({bash:'shell',search:'find',other:'other tools'})[k.slice(5)]||k.slice(5)}`:TIME_LABEL[k]||k;
+const timeColor=k=>k.startsWith('tool:')?kindColor(k.slice(5)):TIME_COLOR[k]||'#475569';
+function timeOrder(parts) {const rank=k=>k==='idle'?9:k==='turn'?8:k.startsWith('tool:')?5:k==='waiting'?1:k==='thinking'?2:k==='writing'?3:4;return [...parts].sort((p,q)=>rank(p[0])-rank(q[0])||q[1]-p[1]);}
+function renderTime() {
+  if(!index||graphTab!=='time')return;
+  const R=tokRange(),key=`${Math.round(R.t0)}|${Math.round(R.t1)}`;if(key===timeBuiltFor)return;timeBuiltFor=key;
+  const t0=Math.max(index.start,R.t0),t1=Math.min(index.end,R.t1),span=Math.max(1,t1-t0),whole=t0<=index.start&&t1>=index.end;
+  const lanes=index.timeline.lanes,mainId=lanes.some(l=>l.id==='main')?'main':lanes[0]?.id;
+  let html=`<div class="tm-range">${whole?'Whole session':`${esc(clock(t0-index.start))}–${esc(clock(t1-index.start))} of the session`} · ${esc(fmtDur(span))} <small>follows the timeline window</small></div>`;
+  if(!mainId){$('time').innerHTML=html+'<p class="empty-inline">No agent activity in this recording.</p>';return;}
+  const pct=v=>`${(v/span*100).toFixed(v/span<0.1?1:0)}%`;
+  const bar=(parts,scale)=>timeOrder(parts).map(([k,v])=>`<i style="width:${v/scale*100}%;background:${timeColor(k)}" title="${esc(`${timeLabel(k)} · ${fmtDur(v)} · ${(v/scale*100).toFixed(1)}%`)}"></i>`).join('');
+  // Main agent.
+  const main=timeBreakdown(index,mainId,t0,t1),busy=[...main.parts].filter(([k])=>k!=='idle'),busyMs=busy.reduce((n,[,v])=>n+v,0);
+  const top=busy.sort((p,q)=>q[1]-p[1])[0];
+  html+=`<section class="tm-sec"><h3>${esc(mainId==='main'?'Main agent':lanes[0].name)}</h3>`;
+  html+=top?`<p class="tm-lead">Busy ${esc(fmtDur(busyMs))} of ${esc(fmtDur(main.total))} (${pct(busyMs)}). Most of it: <b>${esc(timeLabel(top[0]))}</b>, ${esc(fmtDur(top[1]))}.</p>`:'<p class="tm-lead">Idle in this window.</p>';
+  html+=`<div class="tm-bar big">${bar(main.parts,Math.max(1,main.total))}</div>`;
+  // With much idle time, the busy part again on its own scale.
+  if(busyMs>0&&main.total-busyMs>main.total*0.15)html+=`<div class="tm-sub">busy time only · ${esc(fmtDur(busyMs))}</div><div class="tm-bar big">${bar(new Map([...main.parts].filter(([k])=>k!=='idle')),busyMs)}</div>`;
+  html+=`<ul class="tm-legend">${timeOrder(main.parts).map(([k,v])=>`<li><i style="background:${timeColor(k)}"></i>${esc(timeLabel(k))}<span>${esc(fmtDur(v))} · ${(v/Math.max(1,main.total)*100).toFixed(1)}%</span></li>`).join('')}</ul></section>`;
+  // Every agent on one scale.
+  if(lanes.length>1){
+    html+=`<section class="tm-sec"><h3>By agent <small>same scale: the whole window</small></h3>`;
+    for(const lane of lanes){
+      const b=timeBreakdown(index,lane.id,t0,t1);if(b.total<=0)continue;
+      const active=[...b.parts].filter(([k])=>k!=='idle').reduce((n,[,v])=>n+v,0),color=modelColor(lane.model);
+      const offset=(b.t0-t0)/span*100;
+      html+=`<div class="tm-agent"><div class="tm-name" title="${esc(lane.name)}"><i style="background:${color}"></i>${esc(lane.name)}</div><div class="tm-track"><div class="tm-bar" style="margin-left:${offset}%;width:${b.total/span*100}%">${bar(b.parts,Math.max(1,b.total))}</div></div><div class="tm-num">${esc(fmtDur(active))}</div></div>`;
+    }
+    html+='</section>';
+  }
+  // Tool time.
+  const stats=toolTimeStats(index,t0,t1),maxT=Math.max(1,...stats.map(g=>g.total));
+  html+=`<section class="tm-sec"><h3>Tool time <small>calls started in the window; parallel calls add up</small></h3>`;
+  if(!stats.length)html+='<p class="empty-inline">No tool calls in this window.</p>';
+  else{
+    html+='<div class="tm-table"><div class="tm-row head"><span>tool</span><span>calls</span><span>total</span><span>avg</span><span>longest</span><span>failed</span></div>';
+    stats.slice(0,14).forEach((g,i)=>{html+=`<button class="tm-row" data-tool="${i}" title="${esc(`jump to the longest ${g.name} call: ${g.slowest?.label||''}`)}"><span class="tm-tool"><i style="background:${kindColor(g.kind)}"></i>${esc(g.name)}<b style="width:${g.total/maxT*100}%;background:${kindColor(g.kind)}"></b></span><span>${g.calls}</span><span>${esc(fmtDur(g.total))}</span><span>${esc(fmtDur(g.total/g.calls))}</span><span>${esc(fmtDur(g.max))}</span><span class="${g.failed?'bad':''}">${g.failed||''}</span></button>`;});
+    html+='</div>';
+    if(stats.length>14)html+=`<p class="tm-more">${stats.length-14} more tools, ${stats.slice(14).reduce((n,g)=>n+g.calls,0)} calls</p>`;
+  }
+  html+='</section>';
+  // Slowest calls.
+  const slow=slowestCalls(index,t0,t1,10);
+  if(slow.length){
+    html+=`<section class="tm-sec"><h3>Slowest calls</h3>`;
+    slow.forEach((b,i)=>{html+=`<button class="tm-slow${b.status==='error'?' bad':''}" data-slow="${i}"><i style="background:${kindColor(b.kind)}"></i><span class="tm-slow-name">${esc(b.name)} <small>${esc(b.label&&b.label!==b.name?b.label:'')}</small></span><span class="tm-slow-meta">${esc(fmtDur(b.t1-b.t0))} · ${esc(b.agent)} · ${esc(clock(b.t0-index.start))}${b.status==='error'?' · failed':''}</span></button>`;});
+    html+='</section>';
+  }
+  const panel=$('time');panel.innerHTML=html;panel._stats=stats;panel._slow=slow;
+}
+$('time').addEventListener('click',event=>{
+  const panel=$('time'),row=event.target.closest('[data-tool],[data-slow]');if(!row||!index)return;
+  const call=row.dataset.tool!==undefined?panel._stats?.[Number(row.dataset.tool)]?.slowest:panel._slow?.[Number(row.dataset.slow)];
+  if(call){setPlaying(false);seek(call.t0,call.order);}
+});
+try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time'].includes(saved))setGraphTab(saved);}catch{}
 </script>
 </body>
 </html>
