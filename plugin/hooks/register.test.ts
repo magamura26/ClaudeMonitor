@@ -45,3 +45,33 @@ test('collector writes nothing when every feature that needs it is off', { optio
   await $.tool.call({ tool: 'Read', file_path: 'C:/x/a.ts' })
   expect(Object.keys(writes)).toEqual([])
 })
+
+test('a refused command does not stop session.start or the clock', { options: ALL_ON }, async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 })
+  const registered: string[] = []
+  let reads = 0
+  on('command.register', ($, e) => {
+    if (e.name === 'crew') throw new Error('"/crew" refused: it is a built-in')
+    registered.push(e.name)
+    return { value: { command: e.name } } as never
+  })
+  on('session.start', ($, e) => e)
+  let toast = ''
+  on('ui.toast', ($, e) => {
+    toast = String((e as { text?: unknown }).text)
+    return { value: undefined } as never
+  })
+  on('state.get', ($, e, next) => {
+    reads++
+    return next(e)
+  })
+  await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
+  // The clock ticks: each tick reads the monitor state.
+  const before = reads
+  await clock.advance(3_000)
+  expect(reads).toBeGreaterThan(before)
+  expect(registered).toContain('deck')
+  expect(registered).toContain('deckusage')
+  expect(registered).not.toContain('usage')
+  expect(toast).toContain('/crew')
+})

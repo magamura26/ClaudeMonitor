@@ -1,6 +1,6 @@
 // The session log: everything the session does, as it happens, in one append-only file.
 //
-// File: <log folder>/session_<name>.log, NDJSON (JSON Lines): UTF-8, one JSON object per line,
+// File: <log folder>/session_<name>.log (or the recordName pattern, e.g. cmom_[name].log), NDJSON (JSON Lines): UTF-8, one JSON object per line,
 // appended as the session runs, so a crash loses at most the last few seconds, any line can
 // be read alone, and grep, jq or a replay script can stream it without loading it whole.
 // Every line has `k` (its kind), `seq` (order across the file) and `t` (epoch milliseconds).
@@ -131,6 +131,21 @@ export const sanitizeName = (name: string) =>
     .replace(/^[-.]+|[-.]+$/g, '')
     .slice(0, 60) || 'session'
 
+// The log's file name from the name option: empty, session_<name>.log; a pattern with [name]
+// (cmom_[name].log), that pattern with the session's name in it; any other text, session_<text>.log.
+export function logFileName(option: string, sessionName: string): string {
+  const pattern = option.trim()
+  if (pattern === '') return `session_${sanitizeName(sessionName)}.log`
+  if (!pattern.includes('[name]')) return `session_${sanitizeName(pattern.replace(/\.log$/i, ''))}.log`
+  const stem = pattern
+    .replace(/\.log$/i, '')
+    .split('[name]')
+    .map(part => part.replace(/[^A-Za-z0-9._-]+/g, '-'))
+    .join(sanitizeName(sessionName))
+    .replace(/^[-.]+|[-.]+$/g, '')
+  return `${stem.slice(0, 100) || 'session'}.log`
+}
+
 export async function logDir($: EngineInterface, s: Switches): Promise<string> {
   if (s.recordDir !== '') return s.recordDir.replace(/[\\/]+$/, '')
   const home = (await $.env.get('USERPROFILE')) || (await $.env.get('HOME')) || '.'
@@ -174,15 +189,15 @@ export function recordPath(): string | undefined {
   return path
 }
 
-// Opens the file on first need: this session's earlier file, else session_<name>.log, else that name with the id.
+// Opens the file on first need: this session's earlier file, else the name logFileName gives, else that name with the id.
 async function openFile($: EngineInterface, s: Switches): Promise<string> {
   const dir = await logDir($, s)
   const session = await $.session.id()
   const known = await $.store.get(`log:${session}`).catch(() => undefined)
   if (typeof known === 'string') return known
-  const base = sanitizeName(s.recordName.replace(/\.log$/i, '') || title || session.slice(0, 8))
-  let file = `${dir}/session_${base}.log`
-  if (await $.fs.exists(file)) file = `${dir}/session_${base}-${session.slice(0, 6)}.log`
+  const name = logFileName(s.recordName, title || session.slice(0, 8))
+  let file = `${dir}/${name}`
+  if (await $.fs.exists(file)) file = `${dir}/${name.replace(/\.log$/, `-${session.slice(0, 6)}.log`)}`
   await $.fs.write(file, '')
   await $.store.set(`log:${session}`, file).catch(() => undefined)
   return file

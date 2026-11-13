@@ -48,7 +48,7 @@ function deckStatus(s: Switches, options: Readonly<Record<string, unknown>>): st
     `  log folder: ${s.recordDir || '<home>/.claude/claude-monitor'}${recordPath() !== undefined ? ` (now writing ${recordPath()})` : ''}`,
     '',
     'Change one: /deck <feature> on|off',
-    'Open the deck: /deck (Live), /crew or /flow (Agents), /procs, /cmds, /files, /cctop',
+    'Open the deck: /deck (Live), /crew or /flow (Agents), /procs, /cmds, /files, /cctop, /deckusage',
     'Session log: /deck record on|off (session_[name].log in the log folder)',
   ].join('\n')
 }
@@ -73,7 +73,8 @@ function tabCommands(s: Switches): { name: string; tab: DeckTab; description: st
   }
   if (s.filetree) out.push({ name: 'files', tab: 'files', description: 'agentdeck: files read, changed and searched this session' })
   if (s.cctop) out.push({ name: 'cctop', tab: 'top', description: 'agentdeck: btop-style dashboard of tokens, calls, CPU and memory' })
-  if (s.agents) out.push({ name: 'usage', tab: 'usage', description: 'agentdeck: tokens, calls and time this session, by activity, model, tool and agent' })
+  // Not "usage": the app has a built-in /usage and refuses the name.
+  if (s.agents) out.push({ name: 'deckusage', tab: 'usage', description: 'agentdeck: tokens, calls and time this session, by activity, model, tool and agent' })
   return out
 }
 
@@ -87,19 +88,26 @@ export const register: Register = (on, options) => {
   if (s.progress) progressBand(on, s)
 
   on('session.start', async ($, e, next) => {
-    if (s.filetree) await fileTreeStart($)
-    if (s.cctop) await cctopStart($)
-    await $.command.register({
+    // The clock first: nothing below may keep the band, watchdog, Top and recorder from ticking.
+    if (s.progress || s.agents || s.watchdog || s.cctop || s.record) {
+      $.clock.every(1000, () => {
+        void tick($, s).catch(() => undefined)
+      })
+    }
+    if (s.filetree) await fileTreeStart($).catch(() => undefined)
+    if (s.cctop) await cctopStart($).catch(() => undefined)
+    // One refused command (a name the app keeps for itself) must not stop the others or the session start.
+    const refused: string[] = []
+    const add = async (c: { name: string; description: string; argumentHint?: string }) => {
+      await $.command.register(c).catch(() => refused.push(`/${c.name}`))
+    }
+    await add({
       name: 'deck',
       description: 'agentdeck: open Claude-Monitor, or /deck status, or /deck <feature> on|off',
       argumentHint: '[status | <feature> on|off]',
     })
-    for (const c of commands) await $.command.register({ name: c.name, description: c.description })
-    if (s.progress || s.agents || s.watchdog || s.cctop || s.record) {
-      $.clock.every(1000, () => {
-        void tick($, s)
-      })
-    }
+    for (const c of commands) await add({ name: c.name, description: c.description })
+    if (refused.length > 0) $.ui.toast(`Claude-Monitor: the app refused ${refused.join(', ')}.`)
     return next(e)
   })
 

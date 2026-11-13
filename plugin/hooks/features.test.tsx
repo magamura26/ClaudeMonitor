@@ -3,7 +3,7 @@ import type { On } from 'claude-code'
 
 import { unifiedDiff } from './core/linediff'
 import { classify, planAfter } from './core/ops'
-import { FrameDiff, STRING_MAX, toJson } from './core/recorder'
+import { FrameDiff, logFileName, STRING_MAX, toJson } from './core/recorder'
 import { fluid, isCompact } from './core/layout'
 import { modelColor } from './core/style'
 import { bandSvg, cardSvg, runs, strip } from './core/timeline'
@@ -327,7 +327,7 @@ test('session log appends every event as NDJSON lines', { options: { ...ALL_ON, 
   expect(JSON.stringify(lines.find(l => l.k === 'msg'))).toContain('hello there')
   // Frames come from engine events too, not only from the clock's interval.
   expect(lines.some(l => l.k === 'frame')).toBe(true)
-  const times = lines.map(l => (l as { t: number }).t)
+  const times = lines.map(l => (l as unknown as { t: number }).t)
   expect(times.every((t, i) => i === 0 || t >= times[i - 1]!)).toBe(true)
 })
 
@@ -379,3 +379,10 @@ for (const tabStyle of ['underline', 'boxed'] as const) {
     }
   })
 }
+
+test('logFileName fills a [name] pattern with the session name', () => {
+  expect(logFileName('', 'my session')).toBe('session_my-session.log')
+  expect(logFileName('cmom_[name].log', 'thisSession')).toBe('cmom_thisSession.log')
+  expect(logFileName('cmom_[name]', 'fix bug #2')).toBe('cmom_fix-bug-2.log')
+  expect(logFileName('cmom', 'x')).toBe('session_cmom.log')
+})
