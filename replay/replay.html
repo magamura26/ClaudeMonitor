@@ -13,7 +13,8 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 .tabs{display:flex;gap:4px;align-items:center}.tab{border:1px solid transparent;background:none;padding:5px 10px;border-radius:5px;font-size:14px;font-weight:600;color:var(--muted)}.tab:hover{background:var(--raised);border-color:var(--line)}.tab[aria-selected=true]{color:var(--text);background:var(--raised);border-color:var(--line)}.tab small{font-weight:400}.graph-controls{display:flex;gap:6px;align-items:center;font-size:12px}.graph-controls select,.graph-controls button{padding:4px 8px;font-size:12px}.graph-wrap{flex:1;min-height:0;position:relative;background:#0d0f13}.graph-wrap canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 .wf-controls{display:flex;gap:6px;align-items:center;font-size:12px;min-width:0}.wf-controls select{max-width:260px;min-width:0;padding:4px 6px;font-size:12px}.wf-controls button{padding:4px 8px;font-size:12px;min-width:28px}.wf-controls label{white-space:nowrap}.wf-summary{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:6px}.wf-title{font-size:14px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.wf-stats{font-size:11px;color:var(--muted);margin-top:6px}.wf-break{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:10px 0 7px;background:var(--raised)}.wf-break i{display:block;height:100%}.wf-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.wf-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}.wf-legend small{opacity:.7}.wf-grid{position:relative;--wf-label:40%}.wf-axis{display:grid;grid-template-columns:var(--wf-label) 1fr;height:20px;font:10px var(--mono);color:var(--muted);position:sticky;top:-18px;background:var(--bg);z-index:1}.wf-axis .ticks{position:relative;border-left:1px solid var(--line)}.wf-axis .ticks span{position:absolute;top:4px;padding-left:3px;border-left:1px solid #2b3441;height:16px;white-space:nowrap}.wf-row{display:grid;grid-template-columns:var(--wf-label) 1fr;align-items:center;min-height:24px;border-top:1px solid #1b212a;cursor:pointer}.wf-row:hover{background:#151b23}.wf-row.sel{background:#182333;box-shadow:inset 2px 0 var(--sonnet)}.wf-row.future{opacity:.35}.wf-row.step{background:#11151b}.wf-row.step .wf-label{font-weight:600}.wf-row.subturn .wf-label{color:#fdba74}.wf-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:3px 8px 3px calc(6px + var(--d,0) * 14px)}.wf-label i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}.wf-label small{color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:7px;font-weight:400}.wf-row.error .wf-label{color:#fda4af}.wf-track{position:relative;height:24px;border-left:1px solid var(--line)}.wf-track b{position:absolute;top:6px;height:12px;min-width:2px;border-radius:2px}.wf-track b.err{outline:2px solid #fda4af;outline-offset:-1px}.wf-row.step .wf-track b{top:7px;height:10px;border-radius:0}.wf-track em{position:absolute;top:5px;font:10px var(--mono);color:var(--muted);font-style:normal;white-space:nowrap;pointer-events:none}.wf-playhead{position:absolute;top:20px;bottom:0;width:2px;margin-left:-1px;background:#e2e8f0;pointer-events:none;left:calc(var(--wf-label) + (100% - var(--wf-label)) * var(--p,0))}
 .tok-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}.tok-summary b{color:var(--text);font-family:var(--mono);font-weight:600}#tokCanvas{display:block;width:100%;cursor:crosshair}.tok-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6}
-@media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.loops{position:relative}.loops summary{list-style:none;cursor:pointer;padding:3px 9px;border:1px solid #7f3a3a;border-radius:5px;color:#fca5a5;background:#2a1717;font-size:12px;white-space:nowrap}.loops summary::-webkit-details-marker{display:none}.loops[open] summary{background:#3a1d1d}.loops-list{position:absolute;z-index:15;top:calc(100% + 4px);left:0;min-width:320px;max-width:min(560px,90vw);max-height:50vh;overflow:auto;background:#151920;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #000a;padding:4px}.loops-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:4px;font-size:12px;line-height:1.5}.loops-list button:hover{background:var(--raised)}.loops-list i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}.loops-list small{display:block;color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:15px}.loops-list b{font-weight:600}.wf-loop{font-family:var(--mono);font-size:10px;margin-left:7px;padding:0 5px;border-radius:3px;color:#0f1115}.wf-row.loop-stuck{--loop-color:#f87171}.wf-row.loop-cycle{--loop-color:#fb923c}.wf-row.loop-repeat{--loop-color:#facc15}.wf-row.loop{box-shadow:inset 3px 0 var(--loop-color)}
+@media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.loops-list{position:fixed;left:16px;right:16px;top:auto;min-width:0;max-width:none}.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -27,7 +28,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <div class="timeline"><canvas id="ticks" aria-label="Engine events and turn boundaries; red ticks indicate errors"></canvas><label class="sr-only" for="scrub">Session timeline</label><input id="scrub" type="range" min="0" max="1" step="1" value="0" disabled><div class="time-labels"><span id="startTime">Start</span><span>Events <span style="color:#d97757">│</span> turn boundary <span style="color:#fda4af">│</span> error</span><span id="endTime">End</span></div></div>
 </header>
 <section class="swim" id="swim" aria-labelledby="swimHeading" hidden>
-  <div class="swim-head"><h2 id="swimHeading">Timeline</h2><button id="swimOut" title="Zoom out (-)" aria-label="Zoom out">−</button><button id="swimIn" title="Zoom in (+)" aria-label="Zoom in">+</button><button id="swimFit" title="Show the whole session (0, or double-click)">Fit</button><label><input type="checkbox" id="swimFollow" checked> Follow playhead</label><span class="swim-detail" id="swimDetail">Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.</span><span class="swim-legend" id="swimLegend"></span></div>
+  <div class="swim-head"><h2 id="swimHeading">Timeline</h2><button id="swimOut" title="Zoom out (-)" aria-label="Zoom out">−</button><button id="swimIn" title="Zoom in (+)" aria-label="Zoom in">+</button><button id="swimFit" title="Show the whole session (0, or double-click)">Fit</button><label><input type="checkbox" id="swimFollow" checked> Follow playhead</label><details class="loops" id="loops" hidden><summary id="loopsSummary"></summary><div class="loops-list" id="loopsList" role="list"></div></details><span class="swim-detail" id="swimDetail">Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.</span><span class="swim-legend" id="swimLegend"></span></div>
   <div class="swim-scroll"><canvas id="swimCanvas" aria-label="Agent swimlanes: model phases above, tool calls below, over time"></canvas></div>
 </section>
 <div class="swim-tip" id="swimTip" hidden></div><div class="swim-tip" id="graphTip" hidden></div><div class="swim-tip" id="tokTip" hidden></div>
@@ -134,6 +135,7 @@ function buildIndex(records) {
   index.graph = buildGraph(index.timeline);
   index.waterfall = buildWaterfall(index);
   index.tokens = buildTokens(index);
+  index.loops = detectLoops(index.timeline);
   return index;
 }
 // Tool kind and label, as the monitor's collector gives them (ref: plugin hooks/core/ops.ts classify).
@@ -198,7 +200,7 @@ function buildTimeline(index, responseOf) {
     var resp = responseOf.get(r), t1 = resp ? Math.max(r.t, resp.t) : undefined;
     var isError = Boolean(resp) && (resp.k === 'err' || (isObject(resp.data) && resp.data.isError === true));
     var kind = op?.kind||c.kind;
-    var bar = {t0:r.t, t1, name, id:useId, kind, label:op?.label||c.label, status:resp?(isError?'error':'ok'):'running', order:e.order, agent:e.agent, res:resourceOf(name, input, kind, cwd)};
+    var bar = {t0:r.t, t1, name, id:useId, kind, label:op?.label||c.label, status:resp?(isError?'error':'ok'):'running', order:e.order, agent:e.agent, res:resourceOf(name, input, kind, cwd), sig:callSignature(name, input)};
     var tl = lane(e.agent); tl.tools.push(bar); touch(tl, bar.t0, t1 ?? bar.t0);
   }
   // Agents without spans: waiting from the request to its first block, then each thinking or text block.
@@ -407,6 +409,59 @@ function buildTokens(index) {
   var peak = requests.reduce((m,x) => x.context > (m?.context ?? -1) ? x : m, null);
   return {requests, byAgent, cumulative, total, compactions, contextPct, limits, peak};
 }
+// Loops: the same tool call with the same input, made again and again by one agent. "stuck": three
+// or more identical calls in a row. "cycle": a run of two or three calls repeated three or more times
+// in a row (A B A B A B). "repeat": the same call four or more times within 15 minutes, not in a row.
+// The signature leaves out fields that change between otherwise identical calls.
+var SIG_IGNORE = new Set(['description','timeout','tool_use_id','id','agentId','name','tool','run_in_background']);
+function stableJson(value) {
+  if (Array.isArray(value)) return '['+value.map(stableJson).join(',')+']';
+  if (isObject(value)) return '{'+Object.keys(value).sort().map(k => JSON.stringify(k)+':'+stableJson(value[k])).join(',')+'}';
+  return JSON.stringify(value) ?? 'null';
+}
+function callSignature(name, input) {
+  var core = {};
+  if (isObject(input)) for (var k of Object.keys(input)) if (!SIG_IGNORE.has(k)) core[k] = input[k];
+  return name+' '+stableJson(core);
+}
+var LOOP_RANK = {stuck:3, cycle:2, repeat:1};
+function detectLoops(timeline) {
+  var loops = [];
+  var mark = (loop) => { for (var b of loop.calls) if (!b.loop || LOOP_RANK[b.loop.kind] < LOOP_RANK[loop.kind]) b.loop = loop; loops.push(loop); };
+  var make = (kind, agent, calls, period) => {
+    var reps = Math.floor(calls.length / period), first = calls[0];
+    var names = calls.slice(0, period).map(b => b.name === first.name && period === 1 ? `${b.name}${b.label && b.label !== b.name ? ' '+b.label : ''}` : b.name);
+    return {kind, agent, period, reps, calls, t0:first.t0, t1:Math.max(...calls.map(b => b.t1)), errors:calls.filter(b => b.status === 'error').length,
+      label: kind === 'cycle' ? names.join(' → ') : `${first.name}${first.label && first.label !== first.name ? ' '+first.label : ''}`};
+  };
+  for (var lane of timeline.lanes) {
+    // Plan updates repeat by design (advance, advance, ...): not loops.
+    var seq = lane.tools.filter(b => b.sig && b.kind !== 'plan'), used = new Set();
+    for (var p = 1; p <= 3; p++) {
+      var i = p;
+      while (i < seq.length) {
+        if (seq[i].sig !== seq[i-p].sig) { i++; continue; }
+        var a = i; while (i < seq.length && seq[i].sig === seq[i-p].sig) i++;
+        var calls = seq.slice(a-p, i), reps = Math.floor(calls.length / p);
+        if (reps < 3) continue;
+        calls = calls.slice(0, reps*p);
+        if (p > 1 && new Set(calls.slice(0, p).map(b => b.sig)).size < p) continue;   // that is a shorter loop
+        if (calls.filter(b => used.has(b)).length > calls.length/2) continue;           // already part of a loop
+        for (var b of calls) used.add(b);
+        mark(make(p === 1 ? 'stuck' : 'cycle', lane.id, calls, p));
+      }
+    }
+    var bySig = new Map();
+    for (var b2 of seq) if (!used.has(b2)) { if (!bySig.has(b2.sig)) bySig.set(b2.sig, []); bySig.get(b2.sig).push(b2); }
+    for (var list of bySig.values()) {
+      var cluster = [];
+      var flush = () => { if (cluster.length >= 4) mark(make('repeat', lane.id, cluster, 1)); cluster = []; };
+      for (var b3 of list) { if (cluster.length && b3.t0 - cluster[cluster.length-1].t0 > 900000) flush(); cluster.push(b3); }
+      flush();
+    }
+  }
+  return loops.sort((p,q) => LOOP_RANK[q.kind]-LOOP_RANK[p.kind] || p.t0-q.t0);
+}
 function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
 function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
 // The writer whose frames show at t: the one that wrote the most frames in the minute before t,
@@ -520,7 +575,7 @@ async function loadFile(file) {
     $('startTime').textContent=wallTime(index.start);$('endTime').textContent=clock(index.end-index.start);$('duration').textContent=clock(index.end-index.start);
     fillSelect('eventFilter',index.names,'All event names');fillSelect('agentFilter',index.agentIds,'All agents');$('search').value='';
     updateMatches();$('welcome').hidden=true;$('layout').hidden=false;disableTransport(false);
-    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';fillTurnSelect();fitView();setFollow(true);buildLegend();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
+    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
     let warnings=[];
     if(bad)warnings.push(`${bad.toLocaleString()} malformed line${bad===1?'':'s'} skipped (first: ${firstBad.join(', ')})`);
     if(!index.keys.length)warnings.push('No keyframes; monitor state may be incomplete');
@@ -671,6 +726,25 @@ const fmtDur = ms => ms<1000?`${Math.round(ms)}ms`:ms<60000?`${(ms/1000).toFixed
 function swimGeom() {const w=$('swimCanvas').clientWidth||800,gutter=w<520?104:GUTTER;return {w,x0:gutter,x1:Math.max(gutter+40,w-6)};}
 const tx=(t,g)=>g.x0+(t-view.t0)/(view.t1-view.t0)*(g.x1-g.x0);
 const xt=(x,g)=>view.t0+(x-g.x0)/(g.x1-g.x0)*(view.t1-view.t0);
+const LOOP_COLOR={stuck:'#f87171',cycle:'#fb923c',repeat:'#facc15'};
+const LOOP_KIND={stuck:'same call in a row',cycle:'repeating cycle',repeat:'repeated call'};
+let loopsByAgent=new Map();
+function loopText(loop,sep) {
+  const lane=index.timeline.lanes.find(l=>l.id===loop.agent);
+  return [`⟳ ${LOOP_KIND[loop.kind]} ×${loop.reps}${loop.period>1?` (${loop.period} calls each)`:''}`,loop.label,`${lane?.name||loop.agent} · ${clock(loop.t0-index.start)}–${clock(loop.t1-index.start)} · ${fmtDur(loop.t1-loop.t0)}`,loop.errors?`${loop.errors} of ${loop.calls.length} calls failed`:'',sep==='\n'?'click: zoom to it':''].filter(Boolean).join(sep);
+}
+function buildLoops() {
+  loopsByAgent=new Map();for(const loop of index.loops){if(!loopsByAgent.has(loop.agent))loopsByAgent.set(loop.agent,[]);loopsByAgent.get(loop.agent).push(loop);}
+  const box=$('loops');box.open=false;box.hidden=!index.loops.length;if(!index.loops.length)return;
+  const worst=index.loops[0].kind;$('loopsSummary').textContent=`⟳ ${index.loops.length} loop${index.loops.length===1?'':'s'}`;$('loopsSummary').style.color=LOOP_COLOR[worst];
+  $('loopsList').innerHTML=index.loops.map((loop,i)=>{const lane=index.timeline.lanes.find(l=>l.id===loop.agent);return `<button data-loop="${i}" role="listitem"><i style="background:${LOOP_COLOR[loop.kind]}"></i><b>${esc(LOOP_KIND[loop.kind])} ×${loop.reps}</b> ${esc(loop.label.length>90?loop.label.slice(0,89)+'…':loop.label)}<small>${esc(lane?.name||loop.agent)} · ${esc(clock(loop.t0-index.start))} · ${esc(fmtDur(loop.t1-loop.t0))}${loop.errors?` · ${loop.errors} failed`:''}</small></button>`;}).join('');
+}
+function focusLoop(loop) {
+  setPlaying(false);const span=Math.max(2000,loop.t1-loop.t0);view={t0:loop.t0-span*0.15,t1:loop.t1+span*0.15};clampView();setFollow(false);
+  $('loops').open=false;$('swimDetail').textContent=loopText(loop,' · ');seek(loop.t0,loop.calls[0].order);viewChanged();
+}
+$('loopsList').addEventListener('click',event=>{const b=event.target.closest('[data-loop]');if(b&&index)focusLoop(index.loops[Number(b.dataset.loop)]);});
+document.addEventListener('click',event=>{if(!event.target.closest('#loops'))$('loops').open=false;});
 function fitView() {if(!index)return;const span=Math.max(1000,index.end-index.start);view={t0:index.start-span*0.01,t1:index.end+span*0.01};}
 function clampView() {
   const total=Math.max(1000,index.end-index.start),pad=total*0.05;
@@ -714,7 +788,13 @@ function drawSwim() {
       ctx.fillStyle=KIND_COLOR[bar.kind]||KIND_COLOR.other;ctx.fillRect(a,y+TOOL_Y,b-a,TOOL_H);
       if(bar.status==='error'){ctx.strokeStyle='#fda4af';ctx.lineWidth=2;ctx.strokeRect(a+1,y+TOOL_Y+1,Math.max(1,b-a-2),TOOL_H-2);}
       if(b-a>46){ctx.fillStyle='#0f1115';ctx.fillText(fitText(ctx,bar.label||bar.name,b-a-8),a+4,y+TOOL_Y+TOOL_H/2+.5);}
+      if(bar.loop){ctx.globalAlpha=bar.t0>now?.4:1;ctx.strokeStyle=LOOP_COLOR[bar.loop.kind];ctx.lineWidth=1.5;ctx.setLineDash([3,2]);ctx.strokeRect(a-.5,y+TOOL_Y-.5,b-a+1,TOOL_H+1);ctx.setLineDash([]);}
       if(bar.order===selected||bar===swimHover?.bar){ctx.globalAlpha=1;ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.strokeRect(a-1,y+TOOL_Y-1,b-a+2,TOOL_H+2);}
+    }
+    for(const loop of loopsByAgent.get(lane.id)||[]){
+      if(loop.t1<view.t0||loop.t0>view.t1)continue;
+      const a=tx(loop.t0,g),b=Math.max(a+4,tx(loop.t1,g));ctx.globalAlpha=loop===swimHover?.loop?1:.85;ctx.fillStyle=LOOP_COLOR[loop.kind];ctx.fillRect(a,y+1,b-a,4);
+      if(b-a>40){ctx.font=`600 9px ${MONO}`;ctx.fillText(`⟳×${loop.reps}`,a+2,y+PHASE_Y+PHASE_H/2);}
     }
     ctx.globalAlpha=1;
   });
@@ -744,14 +824,15 @@ function swimHit(event) {
   if(x<g.x0||y<AXIS_H)return hit;
   const i=Math.floor((y-AXIS_H)/LANE_H),lane=index.timeline.lanes[i];if(!lane)return hit;
   const ly=y-AXIS_H-i*LANE_H,t=xt(x,g),tol=(view.t1-view.t0)/(g.x1-g.x0)*3;hit.lane=lane;
-  if(ly>=TOOL_Y-3&&ly<=TOOL_Y+TOOL_H+3){let best=null;for(const b of lane.tools)if(b.t0-tol<=t&&t<=b.t1+tol&&(!best||b.t0>best.t0))best=b;if(best)hit.bar=best;}
+  if(ly<PHASE_Y){for(const loop of loopsByAgent.get(lane.id)||[])if(loop.t0-tol<=t&&t<=loop.t1+tol){hit.loop=loop;break;}}
+  else if(ly>=TOOL_Y-3&&ly<=TOOL_Y+TOOL_H+3){let best=null;for(const b of lane.tools)if(b.t0-tol<=t&&t<=b.t1+tol&&(!best||b.t0>best.t0))best=b;if(best)hit.bar=best;}
   else if(ly>=PHASE_Y-3&&ly<=PHASE_Y+PHASE_H+3){for(const p of lane.phases)if(p.t0-tol<=t&&t<=p.t1+tol){hit.phase=p;break;}}
   return hit;
 }
-const barText=(b,sep)=>[b.name,b.label&&b.label!==b.name?b.label:'',`${b.agent} · ${fmtDur(b.t1-b.t0)} · ${b.status}`,`at ${clock(b.t0-index.start)}`].filter(Boolean).join(sep);
+const barText=(b,sep)=>[b.name,b.label&&b.label!==b.name?b.label:'',`${b.agent} · ${fmtDur(b.t1-b.t0)} · ${b.status}`,`at ${clock(b.t0-index.start)}`,b.loop?`⟳ ${LOOP_KIND[b.loop.kind]} ×${b.loop.reps}`:''].filter(Boolean).join(sep);
 function showTip(event,hit) {
   const tip=$('swimTip');
-  const text=hit.bar?barText(hit.bar,'\n'):hit.phase?`${PHASE_LABEL[hit.phase.phase]||hit.phase.phase} · ${fmtDur(hit.phase.t1-hit.phase.t0)}\n${hit.lane.name}${hit.phase.derived?'\nfrom the model stream':''}`:'';
+  const text=hit.loop?loopText(hit.loop,'\n'):hit.bar?barText(hit.bar,'\n'):hit.phase?`${PHASE_LABEL[hit.phase.phase]||hit.phase.phase} · ${fmtDur(hit.phase.t1-hit.phase.t0)}\n${hit.lane.name}${hit.phase.derived?'\nfrom the model stream':''}`:'';
   if(!text){tip.hidden=true;return;}
   tip.textContent=text;tip.hidden=false;
   const x=Math.min(window.innerWidth-tip.offsetWidth-8,event.clientX+14),y=Math.min(window.innerHeight-tip.offsetHeight-8,event.clientY+14);
@@ -786,6 +867,7 @@ $('swimCanvas').addEventListener('pointerup',event=>{
   if(!swimDrag)return;
   const moved=swimDrag.moved;swimDrag=null;if(moved||!index)return;
   const hit=swimHit(event);setPlaying(false);
+  if(hit.loop){focusLoop(hit.loop);return;}
   if(hit.bar){$('swimDetail').textContent=barText(hit.bar,' · ');seek(hit.bar.t0,hit.bar.order);}
   else if(hit.x>=hit.g.x0)seek(xt(hit.x,hit.g));
 });
@@ -1034,7 +1116,8 @@ function buildWaterfallDom(t) {
       rows+=row('step',depth,`<i style="background:${modelColor(s.model)}"></i>Request ${(Number.isInteger(s.step)?s.step:0)+1}`,`${shortModel(s.model)}${s.effort?' · '+s.effort:''} · ${s.stop?.reason||'no stop'}${out?' · '+fmtTokens(out)+' out':''}`,segs+end,s.t0,null,`${s.msgs??'?'} messages sent · ${fmtDur(s.t1-s.t0)} · ${s.stop?.reason||'reply did not end'}`);
       for(const b of s.tools){
         const color=kindColor(b.kind),err=b.status==='error'?' class="err"':'';
-        rows+=row(`tool${b.status==='error'?' error':''}`,depth+1,`<i style="background:${color}"></i>${esc(b.name)}`,b.label&&b.label!==b.name?b.label:'',bar(b.t0,b.t1,color,err)+after(b.t1,`${esc(fmtDur(b.t1-b.t0))}${b.status==='error'?' · error':b.status==='running'?' · no result':''}`),b.t0,b.order,`${b.name}${b.label?' · '+b.label:''} · ${fmtDur(b.t1-b.t0)} · ${b.status}`);
+        const loopBadge=b.loop?`<span class="wf-loop" style="background:${LOOP_COLOR[b.loop.kind]}" title="${esc(LOOP_KIND[b.loop.kind])}">⟳×${b.loop.reps}</span>`:'';
+        rows+=row(`tool${b.status==='error'?' error':''}${b.loop?` loop loop-${b.loop.kind}`:''}`,depth+1,`<i style="background:${color}"></i>${esc(b.name)}${loopBadge}`,b.label&&b.label!==b.name?b.label:'',bar(b.t0,b.t1,color,err)+after(b.t1,`${esc(fmtDur(b.t1-b.t0))}${b.status==='error'?' · error':b.status==='running'?' · no result':''}`),b.t0,b.order,`${b.name}${b.label?' · '+b.label:''} · ${fmtDur(b.t1-b.t0)} · ${b.status}`);
         for(const sub of b.subTurns||[]){
           const lane=index.timeline.lanes.find(l=>l.id===sub.agent),name=lane?.name||sub.agent;
           rows+=row('subturn',depth+2,`<i style="background:${modelColor(lane?.model)}"></i>${esc(name)}`,`turn ${sub.number} · ${fmtDur(sub.t1-sub.t0)}`,bar(sub.t0,sub.t1,'#fb923c55'),sub.t0,null,`subagent ${name} · turn ${sub.number}`);

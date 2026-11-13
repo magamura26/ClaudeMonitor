@@ -202,4 +202,30 @@ const odd = buildIndex([
 ]).tokens;
 assert.deepEqual(plain([odd.requests[0].input,odd.requests[0].output,odd.requests[0].context]),[0,0,10],'non-numbers and negatives count as zero');
 assert.equal(odd.compactions.length,1);
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, and ${sample.frames.length} sample frame boundaries.`);
+// Loops: identical calls in a row, repeating cycles, and repeats spread over a few minutes.
+assert.equal(sample.loops.length,0,'the sample has no loops');
+let seqNo = 0;
+const call = (t, tool, input, agent = 'main', fail = false) => {
+  const inSeq = ++seqNo;
+  return [{k:'in',seq:inSeq,t,ev:'tool.call',...(agent==='main'?{}:{agent}),data:{tool,tool_use_id:'u'+inSeq,...input}},
+    fail ? {k:'err',seq:++seqNo,t:t+100,of:inSeq,ev:'tool.call',dur:100,error:'failed'} : {k:'out',seq:++seqNo,t:t+100,of:inSeq,ev:'tool.call',dur:100,data:{}}];
+};
+const recs = [
+  ...call(1000,'Bash',{command:'npm test',description:'first'},'main',true),
+  ...call(2000,'Bash',{command:'npm test',description:'again'},'main',true),
+  ...call(3000,'Bash',{command:'npm test',timeout:5000},'main',true),
+  ...call(4000,'Read',{file_path:'/a.ts'}),
+  ...[0,1,2].flatMap(i => [...call(10000+i*2000,'Edit',{file_path:'/b.ts',old_string:'x',new_string:'y'}), ...call(11000+i*2000,'Bash',{command:'make'})]),
+  ...[0,1,2,3].flatMap(i => [...call(30000+i*60000,'Read',{file_path:'/c.ts'}), ...call(30500+i*60000,'Grep',{pattern:'p'+i})]),
+  ...[0,1,2,3].map(i => call(400000+i*1000,'mcp__ccd_turn__update_plan',{advance:true})).flat(),
+  ...call(500000,'Glob',{pattern:'*.ts'},'worker'),
+  ...call(501000,'Glob',{pattern:'*.ts'},'worker')
+];
+const found = buildIndex(recs).loops;
+const kinds = found.map(l=>[l.kind,l.agent,l.reps,l.period]);
+assert.deepEqual(plain(kinds),[['stuck','main',3,1],['cycle','main',3,2],['repeat','main',4,1]],'one loop of each kind, worst first; plan updates and two calls are not loops');
+assert.equal(found[0].errors,3,'failed calls in a loop are counted');
+assert.ok(found[0].label.startsWith('Bash npm test'),'description and timeout do not change the call');
+assert.equal(found[1].label,'Edit → Bash');
+assert.ok(found[0].calls.every(b=>b.loop===found[0]),'calls point at their loop');
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, and ${sample.frames.length} sample frame boundaries.`);
