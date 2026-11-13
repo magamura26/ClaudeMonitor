@@ -10,11 +10,17 @@ if (!file || process.argv.length !== 3) {
 }
 
 let lineNumber = 0;
-let previousSeq = 0;
 let previousTime = -Infinity;
 let needsKeyframe = true;
 let runs = 0;
-const inputs = new Map();
+let backwards = 0;
+let beforeHead = 0;
+let beforeHeadTotal = 0;
+let sawHead = false;
+let inputs = new Map();
+let previousInputs = new Map();
+let interleaved = 0;
+const writers = [];
 
 function assert(condition, message) {
   if (!condition) throw new Error(`line ${lineNumber}: ${message}`);
@@ -39,26 +45,50 @@ try {
     assert(Object.hasOwn(counts, record.k), `unknown kind ${JSON.stringify(record.k)}`);
     assert(Number.isSafeInteger(record.seq) && record.seq > 0, 'seq must be a positive safe integer');
     assert(Number.isSafeInteger(record.t) && record.t >= 0, 't must be epoch milliseconds');
-    assert(record.t >= previousTime, 't decreased');
-    assert(lineNumber !== 1 || record.k === 'head', 'the first record must be head');
+    // Recorder 0.5.0 could write a line with a time read before an await: counted, not fatal.
+    if (record.t < previousTime) backwards++;
 
-    if (record.k === 'head') {
-      // A recorder reload appends a new head and may restart its module-local seq.
-      inputs.clear();
-      needsKeyframe = true;
-      runs++;
+    // A recorder reload restarts its module-local seq at 1. The first lines of a run may come
+    // before its head (the session.start `in`), so a restart is a drop to a low seq, on any kind.
+    // Each writer (plugin instance) numbers its lines from 1. A reload, or a second host process,
+    // starts a new writer that may write alongside the old one: a line continues the writer whose
+    // last seq is the highest below its own.
+    let writer = -1;
+    writers.forEach((last, i) => { if (last < record.seq && (writer < 0 || last > writers[writer])) writer = i; });
+    if (writer < 0 || (record.seq === 1 && writers.length > 0)) {
+      assert(writers.length === 0 || record.seq === 1, 'seq must increase within a writer (a new writer starts at 1)');
+      if (writers.length > 0) {
+        previousInputs = inputs;
+        inputs = new Map();
+        beforeHead = 0;
+        sawHead = false;
+      }
+      writers.push(record.seq);
     } else {
-      assert(record.seq > previousSeq, 'seq must increase within a run (only head may reset it)');
+      if (writer !== writers.length - 1) interleaved++;
+      writers[writer] = record.seq;
+    }
+    if (record.k === 'head') {
+      needsKeyframe = true;
+      sawHead = true;
+      runs++;
+    } else if (!sawHead) {
+      beforeHeadTotal++;
+      assert(++beforeHead <= 5, 'no head record in the first lines of a run');
     }
 
     if (record.k === 'in') inputs.set(record.seq, { ev: record.ev, t: record.t });
-    if (record.k === 'out' || record.k === 'err') {
-      const input = inputs.get(record.of);
+    // An err with no `of` is the recorder's own (ev recorder.*), not an engine event's result.
+    if (record.k === 'err' && record.of === undefined) {
+      assert(typeof record.ev === 'string' && record.ev.startsWith('recorder.'), 'err without of must be a recorder.* line');
+    } else if (record.k === 'out' || record.k === 'err') {
+      const input = inputs.get(record.of) ?? previousInputs.get(record.of);
       assert(Number.isSafeInteger(record.of) && record.of < record.seq && input,
-        'of must reference an earlier in record in this run');
+        'of must reference an earlier in record');
       assert(record.ev === input.ev, 'response ev differs from its in record');
       assert(Number.isFinite(record.dur) && record.dur >= 0, 'response dur must be nonnegative');
       inputs.delete(record.of);
+      previousInputs.delete(record.of);
     }
     if (record.k === 'frame' && needsKeyframe) {
       assert(record.key === true, 'the first frame of a run must be a keyframe');
@@ -66,13 +96,16 @@ try {
     }
 
     counts[record.k]++;
-    previousSeq = record.seq;
-    previousTime = record.t;
+
+    previousTime = Math.max(previousTime, record.t);
   }
   if (streamError) throw streamError;
   assert(lineNumber > 0, 'file is empty');
   assert(counts.frame > 0, 'no frames found');
   console.log(`Valid log: ${lineNumber} records, ${runs} run${runs === 1 ? '' : 's'}.`);
+  if (backwards) console.log(`warning: time steps back ${backwards} time${backwards === 1 ? '' : 's'} (older recorder)`);
+  if (writers.length > 1) console.log(`note: ${writers.length} writers (plugin instances) in this file; ${interleaved} line${interleaved === 1 ? '' : 's'} from an earlier writer after a later one started`);
+  if (beforeHeadTotal) console.log(`note: ${beforeHeadTotal} line${beforeHeadTotal === 1 ? '' : 's'} before a run's head`);
   for (const kind of kinds) console.log(`${kind}: ${counts[kind]}`);
 } catch (error) {
   console.error(`Invalid log: ${error.message}`);

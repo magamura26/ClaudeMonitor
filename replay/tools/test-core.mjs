@@ -75,6 +75,21 @@ const safe = stateAt(buildIndex([hostile]),1);
 assert.equal({}.polluted,undefined);
 assert.equal(Object.getPrototypeOf(safe.agents),null);
 
+// A second plugin instance writing the same file must not take over the monitor with its keyframe.
+const twoWriters=buildIndex([
+  {k:'head',seq:1,t:1000,v:2},
+  {k:'frame',seq:2,t:1000,key:true,set:{turn:{isRunning:true,startedAt:1000},plan:{items:[]},tasks:[],usage:{rateLimits:[]}},agents:{main:{status:'running'}},ops:[],say:'main'},
+  ...Array.from({length:10},(_,i)=>({k:'frame',seq:3+i,t:2000+i*1000,say:`main ${i}`})),
+  {k:'in',seq:1,t:5500,ev:'session.start'},
+  {k:'head',seq:2,t:5500,v:2},
+  {k:'frame',seq:3,t:5600,key:true,set:{turn:{isRunning:false,startedAt:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]}},agents:{},ops:[],say:'other'},
+]);
+assert.equal(twoWriters.writers.length,2);
+assert.equal(stateAt(twoWriters,5700).say,'main 3','busier writer keeps the monitor');
+assert.ok(stateAt(twoWriters,5700).agents.main,'second writer keyframe does not reset agents');
+assert.equal(stateAt(twoWriters,11000).say,'main 9');
+assert.equal(stateAt(buildIndex([{k:'head',seq:1,t:1,v:2},{k:'frame',seq:2,t:1,key:true,say:'only'}]),5).say,'only');
+
 const path = process.argv[2] || new URL('../samples/session_sample.log',import.meta.url);
 const raw = (await readFile(path,'utf8')).split(/\r?\n/).filter(Boolean).map(JSON.parse);
 const sample = buildIndex(raw);

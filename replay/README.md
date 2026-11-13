@@ -34,7 +34,7 @@ node tools/check-log.mjs samples/session_sample.log
 node tools/test-core.mjs samples/session_sample.log
 ```
 
-The first command streams and validates the recording's order, event links, and initial keyframe. The second extracts the viewer's DOM-free core, tests parsing and seeking, and compares sample states against an independent sequential fold. Neither needs packages. The checker rejects malformed lines that the viewer would skip. Recorder reloads may restart sequence numbers at a new `head` record.
+The first command streams and validates the recording's order, event links, and initial keyframe. The second extracts the viewer's DOM-free core, tests parsing and seeking, and compares sample states against an independent sequential fold. Neither needs packages. The checker rejects malformed lines that the viewer would skip. Each plugin instance numbers its lines from 1: a reload, or a second host process writing the same file, starts a new writer. The checker follows each writer's sequence, and the viewer shows the monitor state of the writer that wrote the most frames in the last minute. Logs from recorder 0.5.0 can have a few lines before `head` and times that step back; the checker reports these as warnings.
 
 `node tools/make-sample.mjs` regenerates the included three-minute example. `ref/` contains read-only copies of the recorder format, monitor state types, HUD behavior, and colors used to implement playback.
 

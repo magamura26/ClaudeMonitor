@@ -75,9 +75,16 @@ function upperBound(list, t, get = r => r.t) {
 function buildIndex(records) {
   var frames = [], keys = [], events = [], conversation = [], heads = [], boundaries = [];
   var inputs = new Map(), latestTurn = new Map(), names = new Set(), agentIds = new Set(), run = 0;
+  // Writers: each plugin instance numbers its own lines from 1. A second instance (another host
+  // process) can write the same file at the same time, so a line belongs to the writer whose last
+  // seq is the highest below its own; seq 1 starts a new writer.
+  var writerLast = [], frameWriter = new Map();
   // Resolve response links in file order, before sorting: seq is scoped to a recorder run.
   records.forEach((r, order) => {
-    if (r.k === 'head') { inputs.clear(); latestTurn.clear(); heads.push(r); run++; }
+    // A recorder reload restarts seq; its first lines may come just before its head.
+    // Right after a reload the old instance may still write a few lines: only a drop to a low seq restarts.
+    if (order && r.seq <= 5 && r.seq <= records[order-1].seq) { inputs.clear(); latestTurn.clear(); }
+    if (r.k === 'head') { heads.push(r); run++; }
     if (r.k === 'in') inputs.set(r.seq, r);
     var input = (r.k === 'out' || r.k === 'err') ? inputs.get(r.of) : undefined;
     var sourceId = input?.data?.agentId ?? ((r.k === 'out' || r.k === 'err') ? undefined : r.data?.agentId);
@@ -86,7 +93,10 @@ function buildIndex(records) {
       if (latestTurn.get(agent) !== r.turn) boundaries.push({t:r.t,agent,turn:r.turn});
       latestTurn.set(agent,r.turn);
     }
-    if (r.k === 'frame') frames.push(r);
+    var w = -1;
+    writerLast.forEach((last, i) => { if (last < r.seq && (w < 0 || last > writerLast[w])) w = i; });
+    if (w < 0 || r.seq === 1) { writerLast.push(r.seq); w = writerLast.length - 1; } else writerLast[w] = r.seq;
+    if (r.k === 'frame') { frames.push(r); frameWriter.set(r, w); }
     if (['in','out','err'].includes(r.k)) { events.push({r,order,agent}); names.add(String(r.ev ?? '(unnamed)')); agentIds.add(agent); }
     if (['step','block','stop','msg','compact'].includes(r.k)) {
       conversation.push({r,order,agent,run,turn:r.turn ?? latestTurn.get(agent)}); agentIds.add(agent);
@@ -104,19 +114,34 @@ function buildIndex(records) {
     if(entry.r.k==='msg' && next && (entry.r.t===next.t || entry.turn===undefined)) entry.turn=next.turn;
   }
   frames.forEach((r,i) => { if(r.key) keys.push(i); });
+  var writers = writerLast.map(() => ({frames:[],keys:[]}));
+  frames.forEach(r => { var c = writers[frameWriter.get(r)]; if (r.key) c.keys.push(c.frames.length); c.frames.push(r); });
+  writers = writers.filter(c => c.frames.length);
   var start = Infinity, end = -Infinity;
   for (var r of records) { start=Math.min(start,r.t); end=Math.max(end,r.t); }
-  return {frames,keys,events,conversation,heads,boundaries,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
+  return {frames,keys,writers,events,conversation,heads,boundaries,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
 }
 function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
 function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
+// The writer whose frames show at t: the one that wrote the most frames in the minute before t,
+// else the one that wrote last. A single writer is simply its own frames.
+function writerAt(index, t) {
+  var list = index.writers || [{frames:index.frames,keys:index.keys}], best = null, bestCount = -1, bestLast = -Infinity;
+  for (var c of list) {
+    var stop = upperBound(c.frames,t); if (!stop) continue;
+    var count = stop - upperBound(c.frames,t-60000), last = c.frames[stop-1].t;
+    if (count > bestCount || (count === bestCount && last > bestLast)) { best = c; bestCount = count; bestLast = last; }
+  }
+  return best || list[0] || {frames:[],keys:[]};
+}
 function stateAt(index, t) {
-  var stop = upperBound(index.frames,t);
-  var key = upperBound(index.keys,t,i=>index.frames[i].t)-1;
-  var from = key < 0 ? 0 : index.keys[key];
+  var c = writerAt(index, t);
+  var stop = upperBound(c.frames,t);
+  var key = upperBound(c.keys,t,i=>c.frames[i].t)-1;
+  var from = key < 0 ? 0 : c.keys[key];
   var state = emptyState(), ops = new Map();
   for(var i=from;i<stop;i++) {
-    var f=index.frames[i];
+    var f=c.frames[i];
     if(f.key) {state=emptyState();ops.clear();}
     for(var field of ['turn','plan','tasks','usage']) if(f.set && Object.hasOwn(f.set,field)) state[field]=copyValue(f.set[field]);
     for(var [id,agent] of Object.entries(f.agents||{})) { if(agent===null) delete state.agents[id]; else state.agents[id]=copyValue(agent); }

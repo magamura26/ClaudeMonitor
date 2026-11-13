@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { DeckAgent, DeckOp, DeckTab, DeckTurn } from '../types'
 import { collect } from './core/collector'
-import { recorder, recordHead, recordPath, recordTick } from './core/recorder'
+import { recorder, recordPath, recordTick } from './core/recorder'
 import { FEATURES, hasDeck, isFeature, readSwitches } from './core/switches'
 import type { Switches } from './core/switches'
 import { cctopStart, cctopTick } from './features/cctop'
@@ -86,7 +86,6 @@ export const register: Register = (on, options) => {
   if (s.progress) progressBand(on, s)
 
   on('session.start', async ($, e, next) => {
-    if (s.record) await recordHead($)
     if (s.filetree) await fileTreeStart($)
     if (s.cctop) await cctopStart($)
     await $.command.register({

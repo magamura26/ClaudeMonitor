@@ -38,6 +38,7 @@ const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits:
 
 export const LOG_VERSION = 2
 const KEY_EVERY_MS = 60_000
+const FRAME_EVERY_MS = 1_000
 const FLUSH_EVERY_MS = 2_000
 const FLUSH_AT_CHARS = 1_000_000
 export const STRING_MAX = 1_000_000
@@ -138,6 +139,10 @@ export async function logDir($: EngineInterface, s: Switches): Promise<string> {
 
 // The writer: lines wait in memory and go to the end of the file every couple of seconds.
 let seq = 0
+let lastT = 0
+let frameAt = Number.NEGATIVE_INFINITY
+let isFraming = false
+let frameError = ''
 let pending: string[] = []
 let pendingChars = 0
 let path: string | undefined
@@ -153,7 +158,10 @@ const seenMessages = new Map<string, number>()
 
 function push(line: Record<string, unknown>) {
   seq++
-  const text = toJson({ seq, ...line })
+  // Lines are pushed in file order; a time read before an await never steps the file back.
+  const t = typeof line.t === 'number' ? Math.max(line.t, lastT) : lastT
+  lastT = t
+  const text = toJson({ seq, ...line, t })
   pending.push(text)
   pendingChars += text.length + 1
 }
@@ -172,7 +180,7 @@ async function openFile($: EngineInterface, s: Switches): Promise<string> {
   const session = await $.session.id()
   const known = await $.store.get(`log:${session}`).catch(() => undefined)
   if (typeof known === 'string') return known
-  const base = sanitizeName(s.recordName || title || session.slice(0, 8))
+  const base = sanitizeName(s.recordName.replace(/\.log$/i, '') || title || session.slice(0, 8))
   let file = `${dir}/session_${base}.log`
   if (await $.fs.exists(file)) file = `${dir}/session_${base}-${session.slice(0, 6)}.log`
   await $.fs.write(file, '')
@@ -216,12 +224,26 @@ async function recorded($: EngineInterface): Promise<Recorded> {
   return { turn: await read($, turn), agents: await read($, agents), ops: await read($, ops), plan: await read($, plan), tasks: await read($, tasks), usage: await read($, usage) }
 }
 
-// Called by register's clock every second: the monitor's frame, then a flush when due.
+// The monitor's frame, then a flush when due. Called by register's clock every second and,
+// at most once a second, after engine events: the clock's interval can end early (a refused
+// period ends it), and frames must keep coming while the session works.
 export async function recordTick($: EngineInterface, s: Switches, now: number) {
-  const st = await recorded($)
-  const live = buildLive(st, now)
-  const f = diff.frame(st, now, `${live.hud.title} · ${live.hud.detail}`)
-  if (f !== undefined) push({ k: 'frame', t: now, ...f })
+  if (isFraming || now - frameAt < FRAME_EVERY_MS) return
+  isFraming = true
+  frameAt = now
+  try {
+    const st = await recorded($)
+    const live = buildLive(st, now)
+    const f = diff.frame(st, now, `${live.hud.title} · ${live.hud.detail}`)
+    if (f !== undefined) push({ k: 'frame', t: now, ...f })
+  } catch (err) {
+    // Said once per distinct failure, as an err line with no `in`.
+    const message = String(err)
+    if (message !== frameError) push({ k: 'err', t: now, ev: 'recorder.frame', dur: 0, error: message })
+    frameError = message
+  } finally {
+    isFraming = false
+  }
   if (pending.length > 0 && (now - flushedAt >= FLUSH_EVERY_MS || pendingChars >= FLUSH_AT_CHARS)) await recordFlush($, s)
 }
 
@@ -285,7 +307,7 @@ export async function* recordStep($: EngineInterface, e: TurnStepInput, stream: 
   await close()
 }
 
-// A run of the log starts: called from register's session.start.
+// A run of the log starts: called by the recorder as session.start begins, before its `in` line.
 export async function recordHead($: EngineInterface) {
   push({ k: 'head', t: await $.clock.now(), v: LOG_VERSION, plugin: 'claude-monitor', session: await $.session.id(), cwd: await $.session.cwd().catch(() => undefined), title })
   diff.forceKey()
@@ -303,6 +325,7 @@ export function recorder(on: On, s: Switches) {
     const ev = next.event
     if (SKIP.test(ev)) return next(e)
     const t0 = await $.clock.now()
+    if (ev === 'session.start') await recordHead($)
     if (ev === 'classic.UserPromptSubmit' && typeof e === 'object' && e !== null) noteTitle((e as { session_title?: unknown }).session_title)
     const agent = typeof e === 'object' && e !== null && typeof (e as { agentId?: unknown }).agentId === 'string' ? (e as { agentId: string }).agentId : undefined
     push({ k: 'in', t: t0, ev, ...(agent !== undefined ? { agent } : {}), data: e })
@@ -318,6 +341,7 @@ export function recorder(on: On, s: Switches) {
           push({ k: 'out', t, of, ev, dur: t - t0, data: out })
         }
       } else push({ k: 'out', t, of, ev, dur: t - t0, data: out })
+      await recordTick($, s, t).catch(() => undefined)
       return out
     } catch (err) {
       const t = await $.clock.now()

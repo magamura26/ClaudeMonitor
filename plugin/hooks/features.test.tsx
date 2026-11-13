@@ -322,4 +322,8 @@ test('session log appends every event as NDJSON lines', { options: { ...ALL_ON, 
   expect(lines.every((l, i) => i === 0 || l.seq > lines[i - 1]!.seq)).toBe(true)
   expect(lines.some(l => l.ev?.startsWith('fs.') || l.ev?.startsWith('process.'))).toBe(false)
   expect(JSON.stringify(lines.find(l => l.k === 'msg'))).toContain('hello there')
+  // Frames come from engine events too, not only from the clock's interval.
+  expect(lines.some(l => l.k === 'frame')).toBe(true)
+  const times = lines.map(l => (l as { t: number }).t)
+  expect(times.every((t, i) => i === 0 || t >= times[i - 1]!)).toBe(true)
 })

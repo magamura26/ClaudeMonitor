@@ -1,6 +1,6 @@
 {
   "name": "agentdeck",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Live agent deck: an animated activity band above the prompt and a Claude-Monitor pane with live work, agents, background processes, shell commands, files and a resource view, each switched on or off.",
   "types": "./types/index.d.ts",
   "userConfig": {
@@ -9,7 +9,7 @@
     "filetree": { "type": "boolean", "title": "Files tab", "description": "Files read, changed and searched; /files.", "default": true },
     "diff": { "type": "boolean", "title": "Diff on click", "description": "Press a changed file in the Files tab to see its session diff.", "default": true },
     "cctop": { "type": "boolean", "title": "Top tab", "description": "btop-style resource view; /cctop.", "default": true },
-    "record": { "type": "boolean", "title": "Session log", "description": "Write everything Claude-Monitor shows to session_[name].log, second by second, for replay in the Replay tab.", "default": false },
+    "record": { "type": "boolean", "title": "Session log", "description": "Write everything Claude-Monitor shows to session_[name].log, second by second, for replay in replay/replay.html.", "default": false },
     "recordDir": { "type": "string", "title": "Session log: folder", "description": "Where logs go. Empty: <home>/.claude/claude-monitor.", "default": "" },
     "recordName": { "type": "string", "title": "Session log: name", "description": "The [name] in session_[name].log. Empty: the session title, else its id.", "default": "" },
     "watchdog": { "type": "boolean", "title": "Stuck / loop alert", "description": "Alerts when an agent stalls or repeats the same call.", "default": true },
