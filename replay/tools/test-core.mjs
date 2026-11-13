@@ -5,9 +5,9 @@ import vm from 'node:vm';
 const html = await readFile(new URL('../replay.html', import.meta.url), 'utf8');
 const script = html.match(/<script id="core">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script, 'DOM-free core script exists');
-const context = vm.createContext({});
+const context = vm.createContext({ URL });
 vm.runInContext(script, context);
-const { parseLine, buildIndex, stateAt } = context;
+const { parseLine, buildIndex, stateAt, buildGraph } = context;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 assert.equal(parseLine(''), null);
@@ -140,4 +140,23 @@ const spans = buildIndex([
 ]).timeline;
 assert.deepEqual(plain(spans.lanes[0].phases.map(p=>[p.phase,p.t0,p.t1])),[['thinking',5,8],['tool',8,12],['writing',12,13]],'spans collected across frames, open ones closed later');
 assert.deepEqual(plain([spans.lanes[0].tools[0].kind,spans.lanes[0].tools[0].label,spans.lanes[0].tools[0].status,spans.lanes[0].tools[0].t1]),['read','a.ts','error',12]);
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, and ${sample.frames.length} sample frame boundaries.`);
+// Graph: agents, the files, programs and services they used, and who started whom.
+const graph = sample.graph;
+assert.deepEqual(plain(graph.agents.map(a=>[a.id,a.parentId??null,a.depth])),[['main',null,0],['rounding-tests','main',1]]);
+assert.equal(graph.spawns.length,1);
+const total = graph.resources.get('file:d:/projects/storefront/src/checkout/total.ts');
+assert.ok(total,'file keyed by its full path, case-folded on Windows');
+assert.deepEqual(plain([total.label,total.group,total.reads.length,total.edits.length]),['total.ts','src/checkout',1,1],'path relative to the session folder');
+assert.ok(graph.resources.get('shell:git') && graph.resources.get('shell:pnpm'),'shell calls grouped by program');
+assert.equal(graph.groups.findIndex(g=>!g.isFiles),graph.groups.filter(g=>g.isFiles).length,'file folders come before the other groups');
+const callsWithResource = sample.timeline.lanes.flatMap(l=>l.tools).filter(b=>b.res).length;
+assert.equal(graph.edges.reduce((n,e)=>n+e.calls.length,0),callsWithResource,'every call with a resource is on one edge');
+assert.equal(graph.edges.find(e=>e.key===total.key&&e.agent==='main').kind,'edit','an edge that edited is an edit edge');
+const shell = (cmd) => buildIndex([{k:'in',seq:1,t:1,ev:'tool.call',data:{tool:'Bash',command:cmd}}]).graph.resources.keys().next().value;
+assert.equal(shell('cd /x && FOO=1 npm test'),'shell:npm');
+assert.equal(shell(String.raw`"C:\Program Files\nodejs\node.exe" a.js`),'shell:node');
+assert.equal(shell('D="c:/tmp/x"; python run.py'),'shell:python','a segment that only sets a variable is skipped');
+const many = buildIndex(Array.from({length:6},(_,i)=>({k:'in',seq:i+1,t:i+1,ev:'tool.call',data:{tool:'Read',file_path:`/r/d${i%2}/f${i}.ts`}})));
+assert.equal(buildGraph(many.timeline,3).byDir,true,'past the file limit, files fold into folders');
+assert.equal(buildGraph(many.timeline,3).resources.size,2);
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, and ${sample.frames.length} sample frame boundaries.`);
