@@ -81,7 +81,8 @@ export function buildLive(state: DeckState, now: number, windowMs = 60_000, maxL
   const title = phase === 'tool' && op !== undefined ? opTitle(op) : PHASE_LABEL[phase]
   const model = main?.model ?? lead?.model
   const tokens = Object.values(all).reduce((n, a) => n + totalTokens(a.tokens), 0)
-  const elapsed = t.isRunning ? now - t.startedAt : (t.endedAt ?? now) - t.startedAt
+  // No turn yet (startedAt 0): nothing has elapsed, not the time since 1970.
+  const elapsed = t.startedAt > 0 ? Math.max(0, (t.isRunning ? now : (t.endedAt ?? now)) - t.startedAt) : 0
   const detail = [fmtAge(elapsed), `step ${t.steps ?? 0}`, shortModel(main?.model), `${fmtTokens(tokens)} tok`].filter(Boolean).join(' · ')
   const { done, total } = planCounts(p)
   const calls = Object.values(all).reduce((n, a) => n + a.toolCalls, 0)

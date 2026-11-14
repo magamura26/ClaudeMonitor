@@ -1,6 +1,6 @@
 {
   "name": "agentdeck",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Live agent deck: an animated activity band above the prompt and a Claude-Monitor pane with live work, agents, background processes, shell commands, files and a resource view, each switched on or off.",
   "types": "./types/index.d.ts",
   "userConfig": {

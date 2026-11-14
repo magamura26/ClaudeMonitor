@@ -6,7 +6,7 @@ import type { BandLayout } from '../../types'
 import { activitySvg, layoutMode } from '../core/layout'
 import { snapshot } from '../core/live'
 import { planCounts } from '../core/ops'
-import { clip, fmtAge, PHASE_COLOR, spinner } from '../core/style'
+import { clip, PHASE_COLOR, spinner } from '../core/style'
 import type { Switches } from '../core/switches'
 import { hasDeck } from '../core/switches'
 import { runs, strip } from '../core/timeline'
@@ -83,7 +83,7 @@ export function progressBand(on: On, s: Switches) {
             <Text color="#34d399">{bar.done}</Text>
             <Text color={color}>{bar.current}</Text>
             <Text dimColor>{bar.left}</Text> <Text>{step}</Text>
-            <Text dimColor> · {fmtAge(now - live.turn.startedAt)}</Text>
+            <Text dimColor> · {hud.elapsed}</Text>
           </Button>
           <Text> </Text>
           <Button key="hide" label="Hide" plain dimColor onPress={hide} />

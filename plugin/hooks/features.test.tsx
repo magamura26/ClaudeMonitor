@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { unifiedDiff } from './core/linediff'
+import { buildLive } from './core/live'
 import { classify, planAfter } from './core/ops'
 import { FrameDiff, logFileName, STRING_MAX, toJson } from './core/recorder'
 import { fluid, isCompact } from './core/layout'
@@ -280,6 +281,14 @@ test('toJson cuts long strings, drops cycles and never throws', () => {
   expect(j.a!.endsWith('…[cut 5 chars]')).toBe(true)
   expect(j.self).toBe('[cycle]')
   expect('f' in j).toBe(false)
+})
+
+test('elapsed time is zero before the first turn, not the time since 1970', () => {
+  const now = 1_763_100_000_000
+  const st = { turn: { isRunning: false, startedAt: 0, spawned: 0, finished: 0 }, agents: { main: agent() }, ops: [], plan: { items: [] }, tasks: [], usage: { rateLimits: [] } }
+  expect(buildLive(st, now).hud.elapsed).toBe('0s')
+  expect(buildLive({ ...st, turn: { ...st.turn, isRunning: true, startedAt: now - 12_000 } }, now).hud.elapsed).toBe('12s')
+  expect(buildLive({ ...st, turn: { ...st.turn, startedAt: now - 60_000, endedAt: now - 30_000 } }, now).hud.elapsed).toBe('30s')
 })
 
 test('FrameDiff gives a keyframe, then only what changed, then nothing', () => {
