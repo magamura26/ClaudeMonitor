@@ -15,6 +15,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 .tok-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}.tok-summary b{color:var(--text);font-family:var(--mono);font-weight:600}#tokCanvas{display:block;width:100%;cursor:crosshair}.tok-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6}
 .loops{position:relative}.loops summary{list-style:none;cursor:pointer;padding:3px 9px;border:1px solid #7f3a3a;border-radius:5px;color:#fca5a5;background:#2a1717;font-size:12px;white-space:nowrap}.loops summary::-webkit-details-marker{display:none}.loops[open] summary{background:#3a1d1d}.loops-list{position:absolute;z-index:15;top:calc(100% + 4px);left:0;min-width:320px;max-width:min(560px,90vw);max-height:50vh;overflow:auto;background:#151920;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #000a;padding:4px}.loops-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:4px;font-size:12px;line-height:1.5}.loops-list button:hover{background:var(--raised)}.loops-list i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}.loops-list small{display:block;color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:15px}.loops-list b{font-weight:600}.wf-loop{font-family:var(--mono);font-size:10px;margin-left:7px;padding:0 5px;border-radius:3px;color:#0f1115}.wf-row.loop-stuck{--loop-color:#f87171}.wf-row.loop-cycle{--loop-color:#fb923c}.wf-row.loop-repeat{--loop-color:#facc15}.wf-row.loop{box-shadow:inset 3px 0 var(--loop-color)}
 .tm-range{font-size:12px;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line)}.tm-range small{margin-left:6px;opacity:.75}.tm-sec{margin-top:16px}.tm-sec h3{margin-bottom:8px}.tm-sec h3 small{font-weight:400;color:var(--muted);margin-left:6px;font-size:11px}.tm-lead{font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.6}.tm-lead b{color:var(--text);font-weight:600}.tm-bar{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--raised)}.tm-bar.big{height:18px}.tm-sub{font-size:11px;color:var(--muted);margin:8px 0 4px}.tm-bar i{display:block;height:100%;min-width:0}.tm-legend{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px;font-size:12px}.tm-legend li{display:flex;align-items:center;gap:7px;min-width:0}.tm-legend i{width:9px;height:9px;border-radius:2px;flex-shrink:0}.tm-legend span{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}.tm-agent{display:grid;grid-template-columns:minmax(90px,30%) 1fr 64px;gap:10px;align-items:center;font-size:12px;margin:6px 0}.tm-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm-name i,.tm-tool i,.tm-slow i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.tm-track{background:#13171e;border-radius:3px}.tm-num{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right}.tm-table{font-size:12px}.tm-row{display:grid;grid-template-columns:minmax(0,1fr) 46px 64px 58px 64px 44px;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #1b212a;border-radius:0;background:none;padding:6px 4px;font-family:var(--mono);font-size:11px}.tm-row.head{color:var(--muted);border-top:0;font-family:inherit;font-size:10px;text-transform:uppercase;letter-spacing:.4px}.tm-row:not(.head):hover{background:#151b23}.tm-row span:not(:first-child){text-align:right}.tm-tool{position:relative;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:Segoe UI,system-ui,sans-serif;font-size:12px}.tm-tool b{position:absolute;left:0;bottom:-3px;height:2px;opacity:.8}.bad{color:#fda4af}.tm-more{font-size:11px;color:var(--muted);margin:6px 0 0}.tm-slow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #1b212a;border-radius:0;background:none;padding:6px 4px;font-size:12px}.tm-slow:hover{background:#151b23}.tm-slow-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tm-slow-name small{color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:5px}.tm-slow-meta{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}.tm-slow.bad .tm-slow-name{color:#fda4af}
+.tabs{flex-wrap:wrap}.panel-head{flex-wrap:wrap;row-gap:8px}.tab{padding:5px 8px}.s3-controls button,.graph-controls button,.wf-controls button{white-space:nowrap}.s3-controls{display:flex;gap:8px;align-items:center;font-size:12px}.s3-controls label{white-space:nowrap}.s3-controls button{padding:4px 8px;font-size:12px}
 @media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.tm-row{grid-template-columns:minmax(0,1fr) 34px 54px 54px}.tm-row span:nth-child(4),.tm-row span:nth-child(6){display:none}.tm-agent{grid-template-columns:80px 1fr 52px}.loops-list{position:fixed;left:16px;right:16px;top:auto;min-width:0;max-width:none}.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -32,13 +33,13 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <div class="swim-head"><h2 id="swimHeading">Timeline</h2><button id="swimOut" title="Zoom out (-)" aria-label="Zoom out">−</button><button id="swimIn" title="Zoom in (+)" aria-label="Zoom in">+</button><button id="swimFit" title="Show the whole session (0, or double-click)">Fit</button><label><input type="checkbox" id="swimFollow" checked> Follow playhead</label><details class="loops" id="loops" hidden><summary id="loopsSummary"></summary><div class="loops-list" id="loopsList" role="list"></div></details><span class="swim-detail" id="swimDetail">Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.</span><span class="swim-legend" id="swimLegend"></span></div>
   <div class="swim-scroll"><canvas id="swimCanvas" aria-label="Agent swimlanes: model phases above, tool calls below, over time"></canvas></div>
 </section>
-<div class="swim-tip" id="swimTip" hidden></div><div class="swim-tip" id="graphTip" hidden></div><div class="swim-tip" id="tokTip" hidden></div>
+<div class="swim-tip" id="swimTip" hidden></div><div class="swim-tip" id="graphTip" hidden></div><div class="swim-tip" id="tokTip" hidden></div><div class="swim-tip" id="s3Tip" hidden></div>
 <div class="notice" id="notice" role="status" aria-live="polite">Open a recording or drop it anywhere. Playback stays on this device.</div>
 <main>
   <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
   <div class="layout" id="layout" hidden>
     <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
-    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
+    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
     <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
   </div>
 </main>
@@ -505,6 +506,36 @@ function toolTimeStats(index, t0, t1) {
   }
   return [...groups.values()].sort((p,q) => q.total - p.total);
 }
+// A time axis for overviews: active stretches keep their length, idle gaps longer than `minGap` shrink
+// to a fixed width, so a four-hour session with three hours idle still shows its work. Returns
+// x(t) on [0, width], monotonic, and the gaps it shrank.
+function timeAxis(intervals, start, end, width, compress, minGap, gapWidth) {
+  minGap = minGap ?? 30000;
+  var spans = intervals.filter(iv => iv.t1 > iv.t0).map(iv => [Math.max(start, iv.t0), Math.min(end, iv.t1)]).filter(iv => iv[1] > iv[0]).sort((p,q) => p[0]-q[0]);
+  var merged = [];
+  for (var sp of spans) { var last = merged[merged.length-1]; if (last && sp[0] - last[1] <= minGap) last[1] = Math.max(last[1], sp[1]); else merged.push([sp[0], sp[1]]); }
+  var total = Math.max(1, end - start);
+  if (!compress || !merged.length) return {x: t => (Math.min(end, Math.max(start, t)) - start) / total * width, gaps: [], width};
+  // Pieces in order: gaps (shrunk) and active stretches (real length), then scaled to the width.
+  var pieces = [], cursor = start;
+  for (var m of merged) { if (m[0] > cursor) pieces.push({t0:cursor, t1:m[0], gap:true}); pieces.push({t0:m[0], t1:m[1], gap:false}); cursor = m[1]; }
+  if (end > cursor) pieces.push({t0:cursor, t1:end, gap:true});
+  var activeMs = merged.reduce((n,m) => n + m[1] - m[0], 0);
+  var unit = width / Math.max(1, activeMs) * 0.85, gapW = gapWidth ?? width * 0.15 / Math.max(1, pieces.filter(p => p.gap).length);
+  var x = 0;
+  for (var pc of pieces) { pc.x0 = x; pc.w = pc.gap ? Math.min(gapW, (pc.t1 - pc.t0) * unit) : (pc.t1 - pc.t0) * unit; x += pc.w; }
+  var scale = width / Math.max(1e-9, x);
+  for (var pc2 of pieces) { pc2.x0 *= scale; pc2.w *= scale; }
+  var axis = t => {
+    if (t <= start) return 0;
+    if (t >= end) return width;
+    var lo = 0, hi = pieces.length - 1;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (pieces[mid].t1 < t) lo = mid + 1; else hi = mid; }
+    var p = pieces[lo];
+    return p.x0 + (p.t1 > p.t0 ? (t - p.t0) / (p.t1 - p.t0) * p.w : 0);
+  };
+  return {x: axis, gaps: pieces.filter(p => p.gap && p.t1 - p.t0 > minGap).map(p => ({x0:p.x0, w:p.w, ms:p.t1 - p.t0, t0:p.t0})), width};
+}
 function slowestCalls(index, t0, t1, n) {
   var all = [];
   for (var lane of index.timeline.lanes) for (var b of lane.tools) if (b.t0 >= t0 && b.t0 <= t1) all.push(b);
@@ -560,6 +591,7 @@ const wallTime = t => new Date(t).toLocaleString(undefined,{year:'numeric',month
 let index=null, now=0, playing=false, lastTick=0, lastPaint=0, loadId=0, selected=null;
 let eventMatches=[], eventLimit=150, conversationLimit=160, lastConversation='', lastEvents='', loadSummary='';
 let openDetails=new Set(), paintTimer=0, animationFrame=0;
+function setHtml(el,html) {if(el._html===html)return false;el._html=html;el.innerHTML=html;return true;}
 function notice(text,warn=false) {$('notice').textContent=text;$('notice').classList.toggle('warn',warn);}
 function setPlaying(value) {
   cancelAnimationFrame(animationFrame);
@@ -616,14 +648,14 @@ async function loadFile(file) {
     notice(`Indexing ${records.length.toLocaleString()} records…`);
     await new Promise(resolve=>setTimeout(resolve,0));if(token!==loadId)return;
     index=buildIndex(records);now=index.start;selected=null;eventLimit=150;conversationLimit=160;openDetails.clear();
-    lastConversation='';lastEvents='';
+    lastConversation='';lastEvents='';$('monitor')._html=undefined;$('tokSummary')._html=undefined;
     $('scrub').max=Math.max(1,index.end-index.start);$('scrub').value=0;
     $('sessionMeta').textContent=`${file.name}${index.heads[0]?.title?' / '+index.heads[0].title:''}`;
     $('sessionMeta').title=index.heads[0]?.cwd||file.name;
     $('startTime').textContent=wallTime(index.start);$('endTime').textContent=clock(index.end-index.start);$('duration').textContent=clock(index.end-index.start);
     fillSelect('eventFilter',index.names,'All event names');fillSelect('agentFilter',index.agentIds,'All agents');$('search').value='';
     updateMatches();$('welcome').hidden=true;$('layout').hidden=false;disableTransport(false);
-    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
+    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';s3scene=null;s3hover=null;fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
     let warnings=[];
     if(bad)warnings.push(`${bad.toLocaleString()} malformed line${bad===1?'':'s'} skipped (first: ${firstBad.join(', ')})`);
     if(!index.keys.length)warnings.push('No keyframes; monitor state may be incomplete');
@@ -662,7 +694,7 @@ function renderMonitor(state) {
   const main=state.agents.main,lead=main?.status==='running'?main:agents.find(([,a])=>a.status==='running')?.[1];
   const phase=lead?.phase||(state.turn.isRunning?'waiting':'idle'),running=state.ops.filter(o=>o.status==='running'),op=running.find(o=>o.agentId==='main')||running[0];
   const title=phase==='tool'&&op?opTitle(op):(PHASE_LABEL[phase]||phase);
-  const age=state.turn.startedAt?fmtAge((state.turn.isRunning?now:(state.turn.endedAt??now))-state.turn.startedAt):'0s';
+  const age=state.turn.startedAt?fmtAge((state.turn.isRunning?Math.floor(now/1000)*1000:(state.turn.endedAt??now))-state.turn.startedAt):'0s';
   const sum=agents.reduce((n,[,a])=>n+tokens(a.tokens),0),calls=agents.reduce((n,[,a])=>n+(a.toolCalls||0),0);
   const detail=[age,`step ${state.turn.steps||0}`,shortModel(main?.model),`${fmtTokens(sum)} tok`].filter(Boolean).join(' · ');
   const say=state.say,separator=say.indexOf(' · '),hudTitle=say?(separator<0?say:say.slice(0,separator)):title,hudDetail=separator<0?detail:say.slice(separator+3);
@@ -672,13 +704,13 @@ function renderMonitor(state) {
   const procs=state.tasks.filter(t=>t.endedAt===undefined&&/running|pending|recurring|scheduled/i.test(t.status)).length;
   const laneHtml=agents.map(([id,a])=>{
     const color=modelColor(a.model),name=id==='main'?'main':a.description||`${a.type||'agent'}:${id.slice(0,4)}`;
-    const recentOps=state.ops.filter(o=>o.agentId===id).slice(-6),windowStart=now-60000;
-    const spans=(a.spans||[]).filter(s=>s.t0<=now&&(s.t1??now)>=windowStart).map(s=>{const start=Math.max(windowStart,s.t0),end=Math.min(now,s.t1??now);return `<i class="span" style="left:${(start-windowStart)/600}%;width:${Math.max(0,(end-start)/600)}%;background:${PHASE_COLOR[s.phase]||'#475569'}" title="${esc(s.phase)} · ${esc(fmtAge(end-start))}"></i>`;}).join('');
+    const recentOps=state.ops.filter(o=>o.agentId===id).slice(-6),nowS=Math.floor(now/1000)*1000,windowStart=nowS-60000;
+    const spans=(a.spans||[]).filter(s=>s.t0<=nowS&&(s.t1??nowS)>=windowStart).map(s=>{const start=Math.max(windowStart,s.t0),end=Math.min(nowS,s.t1??nowS);return `<i class="span" style="left:${(start-windowStart)/600}%;width:${Math.max(0,(end-start)/600)}%;background:${PHASE_COLOR[s.phase]||'#475569'}" title="${esc(s.phase)} · ${esc(fmtAge(end-start))}"></i>`;}).join('');
     return `<article class="lane"><div class="lane-head"><div class="agent-label" style="--agent-color:${color}" title="${esc(id)}"><strong>${esc(name)}</strong><div class="model mono" style="color:${color}">${esc(shortModel(a.model)||'Model not recorded')}</div></div><span class="status">${esc(a.status||'idle')}</span></div><div class="lane-state">${esc(PHASE_LABEL[a.phase]||a.phase||'Idle')}${a.currentTool?` · ${esc(a.currentTool)}`:''}</div><div class="spans" aria-label="Activity over the last minute">${spans}</div><div class="lane-stats mono">${fmtTokens(tokens(a.tokens))} tokens · ${esc(a.toolCalls||0)} calls · step ${esc(a.step||0)}</div><div class="chips">${recentOps.map(o=>`<span class="chip" style="--chip-color:${KIND_COLOR[o.kind]||KIND_COLOR.other}" title="${esc(`${o.tool}: ${o.label} (${o.status})`)}">${esc(o.status==='running'?'●':o.status==='ok'?'✓':'!')} ${esc(o.label||o.tool)}</span>`).join('')}</div></article>`;
   }).join('');
   const plans=state.plan.items,done=plans.filter(p=>p?.status==='completed').length;
   const rate=(label,value)=>{const pct=Math.max(0,Math.min(100,Number(value)||0));return `<div class="usage-row"><div class="usage-label"><span>${esc(label)}</span><span class="mono">${esc(value)}%</span></div><div class="meter"><i style="width:${pct}%;background:${pct>=85?'#fbbf24':'#60a5fa'}"></i></div></div>`;};
-  $('monitor').innerHTML=`<div class="hud"><div class="hud-title">${esc(hudTitle)}</div><div class="hud-detail muted mono">${esc(hudDetail)}</div><div class="stats">${stat(fmtTokens(sum),'tokens')}${stat(calls,'tool calls')}${stat(active,'active agents')}${stat(procs,'background')}</div></div><section class="section"><div class="section-title"><h3>Agent activity</h3><small>Last 60 seconds</small></div>${laneHtml||'<p class="empty-inline">No agent state at this time.</p>'}</section><section class="section"><div class="section-title"><h3>Plan</h3><small class="mono">${done}/${plans.length}</small></div><ul class="plan">${plans.map(p=>`<li class="${['pending','in_progress','completed'].includes(p?.status)?p.status:'pending'}"><span class="mark">${p?.status==='completed'?'✓':p?.status==='in_progress'?'◉':'○'}</span><span>${esc(p?.content)}</span></li>`).join('')}</ul>${plans.length?'':'<p class="empty-inline">No plan recorded yet.</p>'}</section><section class="section"><h3>Background tasks</h3>${state.tasks.map(t=>`<div class="task"><strong>${esc(t?.description||t?.id)}</strong><div class="muted mono">${esc(t?.type)} · ${esc(t?.status)}</div>${t?.command?`<pre>${esc(t.command)}</pre>`:''}</div>`).join('')||'<p class="empty-inline">No background tasks.</p>'}</section><section class="section"><h3>Usage</h3>${state.usage.contextPct===undefined?'<p class="empty-inline">Context usage not recorded.</p>':rate('Context',state.usage.contextPct)}${state.usage.rateLimits.map(r=>rate(r?.kind||'Rate limit',r?.percentUsed)).join('')}</section>`;
+  setHtml($('monitor'),`<div class="hud"><div class="hud-title">${esc(hudTitle)}</div><div class="hud-detail muted mono">${esc(hudDetail)}</div><div class="stats">${stat(fmtTokens(sum),'tokens')}${stat(calls,'tool calls')}${stat(active,'active agents')}${stat(procs,'background')}</div></div><section class="section"><div class="section-title"><h3>Agent activity</h3><small>Last 60 seconds</small></div>${laneHtml||'<p class="empty-inline">No agent state at this time.</p>'}</section><section class="section"><div class="section-title"><h3>Plan</h3><small class="mono">${done}/${plans.length}</small></div><ul class="plan">${plans.map(p=>`<li class="${['pending','in_progress','completed'].includes(p?.status)?p.status:'pending'}"><span class="mark">${p?.status==='completed'?'✓':p?.status==='in_progress'?'◉':'○'}</span><span>${esc(p?.content)}</span></li>`).join('')}</ul>${plans.length?'':'<p class="empty-inline">No plan recorded yet.</p>'}</section><section class="section"><h3>Background tasks</h3>${state.tasks.map(t=>`<div class="task"><strong>${esc(t?.description||t?.id)}</strong><div class="muted mono">${esc(t?.type)} · ${esc(t?.status)}</div>${t?.command?`<pre>${esc(t.command)}</pre>`:''}</div>`).join('')||'<p class="empty-inline">No background tasks.</p>'}</section><section class="section"><h3>Usage</h3>${state.usage.contextPct===undefined?'<p class="empty-inline">Context usage not recorded.</p>':rate('Context',state.usage.contextPct)}${state.usage.rateLimits.map(r=>rate(r?.kind||'Rate limit',r?.percentUsed)).join('')}</section>`);
 }
 function detail(id,label,body,open=false) {return `<details data-detail="${esc(id)}"${openDetails.has(id)||open?' open':''}><summary>${esc(label)}</summary>${body}</details>`;}
 function contentHtml(content,key) {
@@ -732,7 +764,7 @@ function render() {
   if(!index)return;
   $('scrub').value=now-index.start;$('scrub').setAttribute('aria-valuetext',`${clock(now-index.start)} of ${clock(index.end-index.start)}`);
   $('elapsed').textContent=clock(now-index.start);$('wall').textContent=wallTime(now);$('wall').dateTime=new Date(now).toISOString();
-  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();renderTime();
+  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();renderTime();draw3d();
   if(followPlayhead())drawTicks();
   drawSwim();
 }
@@ -763,7 +795,7 @@ document.addEventListener('dragenter',event=>{if([...event.dataTransfer.types].i
 document.addEventListener('dragover',event=>{event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';});
 document.addEventListener('dragleave',event=>{event.preventDefault();if(--dragDepth<=0){dragDepth=0;document.body.classList.remove('dragging');}});
 document.addEventListener('drop',event=>{event.preventDefault();dragDepth=0;document.body.classList.remove('dragging');loadFile(event.dataTransfer.files[0]);});
-window.addEventListener('resize',()=>{if(index){if(graphAuto)gview=null;drawTicks();drawSwim();drawGraph(stateAt(index,now));drawTokens();}});
+window.addEventListener('resize',()=>{if(index){if(graphAuto)gview=null;drawTicks();drawSwim();drawGraph(stateAt(index,now));drawTokens();draw3d();}});
 // Swimlane timeline: one lane per agent, model phases above, tool calls below. Wheel zooms around the
 // pointer, shift+wheel or drag pans, a click on a bar jumps to that tool call, a click elsewhere seeks.
 const LANE_H=40, AXIS_H=22, GUTTER=156, PHASE_Y=6, PHASE_H=9, TOOL_Y=18, TOOL_H=16;
@@ -1066,16 +1098,18 @@ function graphTipText(hit) {
 }
 function setGraphTab(tab) {
   graphTab=tab;
-  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));$('tabTime').setAttribute('aria-selected',String(tab==='time'));
-  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('time').hidden=tab!=='time';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
+  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));$('tabTime').setAttribute('aria-selected',String(tab==='time'));$('tab3d').setAttribute('aria-selected',String(tab==='3d'));
+  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('time').hidden=tab!=='time';$('s3Wrap').hidden=tab!=='3d';$('s3Controls').hidden=tab!=='3d';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
   try{localStorage.setItem('replay.tab',tab);}catch{}
   if(index)render();
+  if(tab==='3d'&&typeof start3dLoop==='function')start3dLoop();
 }
 $('tabConversation').addEventListener('click',()=>setGraphTab('conversation'));
 $('tabGraph').addEventListener('click',()=>setGraphTab('graph'));
 $('tabWaterfall').addEventListener('click',()=>setGraphTab('waterfall'));
 $('tabTokens').addEventListener('click',()=>setGraphTab('tokens'));
 $('tabTime').addEventListener('click',()=>setGraphTab('time'));
+$('tab3d').addEventListener('click',()=>setGraphTab('3d'));
 $('graphFit').addEventListener('click',()=>{fitGraph();drawGraph(index&&stateAt(index,now));});
 $('graphIn').addEventListener('click',()=>{zoomGraph(1.25);if(index)drawGraph(stateAt(index,now));});
 $('graphOut').addEventListener('click',()=>{zoomGraph(0.8);if(index)drawGraph(stateAt(index,now));});
@@ -1220,7 +1254,7 @@ function tokSummary() {
   const k=index.tokens,tt=k.total,lane=k.peak&&index.timeline.lanes.find(l=>l.id===k.peak.agent);
   const upto=k.cumulative[upperBound(k.cumulative,now,c=>c.t)-1];
   const item=(label,value,title='')=>`<span title="${esc(title)}"><b>${esc(value)}</b> ${esc(label)}</span>`;
-  $('tokSummary').innerHTML=[item('requests',String(k.requests.length)),item('output',fmtTokens(tt.output),upto?`${fmtTokens(upto.output)} by the playhead`:''),item('new input',fmtTokens(tt.input),'input tokens not read from the cache'),item('cache read',fmtTokens(tt.cacheRead)),item('cache write',fmtTokens(tt.cacheWrite)),k.peak?item('peak context',fmtTokens(k.peak.context),`${lane?.name||k.peak.agent} at ${clock(k.peak.t-index.start)}`):'',k.compactions.length?item(k.compactions.length===1?'compaction':'compactions',String(k.compactions.length)):''].filter(Boolean).join('');
+  setHtml($('tokSummary'),[item('requests',String(k.requests.length)),item('output',fmtTokens(tt.output),upto?`${fmtTokens(upto.output)} by the playhead`:''),item('new input',fmtTokens(tt.input),'input tokens not read from the cache'),item('cache read',fmtTokens(tt.cacheRead)),item('cache write',fmtTokens(tt.cacheWrite)),k.peak?item('peak context',fmtTokens(k.peak.context),`${lane?.name||k.peak.agent} at ${clock(k.peak.t-index.start)}`):'',k.compactions.length?item(k.compactions.length===1?'compaction':'compactions',String(k.compactions.length)):''].filter(Boolean).join(''));
 }
 function drawTokens() {
   if(!index||graphTab!=='tokens')return;
@@ -1371,7 +1405,156 @@ $('time').addEventListener('click',event=>{
   const call=row.dataset.tool!==undefined?panel._stats?.[Number(row.dataset.tool)]?.slowest:panel._slow?.[Number(row.dataset.slow)];
   if(call){setPlaying(false);seek(call.t0,call.order);}
 });
-try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time'].includes(saved))setGraphTab(saved);}catch{}
+// 3D tab: an overview of the whole session in space. Time runs left to right (idle gaps shrunk when
+// "Compress idle" is on), each agent is a lane going back, every tool call is a box (height: how long
+// it took, colour: its kind), model phases are coloured strips on the floor, subagent starts are arcs
+// from the parent's lane, and the main agent's context is a line above its lane. A small perspective
+// renderer on a 2D canvas: no libraries, drawn only when something changes.
+const W3=140, LANE_Z=8;
+let s3={yaw:-0.62,pitch:0.5,dist:140,target:[70,1,0],auto:false}, s3scene=null, s3hover=null, s3drag=null, s3polys=[], s3raf=0, s3last=0;
+const hexRgb=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');const n=m?parseInt(m[1],16):0x94a3b8;return [(n>>16)&255,(n>>8)&255,n&255];};
+const shade=(rgb,f,a=1)=>`rgba(${Math.min(255,Math.round(rgb[0]*f))},${Math.min(255,Math.round(rgb[1]*f))},${Math.min(255,Math.round(rgb[2]*f))},${a})`;
+function build3d() {
+  const lanes=index.timeline.lanes,intervals=[];
+  for(const l of lanes){for(const p of l.phases)intervals.push(p);for(const b of l.tools)intervals.push(b);}
+  for(const t of index.waterfall.turns)intervals.push(t);
+  s3scene={axis:timeAxis(intervals,index.start,index.end,W3,$('s3Compress').checked),laneZ:new Map(lanes.map((l,i)=>[l.id,i*LANE_Z])),zMax:Math.max(0,(lanes.length-1)*LANE_Z),peak:index.tokens.peak?.context||1};
+}
+// The starting view: slightly from the left and above, as close as the whole scene still fits.
+function reset3d() {
+  const zMax=s3scene?.zMax||0,c=$('s3Canvas'),w=c.clientWidth||600,h=c.clientHeight||400;
+  s3.yaw=-0.38;s3.pitch=0.42;s3.target=[W3/2,2,zMax/2];
+  const corners=[];for(const x of [0,W3])for(const y of [0,12])for(const z of [-3,zMax+5])corners.push([x,y,z]);
+  const fits=d=>{s3.dist=d;const P=camera3d(w,h).project;return corners.every(p=>{const q=P(p);return q&&q[0]>w*0.04&&q[0]<w*0.96&&q[1]>h*0.06&&q[1]<h*0.86;});};
+  let lo=10,hi=3000;if(!fits(hi)){s3.dist=hi;return;}
+  for(let i=0;i<40;i++){const mid=(lo+hi)/2;if(fits(mid))hi=mid;else lo=mid;}
+  s3.dist=hi;
+}
+function camera3d(w,h) {
+  const {yaw,pitch,dist,target:T}=s3,cp=Math.cos(pitch);
+  const C=[T[0]+dist*cp*Math.sin(yaw),T[1]+dist*Math.sin(pitch),T[2]+dist*cp*Math.cos(yaw)];
+  let f=[T[0]-C[0],T[1]-C[1],T[2]-C[2]];const fl=Math.hypot(...f);f=f.map(v=>v/fl);
+  let r=[-f[2],0,f[0]];const rl=Math.hypot(...r)||1;r=r.map(v=>v/rl);
+  const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],F=Math.min(w,h)*1.25;
+  const project=p=>{const v=[p[0]-C[0],p[1]-C[1],p[2]-C[2]],zc=v[0]*f[0]+v[1]*f[1]+v[2]*f[2];if(zc<0.5)return null;return [w/2+F*(v[0]*r[0]+v[1]*r[1]+v[2]*r[2])/zc,h/2-F*(v[0]*u[0]+v[1]*u[1]+v[2]*u[2])/zc,zc];};
+  return {C,r,f,project};
+}
+function draw3d() {
+  if(!index||graphTab!=='3d')return;
+  if(!s3scene){build3d();reset3d();}
+  const c=$('s3Canvas'),dpr=window.devicePixelRatio||1,w=c.clientWidth||600,h=c.clientHeight||400;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0d0f13';ctx.fillRect(0,0,w,h);
+  const cam=camera3d(w,h),P=cam.project,S=s3scene,X=S.axis.x,lanes=index.timeline.lanes,polys=[];
+  const path=pts=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();};
+  const flat=(pts3,fill)=>{const pts=pts3.map(P);if(pts.some(q=>!q))return;path(pts);ctx.fillStyle=fill;ctx.fill();};
+  const line=(pts3,stroke,width=1,dash)=>{ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.setLineDash(dash||[]);ctx.beginPath();let pen=false;for(const p of pts3){const q=P(p);if(!q){pen=false;continue;}if(pen)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);pen=true;}ctx.stroke();ctx.setLineDash([]);};
+  const z0=-3,z1=S.zMax+3.5;
+  // Floor: idle gaps, time ticks, lanes, model phases.
+  flat([[0,0,z0],[W3,0,z0],[W3,0,z1],[0,0,z1]],'#11151b');
+  for(const g of S.axis.gaps)flat([[g.x0,0.005,z0],[g.x0+g.w,0.005,z0],[g.x0+g.w,0.005,z1],[g.x0,0.005,z1]],'#0b0d11');
+  const span=index.end-index.start,step=STEPS.find(s=>s>=span/10)||STEPS.at(-1);
+  ctx.font=`10px ${MONO}`;ctx.textAlign='center';
+  let lastLabel=-Infinity;
+  for(let t=index.start;t<=index.end;t+=step){
+    if(S.axis.gaps.some(g=>t>g.t0&&t<g.t0+g.ms))continue;
+    const x=X(t);line([[x,0.01,z0],[x,0.01,z1]],'#1d2430');
+    const q=P([x,0,z1+1.5]);if(q&&q[0]-lastLabel>48){ctx.fillStyle='#7f8ca1';ctx.fillText(clock(t-index.start),q[0],q[1]+8);lastLabel=q[0];}
+  }
+  for(const g of S.axis.gaps){const q=P([g.x0+g.w/2,0,z1+1.5]);if(q){ctx.fillStyle='#55617a';ctx.fillText(`⋯ ${fmtDur(g.ms)}`,q[0],q[1]+20);}}
+  ctx.textAlign='left';
+  for(const l of lanes){
+    const z=S.laneZ.get(l.id),rgb=hexRgb(modelColor(l.model)),a=X(l.first),b=Math.max(a+0.3,X(l.last));
+    flat([[a,0.01,z-1.6],[b,0.01,z-1.6],[b,0.01,z+2.6],[a,0.01,z+2.6]],shade(rgb,1,0.07));
+    for(const p of l.phases){const x0=X(p.t0),x1=Math.max(x0+0.06,X(p.t1));flat([[x0,0.02,z+1.4],[x1,0.02,z+1.4],[x1,0.02,z+2.4],[x0,0.02,z+2.4]],shade(hexRgb(PHASE_COLOR[p.phase]),1,p.t0>now?0.3:0.95));}
+  }
+  // Tool calls as boxes, back faces culled, sorted far to near with the playhead plane.
+  const face=(pts3,normal,rgb,f,alpha,ref,stroke)=>{
+    const cx=pts3.reduce((n,p)=>n+p[0],0)/4,cy=pts3.reduce((n,p)=>n+p[1],0)/4,cz=pts3.reduce((n,p)=>n+p[2],0)/4;
+    if(normal&&normal[0]*(cam.C[0]-cx)+normal[1]*(cam.C[1]-cy)+normal[2]*(cam.C[2]-cz)<=0)return;
+    const pts=pts3.map(P);if(pts.some(q=>!q))return;
+    polys.push({pts,depth:pts.reduce((n,q)=>n+q[2],0)/4,fill:rgb?shade(rgb,f,alpha):f,ref,stroke});
+  };
+  for(const l of lanes){
+    const z=S.laneZ.get(l.id);
+    for(const b of l.tools){
+      const x0=X(b.t0),x1=Math.max(x0+0.25,X(b.t1)),y=0.8+3.6*Math.log10(1+(b.t1-b.t0)/500),za=z-1.1,zb=z+1.1;
+      const rgb=hexRgb(kindColor(b.kind)),alpha=b.t0>now?0.28:1,hot=b===s3hover||b.order===selected;
+      const edge=hot?'#ffffff':b.status==='error'?'#fda4af':b.loop?LOOP_COLOR[b.loop.kind]:null;
+      face([[x0,y,za],[x1,y,za],[x1,y,zb],[x0,y,zb]],[0,1,0],rgb,1.08,alpha,b,edge);
+      face([[x0,0,zb],[x1,0,zb],[x1,y,zb],[x0,y,zb]],[0,0,1],rgb,0.8,alpha,b,hot?edge:null);
+      face([[x0,0,za],[x0,y,za],[x1,y,za],[x1,0,za]],[0,0,-1],rgb,0.8,alpha,b,hot?edge:null);
+      face([[x0,0,za],[x0,0,zb],[x0,y,zb],[x0,y,za]],[-1,0,0],rgb,0.62,alpha,b,hot?edge:null);
+      face([[x1,0,za],[x1,y,za],[x1,y,zb],[x1,0,zb]],[1,0,0],rgb,0.62,alpha,b,hot?edge:null);
+    }
+  }
+  const px=X(now);face([[px,0,z0],[px,0,z1],[px,13,z1],[px,13,z0]],null,null,'rgba(226,232,240,0.07)',1,null,'rgba(226,232,240,0.55)');
+  polys.sort((p,q)=>q.depth-p.depth);
+  for(const p of polys){path(p.pts);ctx.fillStyle=p.fill;ctx.fill();if(p.stroke){ctx.strokeStyle=p.stroke;ctx.lineWidth=1.4;ctx.stroke();}}
+  s3polys=polys;
+  // Subagent starts and the main agent's context, drawn over the boxes.
+  for(const l of lanes){
+    const parent=index.graph.agents.find(a=>a.id===l.id)?.parentId;if(!parent||!S.laneZ.has(parent))continue;
+    const x=X(l.first),za=S.laneZ.get(parent),zb=S.laneZ.get(l.id),pts=[];
+    for(let i=0;i<=16;i++){const t=i/16;pts.push([x,0.3+5*Math.sin(Math.PI*t),za+(zb-za)*t]);}
+    line(pts,l.first>now?'rgba(251,146,60,0.3)':'#fb923c',1.6);
+  }
+  const mainId=lanes.some(l=>l.id==='main')?'main':lanes[0]?.id,reqs=index.tokens.byAgent.get(mainId)||[];
+  if(reqs.length){
+    const zc=(S.laneZ.get(mainId)??0)-2.8,pts=[];
+    const gap=(p,q)=>index.tokens.compactions.some(cp=>cp.t>p.t&&cp.t<=q.t)||(p.turn!==q.turn&&q.t0-p.t>600000);
+    reqs.forEach((r,i)=>{if(i&&gap(reqs[i-1],r))pts.push([NaN,NaN,NaN]);pts.push([X(r.t),0.3+r.context/S.peak*12,zc]);});
+    ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1.6;ctx.beginPath();let pen=false;
+    for(const p of pts){const q=Number.isNaN(p[0])?null:P(p);if(!q){pen=false;continue;}if(pen)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);pen=true;}ctx.stroke();
+    const lastQ=P(pts.filter(p=>!Number.isNaN(p[0])).at(-1));if(lastQ){ctx.fillStyle='#c4cfdd';ctx.font=`10px ${MONO}`;ctx.fillText(`context ${fmtTokens(reqs.at(-1).context)}`,lastQ[0]+6,lastQ[1]);}
+  }
+  // Lane names at their start.
+  ctx.font=`600 11px ${SANS}`;ctx.textAlign='right';
+  for(const l of lanes){const q=P([X(l.first)-0.8,0,S.laneZ.get(l.id)]);if(q){ctx.fillStyle=modelColor(l.model);ctx.fillText(l.name.length>28?l.name.slice(0,27)+'…':l.name,q[0],q[1]);}}
+  ctx.textAlign='left';ctx.font=`11px ${SANS}`;ctx.fillStyle='#7f8ca1';
+  ctx.fillText('boxes: tool calls (height = duration, colour = kind) · floor strips: model phases · white line: context · arcs: subagent starts',10,h-26);
+  ctx.fillText('drag: rotate · shift or right drag: pan · wheel: zoom · double-click: reset · click a box: jump to it',10,h-10);
+}
+function hit3d(event) {
+  const r=$('s3Canvas').getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top;
+  for(let i=s3polys.length-1;i>=0;i--){
+    const p=s3polys[i];if(!p.ref)continue;let inside=false;
+    for(let a=0,b=p.pts.length-1;a<p.pts.length;b=a++){const [xa,ya]=p.pts[a],[xb,yb]=p.pts[b];if((ya>y)!==(yb>y)&&x<(xb-xa)*(y-ya)/(yb-ya)+xa)inside=!inside;}
+    if(inside)return p.ref;
+  }
+  return null;
+}
+function loop3d(ts) {
+  if(!s3.auto||graphTab!=='3d'||!index){s3raf=0;return;}
+  s3.yaw+=(ts-(s3last||ts))*0.00012;s3last=ts;draw3d();s3raf=requestAnimationFrame(loop3d);
+}
+function start3dLoop() {if(s3.auto&&!s3raf&&graphTab==='3d'){s3last=0;s3raf=requestAnimationFrame(loop3d);}}
+$('s3Auto').addEventListener('change',()=>{s3.auto=$('s3Auto').checked;start3dLoop();});
+$('s3Compress').addEventListener('change',()=>{if(!index)return;build3d();draw3d();});
+$('s3Reset').addEventListener('click',()=>{if(!index)return;reset3d();draw3d();});
+$('s3Canvas').addEventListener('contextmenu',event=>event.preventDefault());
+$('s3Canvas').addEventListener('pointerdown',event=>{if(!index)return;s3drag={x:event.clientX,y:event.clientY,yaw:s3.yaw,pitch:s3.pitch,target:[...s3.target],pan:event.shiftKey||event.button===2,moved:false};$('s3Canvas').setPointerCapture(event.pointerId);});
+$('s3Canvas').addEventListener('pointermove',event=>{
+  if(!index||!s3scene)return;
+  if(s3drag){
+    const dx=event.clientX-s3drag.x,dy=event.clientY-s3drag.y;if(Math.abs(dx)+Math.abs(dy)>3)s3drag.moved=true;if(!s3drag.moved)return;
+    if(s3drag.pan){const cam=camera3d(1,1),k=s3.dist/700,fw=Math.hypot(cam.f[0],cam.f[2])||1;s3.target=[s3drag.target[0]-cam.r[0]*dx*k+cam.f[0]/fw*dy*k,s3drag.target[1],s3drag.target[2]-cam.r[2]*dx*k+cam.f[2]/fw*dy*k];}
+    else{s3.yaw=s3drag.yaw-dx*0.006;s3.pitch=Math.max(0.08,Math.min(1.45,s3drag.pitch+dy*0.005));}
+    $('s3Tip').hidden=true;draw3d();return;
+  }
+  const hit=hit3d(event),tip=$('s3Tip');if(hit!==s3hover){s3hover=hit;draw3d();}
+  $('s3Canvas').style.cursor=hit?'pointer':'grab';
+  if(hit){tip.textContent=barText(hit,'\n');tip.hidden=false;tip.style.left=`${Math.max(8,Math.min(window.innerWidth-tip.offsetWidth-8,event.clientX+14))}px`;tip.style.top=`${Math.max(8,Math.min(window.innerHeight-tip.offsetHeight-8,event.clientY+14))}px`;}
+  else tip.hidden=true;
+});
+$('s3Canvas').addEventListener('pointerup',event=>{
+  if(!s3drag)return;const moved=s3drag.moved;s3drag=null;if(moved||!index)return;
+  const hit=hit3d(event);if(hit){setPlaying(false);seek(hit.t0,hit.order);}
+});
+$('s3Canvas').addEventListener('pointerleave',()=>{$('s3Tip').hidden=true;if(s3hover){s3hover=null;draw3d();}});
+$('s3Canvas').addEventListener('dblclick',()=>{if(!index)return;reset3d();draw3d();});
+$('s3Canvas').addEventListener('wheel',event=>{if(!index)return;event.preventDefault();s3.dist=Math.max(15,Math.min(800,s3.dist*Math.exp(event.deltaY*0.0012)));$('s3Tip').hidden=true;draw3d();},{passive:false});
+try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time','3d'].includes(saved))setGraphTab(saved);}catch{}
 </script>
 </body>
 </html>

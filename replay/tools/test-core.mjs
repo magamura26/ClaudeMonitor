@@ -256,4 +256,16 @@ const st = toolTimeStats(tb,0,12000);
 assert.deepEqual(plain(st.map(g=>[g.name,g.calls,g.total,g.max,g.failed])),[['Bash',1,5000,5000,0],['Read',1,1000,1000,1]]);
 assert.equal(slowestCalls(tb,0,12000,1)[0].name,'Bash');
 assert.equal(toolTimeStats(tb,4500,12000).length,1,'only calls that started in the range');
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, and ${sample.frames.length} sample frame boundaries.`);
+// Overview time axis: idle gaps shrink, active stretches keep their proportions, always monotonic.
+const { timeAxis } = context;
+const busy = [{t0:0,t1:10000},{t0:12000,t1:20000},{t0:3620000,t1:3630000}];
+const lin = timeAxis(busy,0,3630000,100,false);
+assert.equal(lin.x(0),0); assert.equal(lin.x(3630000),100); assert.equal(lin.gaps.length,0);
+const ax = timeAxis(busy,0,3630000,100,true);
+assert.equal(ax.x(0),0); assert.equal(Math.round(ax.x(3630000)),100);
+assert.equal(ax.gaps.length,1,'only the hour-long gap shrinks; the 2 s gap is kept');
+assert.ok(ax.gaps[0].w<20,'the shrunk gap is narrow');
+assert.ok(Math.abs((ax.x(10000)-ax.x(0))-(ax.x(3630000)-ax.x(3620000)))<1e-6,'equal busy stretches stay equal');
+let prev=-1; for(let t=0;t<=3630000;t+=9000){const v=ax.x(t);assert.ok(v>=prev,'monotonic at '+t);prev=v;}
+assert.equal(timeAxis([],0,1000,50,true).x(500),25,'no activity: linear');
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, and ${sample.frames.length} sample frame boundaries.`);
