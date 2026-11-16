@@ -268,4 +268,153 @@ assert.ok(ax.gaps[0].w<20,'the shrunk gap is narrow');
 assert.ok(Math.abs((ax.x(10000)-ax.x(0))-(ax.x(3630000)-ax.x(3620000)))<1e-6,'equal busy stretches stay equal');
 let prev=-1; for(let t=0;t<=3630000;t+=9000){const v=ax.x(t);assert.ok(v>=prev,'monotonic at '+t);prev=v;}
 assert.equal(timeAxis([],0,1000,50,true).x(500),25,'no activity: linear');
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, and ${sample.frames.length} sample frame boundaries.`);
+// Log version 3: http, git, head and stop fields; `same`; markers; logs with no frames.
+const { headAt, gitAt, httpCsv, csvCell } = context;
+assert.equal(parseLine('{"k":"in","seq":2,"t":1,"ev":"tool.describe","same":"x"}'),null,'same must be a seq or true');
+assert.equal(parseLine('{"k":"in","seq":2,"t":1,"ev":"tool.describe","same":0}'),null);
+assert.equal(parseLine('{"k":"out","seq":2,"t":1,"of":1,"ev":"prompt.compose","same":true}').same,true,'older logs: same true');
+assert.equal(parseLine('{"k":"http","seq":2,"t":1,"of":1,"status":"200"}'),null,'an http line with a wrong type is skipped');
+assert.equal(parseLine('{"k":"http","seq":2,"t":1,"of":1,"url":"https://x/","status":null,"error":"boom"}').status,undefined,'null fields of an http line count as absent');
+assert.equal(parseLine('{"k":"git","seq":2,"t":1,"dirty":"3"}'),null);
+assert.equal(parseLine('{"k":"stop","seq":2,"t":1,"http":["1"]}'),null);
+assert.equal(parseLine('{"k":"head","seq":1,"t":1,"v":3,"ver":"0.8.0","options":{"self":false}}').options.self,false);
+assert.equal(parseLine('{"k":"frame","seq":2,"t":1,"key":true,"set":{"sample":"x"}}').set.sample,undefined,'a malformed sample is dropped, the frame kept');
+const messages = 'https://api.anthropic.com/v1/messages?beta=true';
+const v3 = buildIndex([
+  {k:'head',seq:1,t:1000,v:3,ver:'0.8.0',engine:'2.1.330',model:'claude-opus-5-5',os:'windows',options:{self:false,name:''}},
+  {k:'git',seq:2,t:1001,branch:'main',commit:'abcdef123456',dirty:0},
+  {k:'in',seq:3,t:1010,ev:'tool.describe',data:{tool:'Read'}},
+  {k:'out',seq:4,t:1011,of:3,ev:'tool.describe',dur:1,data:{description:'reads'}},
+  {k:'in',seq:5,t:1020,ev:'tool.describe',same:3},
+  {k:'out',seq:6,t:1021,of:5,ev:'tool.describe',dur:1,same:4},
+  {k:'in',seq:7,t:1030,ev:'tool.describe',same:4},
+  {k:'in',seq:8,t:1031,ev:'agent.offer',same:99},
+  {k:'step',seq:9,t:2000,agent:'main',turn:'t1',step:0,model:'claude-opus-5-5',msgs:1},
+  {k:'in',seq:10,t:2000,ev:'http.fetch',data:{url:messages,init:{method:'POST',body:'{}'}}},
+  {k:'out',seq:11,t:2300,of:10,ev:'http.fetch',dur:300,data:{value:{status:529,ok:false}}},
+  {k:'http',seq:12,t:2300,of:10,url:messages,method:'POST',status:529,ok:false,retry:0,model:'claude-opus-5-5',bytes:2,chars:2,sha256:'aa',dur:300,agent:'main',turn:'t1',step:0},
+  {k:'in',seq:13,t:2800,ev:'http.fetch',data:{url:messages,init:{method:'POST',body:'{}'}}},
+  {k:'out',seq:14,t:3100,of:13,ev:'http.fetch',dur:300,data:{value:{status:200,ok:true}}},
+  {k:'http',seq:15,t:3100,of:13,url:messages,method:'POST',status:200,ok:true,id:'req_1',cid:'cid-1',retry:1,cls:'main_loop',model:'claude-opus-5-5',bytes:2,chars:2,sha256:'aa',dur:300,stream:true,agent:'main',turn:'t1',step:0},
+  {k:'block',seq:16,t:4000,t0:3500,agent:'main',turn:'t1',step:0,i:0,kind:'text',text:'hi'},
+  {k:'stop',seq:17,t:4100,agent:'main',turn:'t1',step:0,reason:'end_turn',usage:{input_tokens:1,output_tokens:1},first:1500,chunks:9,http:[10,13],req:'req_1'},
+  {k:'in',seq:18,t:4200,ev:'http.fetch',data:{url:'https://example.invalid/t',init:{method:'GET'}}},
+  {k:'err',seq:19,t:4500,of:18,ev:'http.fetch',dur:300,error:'TypeError: fetch failed'},
+  {k:'http',seq:20,t:4500,of:18,url:'https://example.invalid/t',method:'GET',retry:0,dur:300,error:'TypeError: fetch failed'},
+  {k:'in',seq:21,t:4600,ev:'ui.toast',data:{text:'Saved, "ok"'}},
+  {k:'out',seq:22,t:4600,of:21,ev:'ui.toast',dur:0},
+  {k:'in',seq:23,t:4700,ev:'ui.notice',data:{tool_use_id:'u1'}},
+  {k:'git',seq:24,t:4800,branch:'main',commit:'abcdef123456',dirty:2}
+]);
+const line = seq => v3.events.find(e=>e.r.seq===seq).r;
+assert.deepEqual(plain(line(5).data),{tool:'Read'},'same: the data of the earlier in line');
+assert.equal(line(5).repeatOf,3);
+assert.deepEqual(plain(line(6).data),{description:'reads'},'same on the out side');
+assert.equal(line(7).repeatMissing,true,'same must point at a line of the same side');
+assert.equal(line(7).data,undefined);
+assert.equal(line(8).repeatMissing,true,'a same that is not in the file is marked, not guessed');
+assert.ok(!JSON.stringify(line(5)).includes('repeatOf'),'the mark is not part of the line as shown');
+assert.ok(JSON.stringify(line(5)).includes('"tool":"Read"'),'repeated data is searched like any other');
+assert.equal(v3.http.length,3);
+assert.deepEqual(plain(v3.http.map(h=>[h.t0,h.t1,h.failed,h.retry,h.isModel,h.host,h.path])),[[2000,2300,true,0,true,'api.anthropic.com','/v1/messages?beta=true'],[2800,3100,false,1,true,'api.anthropic.com','/v1/messages?beta=true'],[4200,4500,true,0,false,'example.invalid','/t']]);
+assert.equal(v3.events.find(e=>e.order===v3.http[1].inOrder).r.seq,13,'an http line leads to its http.fetch in line');
+const s0 = v3.waterfall.top[0].steps[0];
+assert.deepEqual(plain(s0.http.map(h=>h.r.seq)),[12,15],'a request lists its HTTP attempts, retries included');
+assert.deepEqual(plain([s0.stop.first,s0.stop.chunks,s0.stop.req]),[1500,9,'req_1']);
+assert.deepEqual(plain(v3.http[1].owner),{agent:'main',turn:1,step:0});
+assert.equal(v3.http[2].owner,null,'a call that is not a model request belongs to no request');
+const noList = buildIndex([
+  {k:'step',seq:1,t:10,agent:'main',turn:'t',step:0,model:'claude-opus-5-5',msgs:1},
+  {k:'http',seq:2,t:20,of:99,url:'https://api.anthropic.com/v1/messages',method:'POST',status:200,ok:true,dur:5,agent:'main',turn:'t',step:0},
+  {k:'stop',seq:3,t:30,agent:'main',turn:'t',step:0,reason:'end_turn'}
+]);
+assert.equal(noList.waterfall.top[0].steps[0].http.length,1,'without a list on the stop line, http lines are matched by agent, turn and step');
+assert.equal(noList.http[0].inOrder,undefined,'an http line whose http.fetch is not in the file still shows');
+assert.equal(noList.http[0].t0,15,'its start is its end less its duration');
+// The retry count comes from a request header; when the engine hands it over as [redacted] the line says 0.
+const hidden = buildIndex([
+  {k:'step',seq:1,t:10,agent:'main',turn:'t',step:0,model:'claude-opus-5-5',msgs:1},
+  {k:'http',seq:2,t:20,of:90,url:'https://api.anthropic.com/v1/messages',method:'POST',status:429,ok:false,retry:0,cid:'[redacted]',dur:5,agent:'main',turn:'t',step:0},
+  {k:'http',seq:3,t:40,of:91,url:'https://api.anthropic.com/v1/messages',method:'POST',status:200,ok:true,retry:0,cid:'[redacted]',dur:5,agent:'main',turn:'t',step:0},
+  {k:'stop',seq:4,t:50,agent:'main',turn:'t',step:0,reason:'end_turn'}
+]);
+assert.deepEqual(plain(hidden.http.map(h=>[h.retry,Boolean(h.retryByOrder),h.failed])),[[0,false,true],[1,true,false]],'a request\'s second call is a retry by its place');
+assert.deepEqual(plain(v3.http.map(h=>[h.retry,Boolean(h.retryByOrder)])),[[0,false],[1,false],[0,false]],'a logged retry count is kept as it is');
+// Then the recorder also cannot file the retry under its request: the viewer does, by model and time.
+const loose = buildIndex([
+  {k:'step',seq:1,t:10,agent:'main',turn:'t',step:0,model:'claude-opus-5-5',msgs:1},
+  {k:'in',seq:2,t:11,ev:'http.fetch',data:{}},
+  {k:'http',seq:3,t:20,of:2,url:'https://api.anthropic.com/v1/messages',method:'POST',status:429,ok:false,retry:0,id:'req_bad',model:'claude-opus-5-5',dur:9,agent:'main',turn:'t',step:0},
+  {k:'http',seq:4,t:22,of:98,url:'https://api.anthropic.com/v1/messages',method:'POST',status:200,ok:true,retry:0,id:'req_other',model:'claude-haiku-5-5',dur:1},
+  {k:'in',seq:5,t:25,ev:'http.fetch',data:{}},
+  {k:'http',seq:6,t:40,of:5,url:'https://api.anthropic.com/v1/messages',method:'POST',status:200,ok:true,retry:0,id:'req_ok',model:'claude-opus-5-5',dur:15},
+  {k:'stop',seq:7,t:50,agent:'main',turn:'t',step:0,reason:'end_turn',first:30,http:[2],req:'req_bad'},
+  {k:'http',seq:8,t:90,of:99,url:'https://api.anthropic.com/v1/messages',method:'POST',status:200,ok:true,retry:0,id:'req_late',model:'claude-opus-5-5',dur:5}
+]);
+assert.deepEqual(plain(loose.waterfall.top[0].steps[0].http.map(h=>[h.r.id,h.retry,Boolean(h.adopted)])),[['req_bad',0,false],['req_ok',1,true]],'the call after a refused one, same model, before the reply ended');
+assert.deepEqual(plain(loose.http.filter(h=>!h.owner).map(h=>h.r.id)),['req_other','req_late'],'another model\'s call and a later call are left alone');
+assert.equal(gitAt(v3,1000),null); assert.equal(gitAt(v3,1001).dirty,0); assert.equal(gitAt(v3,9999).dirty,2);
+assert.equal(headAt(v3,0).ver,'0.8.0','before the first head: the first run'); assert.equal(headAt(v3,5000).engine,'2.1.330');
+assert.equal(headAt(buildIndex([]),0),null);
+assert.deepEqual(plain(v3.notes.map(n=>[n.kind,n.text,n.t])),[['toast','Saved, "ok"',4600]],'a notice without text is not a marker');
+// No frames (a log written without the monitor itself): empty monitor state, everything else from the other lines.
+assert.equal(v3.frames.length,0); assert.equal(v3.writers.length,0);
+assert.deepEqual(plain(stateAt(v3,3000)),plain(stateAt(buildIndex([]),0)),'no frames: empty monitor state, no error');
+assert.equal(v3.timeline.lanes[0].id,'main'); assert.ok(v3.timeline.lanes[0].phases.length>0,'phases from the model stream');
+assert.equal(v3.tokens.requests.length,1);
+// CSV of the http lines.
+const csv = httpCsv(v3.http).split('\r\n');
+assert.equal(csv.length,v3.http.length+2,'a header, a row per call, and a final line end');
+assert.ok(csv[0].startsWith('start,end,dur_ms,method,url,status,ok,error,retry'));
+assert.ok(csv[2].includes(',req_1,cid-1,2,2,aa,'),'request-id, client id, body size and hash side by side');
+assert.equal(csvCell('a,"b"\n'),'"a,""b""\n"'); assert.equal(csvCell('=1+1'),"'=1+1"); assert.equal(csvCell(-5),'-5'); assert.equal(csvCell(undefined),'');
+// Older logs: `same: true` is the previous out of that event, within its writer.
+const older = buildIndex([
+  {k:'head',seq:1,t:1,v:2},
+  {k:'in',seq:2,t:2,ev:'prompt.compose',data:{}},{k:'out',seq:3,t:3,of:2,ev:'prompt.compose',dur:1,data:{text:'A'}},
+  {k:'in',seq:4,t:4,ev:'prompt.compose',data:{}},{k:'out',seq:5,t:5,of:4,ev:'prompt.compose',dur:1,same:true},
+  {k:'head',seq:1,t:10,v:2},
+  {k:'in',seq:2,t:11,ev:'prompt.compose',data:{}},{k:'out',seq:3,t:12,of:2,ev:'prompt.compose',dur:1,same:true}
+]);
+assert.deepEqual(plain(older.events.find(e=>e.r.t===5).r.data),{text:'A'});
+assert.equal(older.events.find(e=>e.r.t===12).r.repeatMissing,true,'not across a reload');
+// seq restarts per writer: a `same` is resolved in the line's own writer. A file cut at its start (first
+// seq not 1) has lost the lines before it, so a `same` below that seq is missing, whatever another writer has.
+const cut = buildIndex([
+  {k:'in',seq:43,t:100,ev:'prompt.section',data:{name:'a',text:'old writer'}},
+  {k:'head',seq:1,t:200,v:3},
+  {k:'in',seq:2,t:201,ev:'prompt.section',data:{name:'b',text:'new writer'}},
+  {k:'in',seq:3,t:202,ev:'prompt.section',same:2},
+  {k:'in',seq:44,t:203,ev:'prompt.section',same:2},
+  {k:'in',seq:45,t:204,ev:'prompt.section',same:43}
+]);
+const at = t => cut.events.find(e=>e.r.t===t).r;
+assert.equal(at(202).data.text,'new writer');
+assert.equal(at(203).repeatMissing,true,'seq 2 of the cut writer is gone: the other writer\'s seq 2 is a different line');
+assert.equal(at(204).data.text,'old writer');
+// The sample logs: with the monitor, the same session written without it, and as recorder 0.7 wrote it
+// (log version 2). Skipped when another log is given on the command line.
+if (!process.argv[2]) {
+assert.ok(sample.http.length>0 && sample.git.length===2 && sample.notes.length===3,'the sample has http, git and marker lines');
+assert.equal(sample.http.filter(h=>h.failed).length,2,'one refused request and one failed call');
+assert.ok(sample.http.filter(h=>h.isModel).every(h=>h.owner&&h.inOrder!==undefined),'every model request is filed under a request and has its http.fetch');
+assert.ok(sample.waterfall.turns.every(t=>t.steps.every(x=>x.http.length>=1&&x.stop.first>=0&&typeof x.stop.req==='string')));
+assert.equal(sample.waterfall.top[0].steps[3].http.length,2,'the retried request has both attempts');
+assert.ok(raw.filter(r=>r.same!==undefined).every(r=>r.data!==undefined&&!r.repeatMissing),'every same in the sample resolves');
+assert.equal(stateAt(sample,sample.end).sample?.memMb,446,'the resource sample is part of the monitor state');
+const bare = buildIndex((await readFile(new URL('../samples/session_sample_nomonitor.log',import.meta.url),'utf8')).split(/\r?\n/).filter(Boolean).map(parseLine));
+assert.equal(bare.frames.length,0); assert.equal(headAt(bare,bare.start).options.self,false);
+assert.equal(bare.http.length,sample.http.length); assert.equal(bare.waterfall.turns.length,sample.waterfall.turns.length);
+assert.equal(bare.timeline.lanes.length,sample.timeline.lanes.length,'the same lanes without frames');
+assert.equal(bare.tokens.requests.length,sample.tokens.requests.length); assert.equal(bare.loops.length,0);
+assert.deepEqual(plain(bare.waterfall.top[0].steps.map(x=>x.http.length)),plain(sample.waterfall.top[0].steps.map(x=>x.http.length)),'renumbered seqs still link requests to their calls');
+for (const lane of bare.timeline.lanes) { const b = timeBreakdown(bare, lane.id, bare.start, bare.end); assert.ok(Math.abs([...b.parts.values()].reduce((n,v)=>n+v,0)-b.total)<1e-6); }
+const v2 = buildIndex((await readFile(new URL('../samples/session_sample_v2.log',import.meta.url),'utf8')).split(/\r?\n/).filter(Boolean).map(parseLine));
+assert.equal(v2.heads[0].v,2); assert.equal(v2.http.length,0); assert.equal(v2.git.length,0); assert.equal(v2.notes.length,0);
+assert.equal(v2.frames.length,sample.frames.length,'a version 2 log replays the monitor as before');
+assert.equal(v2.timeline.lanes.reduce((n,l)=>n+l.tools.length,0),sample.timeline.lanes.reduce((n,l)=>n+l.tools.length,0),'the same tool calls');
+assert.deepEqual(plain(v2.tokens.total),plain(sample.tokens.total),'the same tokens');
+assert.ok(v2.waterfall.turns.every(t=>t.steps.every(x=>x.http.length===0&&x.stop.first===undefined&&x.stop.req===undefined)),'no HTTP attempts, first piece or request-id in a version 2 log');
+assert.equal(headAt(v2,v2.start).ver,undefined); assert.equal(gitAt(v2,v2.end),null);
+}
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, log version 3 (http, git, same, no frames), and ${sample.frames.length} sample frame boundaries.`);

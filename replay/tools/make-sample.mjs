@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -8,12 +9,26 @@ const turn = 'turn-checkout-1';
 const rows = [];
 const at = seconds => start + Math.round(seconds * 1000);
 const copy = value => structuredClone(value);
-function add(seconds, k, fields) {
-  const t = at(seconds);
-  if (rows.length && t < rows.at(-1).t) throw new Error(`Time moved backwards at ${seconds}s`);
+function pushRow(t, k, fields) {
+  if (rows.length && t < rows.at(-1).t) throw new Error(`Time moved backwards at ${(t - start) / 1000}s`);
   const record = { k, seq: rows.length + 1, t, ...copy(fields) };
   rows.push(record);
   return record.seq;
+}
+// Lines due later (an HTTP call's response): written just before the first line at or after their time.
+const pending = [];
+function flush(t) {
+  for (;;) {
+    pending.sort((a, b) => a.t - b.t);
+    if (!pending.length || pending[0].t > t) return;
+    pending.shift().write();
+  }
+}
+function later(seconds, write) { const t = at(seconds); pending.push({ t, write: () => write(t) }); }
+function add(seconds, k, fields) {
+  const t = at(seconds);
+  flush(t);
+  return pushRow(t, k, fields);
 }
 function incoming(seconds, ev, data, agent) {
   return add(seconds, 'in', { ev, ...(agent ? { agent } : {}), data });
@@ -25,17 +40,78 @@ function outgoing(seconds, of, data, error) {
   });
 }
 const msg = (seconds, agent, i, role, content) => add(seconds, 'msg', { agent, i, role, content });
-const step = (seconds, agent, index, msgs) => add(seconds, 'step', {
-  agent, turn, step: index, model: agent === main ? 'claude-opus-5-5' : 'claude-sonnet-5-5',
-  effort: agent === main ? 'high' : 'medium', msgs,
-});
-const block = (seconds, t0, agent, index, i, kind, value) => add(seconds, 'block', {
-  t0: at(t0), agent, turn, step: index, i, kind, ...copy(kind === 'tool' ? { tool: value } : { text: value }),
-});
-const stop = (seconds, agent, index, reason, input, output) => add(seconds, 'stop', {
-  agent, turn, step: index, reason,
-  usage: { input_tokens: input, output_tokens: output, cache_read_input_tokens: 800, cache_creation_input_tokens: 0 },
-});
+let callNo = 0;
+const ids = () => { callNo++; return { cid: `5f0c2b9e-7d41-4c3a-9e1b-${String(callNo).padStart(12, '0')}`, id: `req_011CVsample${String(callNo).padStart(8, '0')}` }; };
+// One HTTP call: its http.fetch `in` (the body whole), its `out` or `err`, and the short `http` line after it.
+function fetchCall(seconds, o) {
+  later(seconds, t => {
+    const { cid, id } = ids();
+    const sent = o.body;
+    const logged = o.redact ? o.redact(sent) : sent;
+    const headers = { 'content-type': 'application/json', 'x-api-key': '[redacted]', 'x-client-request-id': cid, 'x-stainless-retry-count': String(o.retry ?? 0), ...(o.cls ? { 'x-claude-code-request-class': o.cls } : {}) };
+    const inSeq = pushRow(t, 'in', { ev: 'http.fetch', data: { url: o.url, init: { method: o.method, headers, ...(logged !== undefined ? { body: logged } : {}) } } });
+    o.calls?.push(inSeq);
+    later(seconds + o.after, t2 => {
+      if (o.error) pushRow(t2, 'err', { of: inSeq, ev: 'http.fetch', dur: t2 - t, error: o.error });
+      else pushRow(t2, 'out', { of: inSeq, ev: 'http.fetch', dur: t2 - t, data: { value: { status: o.status, ok: o.ok, headers: { 'content-type': o.stream ? 'text/event-stream' : 'application/json', 'request-id': id }, isStreaming: Boolean(o.stream) } } });
+      if (o.ok && o.onOk) o.onOk(id);
+      const digest = sent === undefined ? {} : { chars: sent.length, bytes: Buffer.byteLength(sent, 'utf8'), sha256: createHash('sha256').update(sent, 'utf8').digest('hex') };
+      pushRow(t2, 'http', {
+        of: inSeq, url: o.url, method: o.method, cid, retry: o.retry ?? 0, ...(o.cls ? { cls: o.cls } : {}), ...(o.model ? { model: o.model } : {}), ...digest, dur: t2 - t,
+        ...(logged !== sent ? { redacted: true } : {}),
+        ...(o.agent ? { agent: o.agent, turn, step: o.index } : {}),
+        ...(o.error ? { error: o.error } : { status: o.status, ok: o.ok, id, stream: Boolean(o.stream) }),
+      });
+    });
+  });
+}
+const DESCRIBE = { tool: 'Read', description: 'Reads a file from the local filesystem.', input_schema: { type: 'object', properties: { file_path: { type: 'string' } }, required: ['file_path'] } };
+let describeIn, describeOut;
+function describe(seconds) {
+  const inSeq = add(seconds, 'in', { ev: 'tool.describe', ...(describeIn === undefined ? { data: DESCRIBE } : { same: describeIn }) });
+  describeIn ??= inSeq;
+  const outSeq = add(seconds, 'out', { of: inSeq, ev: 'tool.describe', dur: 0, ...(describeOut === undefined ? { data: { name: 'Read', description: DESCRIBE.description } } : { same: describeOut }) });
+  describeOut ??= outSeq;
+}
+const RETRIED = `${main}|3`;
+const requests = new Map();
+const step = (seconds, agent, index, msgs) => {
+  if (agent === main) describe(seconds);
+  const model = agent === main ? 'claude-opus-5-5' : 'claude-sonnet-5-5';
+  const seq = add(seconds, 'step', { agent, turn, step: index, model, effort: agent === main ? 'high' : 'medium', msgs });
+  const key = `${agent}|${index}`, request = { at: at(seconds), calls: [], first: undefined, blocks: 0, req: undefined };
+  requests.set(key, request);
+  const body = JSON.stringify({ model, max_tokens: 32000, stream: true, messages: Array.from({ length: msgs }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `message ${i + 1}` })) });
+  const base = { url: 'https://api.anthropic.com/v1/messages?beta=true', method: 'POST', cls: agent === main ? 'main_loop' : 'subagent', model, agent, index, body, calls: request.calls, stream: true, onOk: id => { request.req = id; } };
+  if (key === RETRIED) {
+    fetchCall(seconds, { ...base, retry: 0, status: 529, ok: false, stream: false, after: 0.4 });
+    fetchCall(seconds + 0.9, { ...base, retry: 1, status: 200, ok: true, after: 0.35 });
+  } else fetchCall(seconds, { ...base, retry: 0, status: 200, ok: true, after: 0.3 });
+  return seq;
+};
+const block = (seconds, t0, agent, index, i, kind, value) => {
+  const request = requests.get(`${agent}|${index}`);
+  if (request) { request.first ??= at(t0) - request.at; request.blocks++; }
+  return add(seconds, 'block', { t0: at(t0), agent, turn, step: index, i, kind, ...copy(kind === 'tool' ? { tool: value } : { text: value }) });
+};
+const stop = (seconds, agent, index, reason, input, output) => {
+  const request = requests.get(`${agent}|${index}`);
+  flush(at(seconds));
+  return add(seconds, 'stop', {
+    agent, turn, step: index, reason,
+    usage: { input_tokens: input, output_tokens: output, cache_read_input_tokens: 800, cache_creation_input_tokens: 0 },
+    first: request?.first ?? at(seconds) - (request?.at ?? at(seconds)), chunks: (request?.blocks ?? 0) * 12 + 3,
+    ...(request?.calls.length ? { http: request.calls } : {}), ...(request?.req ? { req: request.req } : {}),
+  });
+};
+// Toasts, notices and notifications: an `in` with what was shown, and its `out`.
+function shown(seconds, ev, data) { const of = add(seconds, 'in', { ev, data }); add(seconds, 'out', { of, ev, dur: 0 }); return of; }
+let statusIn;
+function status(seconds, text) {
+  const of = add(seconds, 'in', { ev: 'ui.status', ...(statusIn === undefined ? { data: { text } } : { same: statusIn }) });
+  statusIn ??= of;
+  add(seconds, 'out', { of, ev: 'ui.status', dur: 0 });
+}
 const tool = (id, name, input) => ({ id, name, input });
 function toolMessages(seconds, agent, i, call, result, isError = false) {
   msg(seconds, agent, i, 'assistant', [{ type: 'tool_use', ...call }]);
@@ -76,13 +152,13 @@ function frame(seconds, update = () => {}) {
   if (isKey) {
     keyAt = at(seconds);
     delta.key = true;
-    delta.set = Object.fromEntries(['turn', 'plan', 'tasks', 'usage'].map(key => [key, now[key]]));
+    delta.set = Object.fromEntries(['turn', 'plan', 'tasks', 'usage', 'sample'].map(key => [key, now[key]]));
     delta.agents = now.agents;
     delta.ops = now.ops;
     delta.say = now.say;
   } else {
     const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
-    const set = Object.fromEntries(['turn', 'plan', 'tasks', 'usage'].filter(key => changed(now[key], last[key])).map(key => [key, now[key]]));
+    const set = Object.fromEntries(['turn', 'plan', 'tasks', 'usage', 'sample'].filter(key => changed(now[key], last[key])).map(key => [key, now[key]]));
     const agents = Object.fromEntries(Object.entries(now.agents).filter(([id, value]) => changed(value, last.agents[id])));
     for (const id of Object.keys(last.agents)) if (!now.agents[id]) agents[id] = null;
     const ops = now.ops.filter(value => changed(value, last.ops.find(item => item.id === value.id)));
@@ -96,9 +172,11 @@ function frame(seconds, update = () => {}) {
   last = now;
 }
 
-add(0, 'head', { v: 2, session: 'sample-checkout-rounding', title: 'Fix checkout total rounding', cwd: 'D:/projects/storefront', plugin: 'claude-monitor' });
+add(0, 'head', { v: 3, plugin: 'claude-monitor', ver: '0.8.0', session: 'sample-checkout-rounding', cwd: 'D:/projects/storefront', title: 'Fix checkout total rounding', engine: '2.1.330', model: 'claude-opus-5-5', os: 'windows', options: { self: true, name: 'cmom_[name].log' } });
 frame(0);
+add(0.2, 'git', { branch: 'main', commit: '4f1c2a9e0b7d', dirty: 0 });
 const prompt = 'Checkout sometimes shows $19.98 instead of $19.99 for three discounted items. Fix the total rounding, add a regression test, and run the checkout tests.';
+status(0.5, 'Fixing checkout rounding');
 const submit = incoming(1, 'classic.UserPromptSubmit', { prompt, session_title: 'Fix checkout total rounding' });
 outgoing(1.02, submit, { accepted: true });
 msg(1.05, main, 0, 'user', prompt);
@@ -138,6 +216,7 @@ frame(26, () => {
   op(spawn.id, main, 'Agent', 'agent', 'Review rounding regression cases', 24.2, 25);
   state.say = 'Working · 25s · step 2 · opus · 4.2k tok';
 });
+fetchCall(30, { url: 'https://api.anthropic.com/api/oauth/usage', method: 'GET', cls: 'usage', status: 200, ok: true, after: 0.15 });
 toolMessages(31, main, 3, spawn, 'Background agent rounding-tests started; task bg-test-review.');
 step(32, main, 2, 5);
 block(35, 25.3, worker, 0, 0, 'thinking', 'I will check existing discount coverage, then work out a case that distinguishes line rounding from final-total rounding.');
@@ -163,6 +242,7 @@ const editEvent = incoming(49, 'tool.call', { agentId: main, ...edit }, main);
 outgoing(49.3, editEvent, { success: true, replacements: 1 });
 const editTestEvent = incoming(49.4, 'tool.call', { agentId: main, ...editTest }, main);
 outgoing(49.8, editTestEvent, { success: true, replacements: 1 });
+add(49.9, 'git', { branch: 'main', commit: '4f1c2a9e0b7d', dirty: 2 });
 frame(50, () => {
   state.plan = plan('completed', 'in_progress', 'pending');
   agent(main, 50, { phase: 'thinking', tokens: tokens(5570, 601), toolCalls: 4 });
@@ -183,10 +263,11 @@ frame(60, () => {
   state.say = 'Working · 59s · step 4 · opus · 7.9k tok';
 });
 const badTest = tool('call-pnpm-test', 'Bash', { command: 'pnpm test:checkout', description: 'Run focused checkout regression tests', timeout: 120000 });
-block(65, 60.1, main, 3, 0, 'tool', badTest);
+block(65, 61.4, main, 3, 0, 'tool', badTest);
 stop(65.1, main, 3, 'tool_use', 2850, 93);
 const badEvent = incoming(66, 'tool.call', { agentId: main, ...badTest }, main);
 outgoing(67, badEvent, undefined, 'Error: spawn pnpm ENOENT; pnpm is not installed');
+shown(67.05, 'ui.notice', { tool_use_id: badTest.id, text: 'pnpm is not installed here; the project uses npm' });
 frame(68, () => {
   agent(main, 68, { phase: 'thinking', tokens: tokens(8420, 694), toolCalls: 5 });
   op(badTest.id, main, 'Bash', 'bash', 'pnpm test:checkout', 66, 67, 'error');
@@ -202,6 +283,8 @@ frame(77, () => {
   state.turn.finished = 1;
   state.say = 'Working · 1m 16s · step 4 · opus · 13.1k tok';
 });
+fetchCall(78, { url: 'https://telemetry.example.invalid/v1/events', method: 'POST', status: undefined, ok: undefined, error: 'TypeError: fetch failed', after: 1.2, body: JSON.stringify({ events: [{ name: 'tool_error', tool: 'Bash' }], session_token: 'sample-not-a-secret' }), redact: b => b.replace(/"session_token":"[^"]*"/, '"session_token":"[redacted]"') });
+status(83, 'Fixing checkout rounding');
 toolMessages(84, main, 7, badTest, 'pnpm is unavailable. The project has package-lock.json; use npm.', true);
 msg(84.1, main, 9, 'user', [{ type: 'text', text: 'Background task bg-test-review completed: test final-total rounding across three fractional-cent lines; use npm.' }]);
 step(85, main, 4, 10);
@@ -219,9 +302,10 @@ frame(97, () => {
   state.ops.find(item => item.id === test.id).bgId = 'bg-checkout-tests';
   state.plan = plan('completed', 'completed', 'in_progress');
   state.usage = { contextPct: 26, rateLimits: [{ kind: 'five_hour', percentUsed: 10 }, { kind: 'seven_day', percentUsed: 18 }] };
+  state.sample = { t: at(97), cpuPct: 7.5, memMb: 412, hostPct: 23, tokens: 13300, tools: 6 };
   state.say = 'Working · 1m 36s · step 5 · opus · 13.3k tok';
 });
-frame(120, () => { state.say = 'Working · 1m 59s · step 5 · opus · 13.3k tok'; });
+frame(120, () => { state.sample = { t: at(120), cpuPct: 31, memMb: 446, hostPct: 41, tokens: 13300, tools: 6 }; state.say = 'Working · 1m 59s · step 5 · opus · 13.3k tok'; });
 toolMessages(123, main, 10, test, 'Task bg-checkout-tests is running in the background.');
 step(124, main, 5, 12);
 block(129, 124.1, main, 5, 0, 'text', 'The total now rounds at the end. I’m waiting for the checkout regression suite before reviewing the patch.');
@@ -245,6 +329,7 @@ frame(148, () => {
   op(output.id, main, 'TaskOutput', 'other', 'Wait for checkout tests', 131, 147);
   state.say = 'Working · 2m 27s · step 6 · opus · 17.0k tok';
 });
+shown(148.5, 'ui.toast', { text: 'Checkout tests passed (8 of 8)', timeoutMs: 4000 });
 toolMessages(150, main, 12, output, 'All 8 checkout tests passed (1 test file); exit code 0.');
 step(151, main, 6, 14);
 block(155, 151.1, main, 6, 0, 'thinking', 'The focused suite passed. Check the final diff for unrelated edits and confirm the regression is included.');
@@ -267,13 +352,31 @@ const answer = 'Fixed checkout total rounding by rounding the aggregate once, an
 block(177, 170.1, main, 7, 0, 'text', answer);
 stop(177.1, main, 7, 'end_turn', 4020, 81);
 msg(178, main, 16, 'assistant', answer);
+shown(178.4, 'ui.notify', { text: 'Fixed checkout total rounding', title: 'Claude' });
 frame(180, () => {
   state.turn = { ...state.turn, isRunning: false, endedAt: at(178), steps: 8 };
   agent(main, 178, { status: 'idle', phase: 'idle', step: 7, tokens: tokens(23190, 1101) });
   state.say = 'Done · 2m 57s · step 8 · opus · 25.1k tok';
 });
 
-const destination = new URL('../samples/session_sample.log', import.meta.url);
+flush(Infinity);
+// The same session as a log written without the monitor itself: no frames, numbered again from 1.
+function withoutMonitor(list) {
+  const kept = list.filter(record => record.k !== 'frame');
+  const seqOf = new Map(kept.map((record, i) => [record.seq, i + 1]));
+  return kept.map(record => {
+    const x = copy(record);
+    x.seq = seqOf.get(record.seq);
+    if (x.of !== undefined) x.of = seqOf.get(x.of);
+    if (typeof x.same === 'number') x.same = seqOf.get(x.same);
+    if (Array.isArray(x.http)) x.http = x.http.map(q => seqOf.get(q));
+    if (x.k === 'head') x.options = { ...x.options, self: false };
+    return x;
+  });
+}
 await mkdir(new URL('../samples/', import.meta.url), { recursive: true });
-await writeFile(destination, rows.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
-console.log(`Wrote ${rows.length} records over ${(rows.at(-1).t - start) / 1000}s to ${fileURLToPath(destination)}`);
+for (const [name, list] of [['session_sample.log', rows], ['session_sample_nomonitor.log', withoutMonitor(rows)]]) {
+  const destination = new URL(`../samples/${name}`, import.meta.url);
+  await writeFile(destination, list.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
+  console.log(`Wrote ${list.length} records over ${(list.at(-1).t - start) / 1000}s to ${fileURLToPath(destination)}`);
+}

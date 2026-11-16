@@ -16,6 +16,13 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 .loops{position:relative}.loops summary{list-style:none;cursor:pointer;padding:3px 9px;border:1px solid #7f3a3a;border-radius:5px;color:#fca5a5;background:#2a1717;font-size:12px;white-space:nowrap}.loops summary::-webkit-details-marker{display:none}.loops[open] summary{background:#3a1d1d}.loops-list{position:absolute;z-index:15;top:calc(100% + 4px);left:0;min-width:320px;max-width:min(560px,90vw);max-height:50vh;overflow:auto;background:#151920;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #000a;padding:4px}.loops-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:4px;font-size:12px;line-height:1.5}.loops-list button:hover{background:var(--raised)}.loops-list i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}.loops-list small{display:block;color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:15px}.loops-list b{font-weight:600}.wf-loop{font-family:var(--mono);font-size:10px;margin-left:7px;padding:0 5px;border-radius:3px;color:#0f1115}.wf-row.loop-stuck{--loop-color:#f87171}.wf-row.loop-cycle{--loop-color:#fb923c}.wf-row.loop-repeat{--loop-color:#facc15}.wf-row.loop{box-shadow:inset 3px 0 var(--loop-color)}
 .tm-range{font-size:12px;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line)}.tm-range small{margin-left:6px;opacity:.75}.tm-sec{margin-top:16px}.tm-sec h3{margin-bottom:8px}.tm-sec h3 small{font-weight:400;color:var(--muted);margin-left:6px;font-size:11px}.tm-lead{font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.6}.tm-lead b{color:var(--text);font-weight:600}.tm-bar{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--raised)}.tm-bar.big{height:18px}.tm-sub{font-size:11px;color:var(--muted);margin:8px 0 4px}.tm-bar i{display:block;height:100%;min-width:0}.tm-legend{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px;font-size:12px}.tm-legend li{display:flex;align-items:center;gap:7px;min-width:0}.tm-legend i{width:9px;height:9px;border-radius:2px;flex-shrink:0}.tm-legend span{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}.tm-agent{display:grid;grid-template-columns:minmax(90px,30%) 1fr 64px;gap:10px;align-items:center;font-size:12px;margin:6px 0}.tm-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm-name i,.tm-tool i,.tm-slow i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.tm-track{background:#13171e;border-radius:3px}.tm-num{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right}.tm-table{font-size:12px}.tm-row{display:grid;grid-template-columns:minmax(0,1fr) 46px 64px 58px 64px 44px;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #1b212a;border-radius:0;background:none;padding:6px 4px;font-family:var(--mono);font-size:11px}.tm-row.head{color:var(--muted);border-top:0;font-family:inherit;font-size:10px;text-transform:uppercase;letter-spacing:.4px}.tm-row:not(.head):hover{background:#151b23}.tm-row span:not(:first-child){text-align:right}.tm-tool{position:relative;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:Segoe UI,system-ui,sans-serif;font-size:12px}.tm-tool b{position:absolute;left:0;bottom:-3px;height:2px;opacity:.8}.bad{color:#fda4af}.tm-more{font-size:11px;color:var(--muted);margin:6px 0 0}.tm-slow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:6px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #1b212a;border-radius:0;background:none;padding:6px 4px;font-size:12px}.tm-slow:hover{background:#151b23}.tm-slow-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tm-slow-name small{color:var(--muted);font-family:var(--mono);font-size:10px;margin-left:5px}.tm-slow-meta{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}.tm-slow.bad .tm-slow-name{color:#fda4af}
 .tabs{flex-wrap:wrap}.panel-head{flex-wrap:wrap;row-gap:8px}.tab{padding:5px 8px}.s3-controls button,.graph-controls button,.wf-controls button{white-space:nowrap}.s3-controls{display:flex;gap:8px;align-items:center;font-size:12px}.s3-controls label{white-space:nowrap}.s3-controls button{padding:4px 8px;font-size:12px}
+.run-meta{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto;cursor:help}.run-meta:not([hidden])+.wall{margin-left:16px}
+.hx-controls{display:flex;gap:6px;align-items:center;font-size:12px}.hx-controls select,.hx-controls button{padding:4px 8px;font-size:12px}.hx-controls label{white-space:nowrap}
+.hx-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:4px}.hx-summary b{color:var(--text);font-family:var(--mono);font-weight:600}.hx-summary .bad b{color:#fda4af}.hx-summary .warn b{color:#fbbf24}
+.hx-row{border-top:1px solid #1b212a}.hx-row:first-of-type{border-top:0}.hx-row.sel{background:#182333;box-shadow:inset 2px 0 var(--sonnet)}.hx-main{display:grid;grid-template-columns:52px 40px minmax(0,1fr) auto 52px;gap:8px;align-items:baseline;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:7px 4px 2px;font-family:var(--mono);font-size:11px}.hx-main:hover{background:#151b23}.hx-main time{color:var(--muted)}.hx-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hx-path small{color:var(--muted)}.hx-st{color:var(--green);white-space:nowrap}.hx-row.retry .hx-st{color:#fbbf24}.hx-row.bad .hx-st,.hx-row.bad .hx-path{color:#fda4af}.hx-retry{color:#0f1115;background:#fbbf24;border-radius:3px;padding:0 4px;margin-left:6px}.hx-dur{color:var(--muted);text-align:right}.hx-sub{font:10px var(--mono);color:var(--muted);padding:0 4px 7px 64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-detail{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:5px 10px;padding:4px 6px 12px 64px;font-size:11px;align-items:center}.hx-detail .k{color:var(--muted)}.hx-detail .v{font-family:var(--mono);overflow-wrap:anywhere;user-select:text}.hx-detail button{padding:1px 8px;font-size:11px}
+.same-mark{color:#c084fc}.same-note{font-size:11px;color:#c084fc;padding:0 6px 6px}.wf-row.step .wf-track b.first{top:3px;height:18px;width:2px;min-width:2px;margin-left:-1px;background:#e2e8f0}.wf-row.http .wf-label{color:var(--muted)}.wf-row.http.error .wf-label{color:#fda4af}
+@media(max-width:1100px){.run-meta{width:100%;margin:3px 0 0;white-space:normal}.run-meta:not([hidden])+.wall{margin-left:0}}@media(max-width:680px){.hx-main{grid-template-columns:44px 36px minmax(0,1fr) auto 46px;gap:6px}.hx-sub,.hx-detail{padding-left:8px}}
 @media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.tm-row{grid-template-columns:minmax(0,1fr) 34px 54px 54px}.tm-row span:nth-child(4),.tm-row span:nth-child(6){display:none}.tm-agent{grid-template-columns:80px 1fr 52px}.loops-list{position:fixed;left:16px;right:16px;top:auto;min-width:0;max-width:none}.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -25,7 +32,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <div class="transport" id="transport">
     <button id="prev" title="Previous event (Left arrow)" aria-label="Previous event" disabled>⏮</button><button id="play" class="primary play" title="Play or pause (Space)" disabled>▶ Play</button><button id="next" title="Next event (Right arrow)" aria-label="Next event" disabled>⏭</button>
     <label class="sr-only" for="speed">Playback speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option><option value="60">60×</option></select>
-    <span class="clock"><span id="elapsed">00:00</span><span class="muted"> / </span><span id="duration">00:00</span></span><time class="wall" id="wall">No recording loaded</time>
+    <span class="clock"><span id="elapsed">00:00</span><span class="muted"> / </span><span id="duration">00:00</span></span><span class="run-meta" id="runMeta" hidden></span><time class="wall" id="wall">No recording loaded</time>
   </div>
   <div class="timeline"><canvas id="ticks" aria-label="Engine events and turn boundaries; red ticks indicate errors"></canvas><label class="sr-only" for="scrub">Session timeline</label><input id="scrub" type="range" min="0" max="1" step="1" value="0" disabled><div class="time-labels"><span id="startTime">Start</span><span>Events <span style="color:#d97757">│</span> turn boundary <span style="color:#fda4af">│</span> error</span><span id="endTime">End</span></div></div>
 </header>
@@ -39,13 +46,13 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
   <div class="layout" id="layout" hidden>
     <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
-    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
+    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button><button class="tab" role="tab" id="tabHttp" aria-selected="false" aria-controls="http">HTTP <small id="httpCount"></small></button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="hx-controls" id="httpControls" hidden><label class="sr-only" for="httpFilter">Calls to show</label><select id="httpFilter"><option value="">All calls</option><option value="model">Model requests</option><option value="bad">Failed or retried</option></select><button id="httpCsv" title="Every http line in the log as a CSV file, to set against a proxy's log">CSV</button><button id="httpJson" title="Every http line in the log as a JSON file, as logged">JSON</button><label title="Keep the newest call in view"><input type="checkbox" id="httpFollow" checked> Follow</label></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="http" role="tabpanel" tabindex="0" aria-label="HTTP calls up to the playhead" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
     <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
   </div>
 </main>
 <div class="drop-shield" aria-hidden="true">Drop recording to replay</div>
 <script id="core">
-// DOM-free recorder v2 reader. Frame replacement semantics follow ref/recorder.ts:FrameDiff.
+// DOM-free reader for recorder logs, versions 2 and 3. Frame replacement semantics follow ref/recorder.ts:FrameDiff.
 var LOG_KINDS = new Set(['head','in','out','err','step','block','stop','msg','frame','compact','http','git']);
 function isObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
 function fieldsMatch(value, spec) {
@@ -58,6 +65,16 @@ function parseLine(line) {
     if (!isObject(r) || !LOG_KINDS.has(r.k) || !Number.isSafeInteger(r.seq) || r.seq < 1 || !Number.isSafeInteger(r.t) || r.t < 0 || r.t > 8640000000000000) return null;
     if (!fieldsMatch(r,{agent:'string',ev:'string',model:'string',effort:'string',role:'string',kind:'string',session:'string',title:'string',cwd:'string',plugin:'string',step:'number',msgs:'number'})) return null;
     if (r.turn !== undefined && typeof r.turn !== 'string' && typeof r.turn !== 'number') return null;
+    // v3: `same` is the seq of an earlier line that has the data (true on an older prompt.compose out).
+    if (r.same !== undefined && r.same !== true && !(Number.isSafeInteger(r.same) && r.same > 0)) return null;
+    if (r.k === 'http') {
+      for (var key of Object.keys(r)) if (r[key] === null) delete r[key];
+      if (!fieldsMatch(r,{url:'string',method:'string',status:'number',ok:'boolean',id:'string',cid:'string',retry:'number',cls:'string',chars:'number',bytes:'number',sha256:'string',dur:'number',stream:'boolean',redacted:'boolean',error:'string'})) return null;
+      if (r.of !== undefined && !Number.isSafeInteger(r.of)) return null;
+    }
+    if (r.k === 'git' && !fieldsMatch(r,{branch:'string',commit:'string',dirty:'number'})) return null;
+    if (r.k === 'head' && (!fieldsMatch(r,{ver:'string',engine:'string',os:'string'}) || (r.options !== undefined && r.options !== null && !isObject(r.options)))) return null;
+    if (r.k === 'stop' && (!fieldsMatch(r,{first:'number',chunks:'number',req:'string'}) || (r.http !== undefined && (!Array.isArray(r.http) || r.http.some(q => !Number.isSafeInteger(q)))))) return null;
     if (r.k === 'frame') {
       if (r.key !== undefined && typeof r.key !== 'boolean') return null;
       if (r.say !== undefined && typeof r.say !== 'string') return null;
@@ -73,7 +90,8 @@ function parseLine(line) {
         if ('turn' in r.set && (!isObject(r.set.turn) || !fieldsMatch(r.set.turn,{isRunning:'boolean',startedAt:'number',endedAt:'number',spawned:'number',finished:'number',steps:'number'}))) return null;
         if ('plan' in r.set && (!isObject(r.set.plan) || !Array.isArray(r.set.plan.items) || r.set.plan.items.some(p => !isObject(p) || !fieldsMatch(p,{id:'string',content:'string',status:'string'})))) return null;
         if ('tasks' in r.set && (!Array.isArray(r.set.tasks) || r.set.tasks.some(t => !isObject(t) || !fieldsMatch(t,{id:'string',type:'string',status:'string',description:'string',command:'string',startedAt:'number',endedAt:'number'})))) return null;
-        if ('usage' in r.set && (!isObject(r.set.usage) || !fieldsMatch(r.set.usage,{contextPct:'number'}) || !Array.isArray(r.set.usage.rateLimits) || r.set.usage.rateLimits.some(l => !isObject(l) || !fieldsMatch(l,{kind:'string',percentUsed:'number'})))) return null;
+        if ('sample' in r.set && !isObject(r.set.sample)) delete r.set.sample;
+      if ('usage' in r.set && (!isObject(r.set.usage) || !fieldsMatch(r.set.usage,{contextPct:'number'}) || !Array.isArray(r.set.usage.rateLimits) || r.set.usage.rateLimits.some(l => !isObject(l) || !fieldsMatch(l,{kind:'string',percentUsed:'number'})))) return null;
       }
     }
     return r;
@@ -84,6 +102,35 @@ function upperBound(list, t, get = r => r.t) {
   while (lo < hi) { var mid = (lo + hi) >>> 1; if (get(list[mid]) <= t) lo = mid + 1; else hi = mid; }
   return lo;
 }
+// Toasts, notices and notifications the person was shown: markers on the timeline.
+var NOTE_EVENTS = new Set(['ui.toast','ui.notice','ui.notify']);
+var MODEL_URL = /\/v1\/(messages|complete)(\/|\?|$)/;
+// `same` (v3): the line's data is that of an earlier line of the same side and event from the same writer.
+// Older logs have `same: true` on a prompt.compose out: the data of that event's previous out. The data is
+// set on the line, so it shows and is searched like any other; repeatOf says which line it came from.
+function resolveSame(r, w, writerLines, writerOut, first) {
+  var fits = x => Boolean(x) && x.k === r.k && x.ev === r.ev && x.data !== undefined && x.seq < r.seq;
+  var src = r.same === true ? (r.k === 'out' ? writerOut[w].get(r.ev) : undefined) : writerLines[w].get(r.same)?.r;
+  // Two writers that start seconds apart can have a line filed under the wrong one: then look in the
+  // others. Never for a seq from before this writer's first line in the file (the file was cut there):
+  // that line is gone, and another writer's line with the same seq is a different line.
+  if (!fits(src) && r.same !== true && r.same >= first)
+    for (var i = writerLines.length - 1; i >= 0 && !fits(src); i--) if (i !== w && fits(writerLines[i].get(r.same)?.r)) src = writerLines[i].get(r.same).r;
+  var found = fits(src);
+  if (found) r.data = src.data;
+  Object.defineProperty(r, 'repeatOf', {value: found ? src.seq : (r.same === true ? 0 : r.same), writable: true, configurable: true});
+  Object.defineProperty(r, 'repeatMissing', {value: !found, writable: true, configurable: true});
+}
+// One HTTP call (a v3 `http` line), with the time its http.fetch started and whether it failed.
+function httpEntry(r, order, w, src) {
+  var url = typeof r.url === 'string' ? r.url : '', host = '', path = url;
+  try { var u = new URL(url); host = u.host; path = u.pathname + u.search; } catch {}
+  var dur = Number.isFinite(r.dur) && r.dur >= 0 ? r.dur : 0, t0 = src ? Math.min(src.r.t, r.t) : r.t - dur;
+  return {r, order, w, t0, t1:r.t, dur, url, host, path, method:typeof r.method === 'string' ? r.method : 'GET',
+    status:r.status, error:r.error, retry:Number.isFinite(r.retry) && r.retry > 0 ? r.retry : 0,
+    failed:typeof r.error === 'string' || r.ok === false || (typeof r.status === 'number' && r.status >= 400),
+    isModel:MODEL_URL.test(url), inOrder:src ? src.order : undefined, agent:r.agent, owner:null};
+}
 function buildIndex(records) {
   var frames = [], keys = [], events = [], conversation = [], heads = [], boundaries = [];
   var inputs = new Map(), latestTurn = new Map(), names = new Set(), agentIds = new Set(), run = 0;
@@ -91,11 +138,21 @@ function buildIndex(records) {
   // process) can write the same file at the same time, so a line belongs to the writer whose last
   // seq is the highest below its own; seq 1 starts a new writer.
   var writerLast = [], frameWriter = new Map(), responseOf = new Map();
+  // Per writer: its in and out lines by seq (for `same` and an http line's `of`) and its latest out of each event.
+  var writerLines = [], writerOut = [], writerFirst = [], http = [], git = [], notes = [], httpStops = [];
   // Resolve response links in file order, before sorting: seq is scoped to a recorder run.
   records.forEach((r, order) => {
     // A recorder reload restarts seq; its first lines may come just before its head.
     // Right after a reload the old instance may still write a few lines: only a drop to a low seq restarts.
     if (order && r.seq <= 5 && r.seq <= records[order-1].seq) { inputs.clear(); latestTurn.clear(); }
+    var w = -1;
+    writerLast.forEach((last, i) => { if (last < r.seq && (w < 0 || last >= writerLast[w])) w = i; });
+    if (w < 0 || r.seq === 1) { writerLast.push(r.seq); writerFirst.push(r.seq); writerLines.push(new Map()); writerOut.push(new Map()); w = writerLast.length - 1; } else writerLast[w] = r.seq;
+    if (r.k === 'in' || r.k === 'out') {
+      if (r.same !== undefined) resolveSame(r, w, writerLines, writerOut, writerFirst[w]);
+      writerLines[w].set(r.seq, {r, order});
+      if (r.k === 'out' && r.data !== undefined) writerOut[w].set(r.ev, r);
+    }
     if (r.k === 'head') { heads.push(r); run++; }
     if (r.k === 'in') inputs.set(r.seq, r);
     var input = (r.k === 'out' || r.k === 'err') ? inputs.get(r.of) : undefined;
@@ -106,11 +163,17 @@ function buildIndex(records) {
       if (latestTurn.get(agent) !== r.turn) boundaries.push({t:r.t,agent,turn:r.turn});
       latestTurn.set(agent,r.turn);
     }
-    var w = -1;
-    writerLast.forEach((last, i) => { if (last < r.seq && (w < 0 || last >= writerLast[w])) w = i; });
-    if (w < 0 || r.seq === 1) { writerLast.push(r.seq); w = writerLast.length - 1; } else writerLast[w] = r.seq;
     if (r.k === 'frame') { frames.push(r); frameWriter.set(r, w); }
     if (['in','out','err'].includes(r.k)) { events.push({r,order,agent}); names.add(String(r.ev ?? '(unnamed)')); agentIds.add(agent); }
+    if (r.k === 'in' && NOTE_EVENTS.has(r.ev) && isObject(r.data) && typeof r.data.text === 'string' && r.data.text.trim())
+      notes.push({t:r.t, kind:r.ev.slice(3), text:r.data.text, title:typeof r.data.title === 'string' ? r.data.title : '', order, agent});
+    if (r.k === 'http') {
+      var isFetch = x => Boolean(x) && x.r.k === 'in' && x.r.ev === 'http.fetch' && x.r.t <= r.t, src = Number.isSafeInteger(r.of) ? writerLines[w].get(r.of) : undefined, hw = w;
+      for (var j = writerLines.length - 1; j >= 0 && !isFetch(src) && Number.isSafeInteger(r.of) && r.of >= writerFirst[w]; j--) if (j !== w && isFetch(writerLines[j].get(r.of))) { src = writerLines[j].get(r.of); hw = j; }
+      http.push(httpEntry(r, order, hw, isFetch(src) ? src : undefined));
+    }
+    if (r.k === 'git') git.push(r);
+    if (r.k === 'stop' && Array.isArray(r.http)) httpStops.push({r, w});
     if (['step','block','stop','msg','compact'].includes(r.k)) {
       conversation.push({r,order,agent,run,turn:r.turn ?? latestTurn.get(agent)}); agentIds.add(agent);
     }
@@ -129,10 +192,19 @@ function buildIndex(records) {
   frames.forEach((r,i) => { if(r.key) keys.push(i); });
   var writers = writerLast.map(() => ({frames:[],keys:[]}));
   frames.forEach(r => { var c = writers[frameWriter.get(r)]; if (r.key) c.keys.push(c.frames.length); c.frames.push(r); });
+  // A writer with no frames (a log written without the monitor itself) has no monitor state; the
+  // other views work from its other lines.
   writers = writers.filter(c => c.frames.length);
   var start = Infinity, end = -Infinity;
   for (var r of records) { start=Math.min(start,r.t); end=Math.max(end,r.t); }
-  var index = {frames,keys,writers,events,conversation,heads,boundaries,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
+  http.sort((p,q) => p.t0-q.t0 || p.order-q.order);
+  http.forEach((h,n) => { h.i = n; });
+  var httpBySeq = new Map(), httpByOf = new Map(), httpByStop = new Map();
+  for (var h of http) if (Number.isSafeInteger(h.r.of)) { httpBySeq.set(h.w+'|'+h.r.of, h); if (!httpByOf.has(h.r.of)) httpByOf.set(h.r.of, []); httpByOf.get(h.r.of).push(h); }
+  // A stop's http list: the calls of its own writer, else (a line filed under the wrong writer) the latest call with that seq before it.
+  for (var hs of httpStops) httpByStop.set(hs.r, hs.r.http.map(q => httpBySeq.get(hs.w+'|'+q) || (httpByOf.get(q) || []).filter(x => x.t0 <= hs.r.t).pop()).filter(Boolean));
+  git.sort((p,q) => p.t-q.t); notes.sort((p,q) => p.t-q.t || p.order-q.order);
+  var index = {frames,keys,writers,events,conversation,heads,headsByTime:heads.slice().sort((p,q) => p.t-q.t),boundaries,http,httpByStop,git,notes,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
   index.timeline = buildTimeline(index, responseOf);
   index.graph = buildGraph(index.timeline);
   index.waterfall = buildWaterfall(index);
@@ -336,7 +408,7 @@ function buildWaterfall(index) {
       S2.segments.push({kind:r.kind === 'thinking' ? 'thinking' : r.kind === 'text' ? 'writing' : 'input', t0:bt0, t1:Math.max(bt0, r.t), name:r.kind === 'tool' ? r.tool?.name : undefined});
       if (r.kind === 'tool' && typeof r.tool?.id === 'string') S2.toolIds.push(r.tool.id);
       S2.t1 = Math.max(S2.t1, r.t);
-    } else { S2.stop = {reason:r.reason, usage:isObject(r.usage) ? r.usage : undefined}; S2.t1 = Math.max(S2.t1, r.t); }
+    } else { S2.stop = {reason:r.reason, usage:isObject(r.usage) ? r.usage : undefined, first:Number.isFinite(r.first) && r.first >= 0 ? r.first : undefined, chunks:Number.isFinite(r.chunks) ? r.chunks : undefined, req:typeof r.req === 'string' ? r.req : undefined}; S2.http = index.httpByStop?.get(r) || null; S2.t1 = Math.max(S2.t1, r.t); }
   }
   // The wait before the first block of each request.
   for (var T2 of turns) for (var S3 of T2.steps) {
@@ -364,6 +436,26 @@ function buildWaterfall(index) {
   turns.sort((p,q) => p.t0-q.t0);
   var count = new Map();
   for (var T5 of turns) { count.set(T5.agent, (count.get(T5.agent)||0)+1); T5.number = count.get(T5.agent); }
+  // HTTP attempts per request: the stop line's list (v3), else the http lines filed under the same agent, turn and step.
+  var httpByStep = new Map();
+  for (var h of index.http || []) if (h.r.turn !== undefined && Number.isInteger(h.r.step)) { var hk = (h.r.agent || 'main')+'|'+h.r.turn+'|'+h.r.step; if (!httpByStep.has(hk)) httpByStep.set(hk, []); httpByStep.get(hk).push(h); }
+  for (var T7 of turns) for (var S7 of T7.steps) {
+    if (!S7.http) S7.http = httpByStep.get(T7.agent+'|'+T7.turn+'|'+S7.step) || [];
+    for (var h2 of S7.http) h2.owner = {agent:T7.agent, turn:T7.number, step:S7.step};
+  }
+  // The retry count comes from a request header the engine may hand over as [redacted]. The recorder
+  // then cannot tell a retry and files it under no request. So: while a request's last call failed, the
+  // next model request of the same model that belongs to no request, started after that failure and
+  // before the reply ended, is its retry; and a request's second and later calls are retries by their place.
+  var loose = (index.http || []).filter(x => x.isModel && !x.owner);
+  for (var T8 of turns) for (var S8 of T8.steps) {
+    for (var lastCall = S8.http[S8.http.length-1]; lastCall && lastCall.failed; lastCall = S8.http[S8.http.length-1]) {
+      var retryCall = loose.find(x => !x.owner && x.r.model === lastCall.r.model && x.t0 >= lastCall.t1 && x.t0 <= S8.t1);
+      if (!retryCall) break;
+      retryCall.owner = {agent:T8.agent, turn:T8.number, step:S8.step}; retryCall.adopted = true; S8.http.push(retryCall);
+    }
+    S8.http.forEach((h3, n) => { if (n > 0 && !h3.retry) { h3.retry = n; h3.retryByOrder = true; } });
+  }
   // Subagent turns under the Agent call that started them: same description first, else the
   // parent's latest Agent call before the turn.
   var lanes = new Map(index.timeline.lanes.map(l => [l.id, l]));
@@ -541,6 +633,18 @@ function slowestCalls(index, t0, t1, n) {
   for (var lane of index.timeline.lanes) for (var b of lane.tools) if (b.t0 >= t0 && b.t0 <= t1) all.push(b);
   return all.sort((p,q) => (q.t1-q.t0) - (p.t1-p.t0)).slice(0, n || 10);
 }
+// The run at t (its head line: plugin version, engine, model, options) and the working copy as of t.
+function headAt(index, t) { var list = index.headsByTime || index.heads || []; var i = upperBound(list, t) - 1; return list[Math.max(0, i)] || null; }
+function gitAt(index, t) { var list = index.git || []; var i = upperBound(list, t) - 1; return i >= 0 ? list[i] : null; }
+// The http lines as CSV, for setting them against a proxy's own log: one row per call, in time order.
+var HTTP_CSV = [['start',h=>new Date(h.t0).toISOString()],['end',h=>new Date(h.t1).toISOString()],['dur_ms',h=>h.r.dur],['method',h=>h.method],['url',h=>h.url],['status',h=>h.r.status],['ok',h=>h.r.ok],['error',h=>h.r.error],['retry',h=>h.r.retry],['stream',h=>h.r.stream],['model',h=>h.r.model],['class',h=>h.r.cls],['request_id',h=>h.r.id],['client_request_id',h=>h.r.cid],['body_bytes',h=>h.r.bytes],['body_chars',h=>h.r.chars],['body_sha256',h=>h.r.sha256],['redacted',h=>h.r.redacted],['agent',h=>h.owner?.agent ?? h.r.agent],['turn',h=>h.r.turn],['step',h=>h.r.step],['seq',h=>h.r.seq],['of',h=>h.r.of]];
+function csvCell(v) {
+  if (v === undefined || v === null) return '';
+  var s = String(v);
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;   // text, not a formula, in a spreadsheet
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function httpCsv(list) { return [HTTP_CSV.map(c => c[0]).join(','), ...list.map(h => HTTP_CSV.map(c => csvCell(c[1](h))).join(','))].join('\r\n') + '\r\n'; }
 function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
 function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
 // The writer whose frames show at t: the one that wrote the most frames in the minute before t,
@@ -563,7 +667,7 @@ function stateAt(index, t) {
   for(var i=from;i<stop;i++) {
     var f=c.frames[i];
     if(f.key) {state=emptyState();ops.clear();}
-    for(var field of ['turn','plan','tasks','usage']) if(f.set && Object.hasOwn(f.set,field)) state[field]=copyValue(f.set[field]);
+    for(var field of ['turn','plan','tasks','usage','sample']) if(f.set && Object.hasOwn(f.set,field)) state[field]=copyValue(f.set[field]);
     for(var [id,agent] of Object.entries(f.agents||{})) { if(agent===null) delete state.agents[id]; else state.agents[id]=copyValue(agent); }
     for(var op of f.ops||[]) ops.set(op.id,copyValue(op));
     if(Object.hasOwn(f,'say')) state.say=f.say;
@@ -644,7 +748,7 @@ async function loadFile(file) {
     if(token!==loadId)return;
     if(!records.length)throw new Error('No valid recorder records found. Choose a Claude-Monitor session log.');
     const versions=[...new Set(records.filter(r=>r.k==='head').map(r=>r.v))];
-    if(versions.some(v=>v!==2))throw new Error(`Unsupported log version (${versions.join(', ')}). This viewer reads recorder version 2.`);
+    if(versions.some(v=>v!==2&&v!==3))throw new Error(`Unsupported log version (${versions.join(', ')}). This viewer reads log versions 2 and 3.`);
     notice(`Indexing ${records.length.toLocaleString()} records…`);
     await new Promise(resolve=>setTimeout(resolve,0));if(token!==loadId)return;
     index=buildIndex(records);now=index.start;selected=null;eventLimit=150;conversationLimit=160;openDetails.clear();
@@ -655,12 +759,12 @@ async function loadFile(file) {
     $('startTime').textContent=wallTime(index.start);$('endTime').textContent=clock(index.end-index.start);$('duration').textContent=clock(index.end-index.start);
     fillSelect('eventFilter',index.names,'All event names');fillSelect('agentFilter',index.agentIds,'All agents');$('search').value='';
     updateMatches();$('welcome').hidden=true;$('layout').hidden=false;disableTransport(false);
-    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';s3scene=null;s3hover=null;fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
+    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';s3scene=null;s3hover=null;httpBuiltFor='';httpOpen=-1;httpLimit=300;httpViewFor=null;runMetaText=null;loadedName=file.name;$('httpFollow').checked=true;fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
     let warnings=[];
     if(bad)warnings.push(`${bad.toLocaleString()} malformed line${bad===1?'':'s'} skipped (first: ${firstBad.join(', ')})`);
-    if(!index.keys.length)warnings.push('No keyframes; monitor state may be incomplete');
-    loadSummary=`${file.name} · ${index.count.toLocaleString()} records · ${index.events.length.toLocaleString()} engine events${warnings.length?' · '+warnings.join(' · '):' · All lines read'}`;
-    notice(loadSummary,warnings.length>0);drawTicks();render();
+    if(index.frames.length&&!index.keys.length)warnings.push('No keyframes; monitor state may be incomplete');
+    loadSummary=`${file.name} · ${index.count.toLocaleString()} records · ${index.events.length.toLocaleString()} engine events${index.frames.length?'':' · recorded without the monitor itself (no monitor frames)'}${warnings.length?' · '+warnings.join(' · '):' · All lines read'}`;
+    loadWarn=warnings.length>0;notice(loadSummary,loadWarn);drawTicks();render();
   } catch(error) {
     if(token!==loadId)return;
     index=null;view=null;$('swim').hidden=true;disableTransport(true);$('layout').hidden=true;$('welcome').hidden=false;notice(`Cannot open ${file.name}: ${error.message}`,true);
@@ -690,6 +794,7 @@ function drawTicks() {
 }
 function opTitle(op) {return op.kind==='plan'?'Updating plan':[{read:'Reading',edit:'Editing',bash:'$',search:'Searching',web:'Fetching',agent:'Delegating:',mcp:'',other:''}[op.kind]||'',op.label].filter(Boolean).join(' ');}
 function renderMonitor(state) {
+  if(!index.frames.length||headAt(index,now)?.options?.self===false){renderNoMonitor();return;}
   const agents=Object.entries(state.agents).sort(([a,x],[b,y])=>a==='main'?-1:b==='main'?1:(y.lastActivityAt||0)-(x.lastActivityAt||0));
   const main=state.agents.main,lead=main?.status==='running'?main:agents.find(([,a])=>a.status==='running')?.[1];
   const phase=lead?.phase||(state.turn.isRunning?'waiting':'idle'),running=state.ops.filter(o=>o.status==='running'),op=running.find(o=>o.agentId==='main')||running[0];
@@ -755,7 +860,7 @@ function renderEvents() {
   if(start)html+=`<button class="earlier" data-earlier="events">Show ${Math.min(150,start)} earlier events (${start.toLocaleString()} hidden)</button>`;
   for(let i=start;i<stop;i++) {
     const {r,order,agent}=eventMatches[i],isSelected=selected===order;
-    html+=`<article class="event${isSelected?' selected':''}"><button class="event-button" data-event="${order}" aria-expanded="${isSelected}" title="Seek to ${esc(wallTime(r.t))}"><time class="muted">${clock(r.t-index.start)}</time><span class="kind-${r.k}">${r.k}</span><span class="event-name">${esc(r.ev||'(unnamed)')}<span class="event-agent">${esc(agent)} · #${esc(r.seq)}${r.dur!==undefined?` · ${esc(r.dur)}ms`:''}</span></span></button>${isSelected?`<pre>${esc(json(r))}</pre>`:''}</article>`;
+    html+=`<article class="event${isSelected?' selected':''}"><button class="event-button" data-event="${order}" aria-expanded="${isSelected}" title="Seek to ${esc(wallTime(r.t))}"><time class="muted">${clock(r.t-index.start)}</time><span class="kind-${r.k}">${r.k}</span><span class="event-name">${esc(r.ev||'(unnamed)')}<span class="event-agent">${esc(agent)} · #${esc(r.seq)}${r.dur!==undefined?` · ${esc(r.dur)}ms`:''}${r.same!==undefined?` · <span class="same-mark" title="${esc(sameTitle(r))}">↺ ${r.repeatMissing?'not in file':'#'+esc(r.repeatOf)}</span>`:''}</span></span></button>${isSelected?`${r.same!==undefined?`<p class="same-note">↺ ${esc(sameTitle(r))}</p>`:''}<pre>${esc(json(r))}</pre>`:''}</article>`;
   }
   panel.innerHTML=html||'<p class="empty-inline">No matching engine events at this time.</p>';
   if(selected!==null){const row=panel.querySelector('.selected');if(row){const top=row.offsetTop-panel.offsetTop,bottom=top+row.offsetHeight;if(top<panel.scrollTop)panel.scrollTop=top;else if(bottom>panel.scrollTop+panel.clientHeight)panel.scrollTop=Math.max(top,bottom-panel.clientHeight);}}else panel.scrollTop=oldTop;
@@ -764,7 +869,7 @@ function render() {
   if(!index)return;
   $('scrub').value=now-index.start;$('scrub').setAttribute('aria-valuetext',`${clock(now-index.start)} of ${clock(index.end-index.start)}`);
   $('elapsed').textContent=clock(now-index.start);$('wall').textContent=wallTime(now);$('wall').dateTime=new Date(now).toISOString();
-  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();renderTime();draw3d();
+  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();renderTime();draw3d();renderHttp();renderRunMeta();
   if(followPlayhead())drawTicks();
   drawSwim();
 }
@@ -891,6 +996,17 @@ function drawSwim() {
   const px=tx(now,g);
   if(px>=g.x0&&px<=g.x1){ctx.fillStyle='#e2e8f0';ctx.fillRect(Math.round(px)-1,AXIS_H-4,2,h);}
   ctx.restore();
+  // Toasts, notices and notifications: a small marker under the time axis, hover for the text.
+  if(index.notes.length){
+    ctx.save();ctx.beginPath();ctx.rect(g.x0,0,g.x1-g.x0,AXIS_H);ctx.clip();
+    const from=upperBound(index.notes,view.t0,n=>n.t),to=upperBound(index.notes,view.t1,n=>n.t);let lastX=-9;
+    for(let i=from;i<to;i++){
+      const n=index.notes[i],x=Math.round(tx(n.t,g));if(x-lastX<3&&n!==swimHover?.note)continue;lastX=x;
+      ctx.globalAlpha=n.t>now?.35:1;ctx.fillStyle=NOTE_COLOR[n.kind]||'#94a3b8';ctx.beginPath();ctx.moveTo(x-4,AXIS_H-9);ctx.lineTo(x+4,AXIS_H-9);ctx.lineTo(x,AXIS_H-1);ctx.closePath();ctx.fill();
+      if(n===swimHover?.note){ctx.globalAlpha=1;ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.stroke();}
+    }
+    ctx.globalAlpha=1;ctx.restore();
+  }
   tl.lanes.forEach((lane,i)=>{
     const y=AXIS_H+i*LANE_H,color=modelColor(lane.model);
     ctx.fillStyle=color;ctx.fillRect(0,y+5,3,LANE_H-10);
@@ -901,6 +1017,11 @@ function drawSwim() {
 }
 function swimHit(event) {
   const r=$('swimCanvas').getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top,g=swimGeom(),hit={x,y,g};
+  if(x>=g.x0&&y<AXIS_H&&y>=AXIS_H-12&&index.notes.length){
+    const at=xt(x,g),near=(view.t1-view.t0)/(g.x1-g.x0)*5;let best=null;
+    for(let n=upperBound(index.notes,at-near,v=>v.t);n<index.notes.length&&index.notes[n].t<=at+near;n++)if(!best||Math.abs(index.notes[n].t-at)<Math.abs(best.t-at))best=index.notes[n];
+    if(best)hit.note=best;
+  }
   if(x<g.x0||y<AXIS_H)return hit;
   const i=Math.floor((y-AXIS_H)/LANE_H),lane=index.timeline.lanes[i];if(!lane)return hit;
   const ly=y-AXIS_H-i*LANE_H,t=xt(x,g),tol=(view.t1-view.t0)/(g.x1-g.x0)*3;hit.lane=lane;
@@ -912,7 +1033,7 @@ function swimHit(event) {
 const barText=(b,sep)=>[b.name,b.label&&b.label!==b.name?b.label:'',`${b.agent} · ${fmtDur(b.t1-b.t0)} · ${b.status}`,`at ${clock(b.t0-index.start)}`,b.loop?`⟳ ${LOOP_KIND[b.loop.kind]} ×${b.loop.reps}`:''].filter(Boolean).join(sep);
 function showTip(event,hit) {
   const tip=$('swimTip');
-  const text=hit.loop?loopText(hit.loop,'\n'):hit.bar?barText(hit.bar,'\n'):hit.phase?`${PHASE_LABEL[hit.phase.phase]||hit.phase.phase} · ${fmtDur(hit.phase.t1-hit.phase.t0)}\n${hit.lane.name}${hit.phase.derived?'\nfrom the model stream':''}`:'';
+  const text=hit.note?`${NOTE_LABEL[hit.note.kind]||hit.note.kind}${hit.note.title?' · '+hit.note.title:''}\n${hit.note.text.length>400?hit.note.text.slice(0,399)+'…':hit.note.text}\n${hit.note.agent} · at ${clock(hit.note.t-index.start)}\nclick: jump to it`:hit.loop?loopText(hit.loop,'\n'):hit.bar?barText(hit.bar,'\n'):hit.phase?`${PHASE_LABEL[hit.phase.phase]||hit.phase.phase} · ${fmtDur(hit.phase.t1-hit.phase.t0)}\n${hit.lane.name}${hit.phase.derived?'\nfrom the model stream':''}`:'';
   if(!text){tip.hidden=true;return;}
   tip.textContent=text;tip.hidden=false;
   const x=Math.min(window.innerWidth-tip.offsetWidth-8,event.clientX+14),y=Math.min(window.innerHeight-tip.offsetHeight-8,event.clientY+14);
@@ -922,7 +1043,8 @@ function buildLegend() {
   const kinds=new Set(index.timeline.lanes.flatMap(l=>l.tools.map(b=>b.kind)));
   const item=(color,label)=>`<span><i style="background:${color}"></i>${esc(label)}</span>`;
   $('swimLegend').innerHTML=[item(PHASE_COLOR.thinking,'thinking'),item(PHASE_COLOR.writing,'writing'),item(PHASE_COLOR.waiting,'waiting'),item(PHASE_COLOR.tool,'tool run'),'<b></b>',
-    ...Object.keys(KIND_COLOR).filter(k=>kinds.has(k)).map(k=>item(KIND_COLOR[k],{bash:'shell',search:'find',other:'tool'}[k]||k)),`<span><i style="background:none;border:2px solid #fda4af"></i>error</span>`].join('');
+    ...Object.keys(KIND_COLOR).filter(k=>kinds.has(k)).map(k=>item(KIND_COLOR[k],{bash:'shell',search:'find',other:'tool'}[k]||k)),`<span><i style="background:none;border:2px solid #fda4af"></i>error</span>`,
+    ...(index.notes.length?[`<span title="Toasts, notices and notifications shown to the person"><i style="background:${NOTE_COLOR.toast};border-radius:0;clip-path:polygon(0 0,100% 0,50% 100%)"></i>toast, notice</span>`]:[])].join('');
 }
 function followPlayhead() {
   if(!view||!$('swimFollow').checked||(now>=view.t0&&now<=view.t1))return false;
@@ -940,18 +1062,19 @@ $('swimCanvas').addEventListener('pointermove',event=>{
     if(swimDrag.moved){const g=swimGeom(),ms=-dx*(swimDrag.t1-swimDrag.t0)/(g.x1-g.x0);view={t0:swimDrag.t0+ms,t1:swimDrag.t1+ms};clampView();setFollow(false);$('swimTip').hidden=true;viewChanged();}
     return;
   }
-  const hit=swimHit(event),changed=(hit.bar||null)!==(swimHover?.bar||null);swimHover=hit;
-  $('swimCanvas').style.cursor=hit.bar?'pointer':'crosshair';showTip(event,hit);if(changed)drawSwim();
+  const hit=swimHit(event),changed=(hit.bar||null)!==(swimHover?.bar||null)||(hit.note||null)!==(swimHover?.note||null);swimHover=hit;
+  $('swimCanvas').style.cursor=hit.bar||hit.note?'pointer':'crosshair';showTip(event,hit);if(changed)drawSwim();
 });
 $('swimCanvas').addEventListener('pointerup',event=>{
   if(!swimDrag)return;
   const moved=swimDrag.moved;swimDrag=null;if(moved||!index)return;
   const hit=swimHit(event);setPlaying(false);
+  if(hit.note){$('swimDetail').textContent=`${NOTE_LABEL[hit.note.kind]||hit.note.kind}: ${hit.note.text.replace(/\s+/g,' ').slice(0,200)}`;seek(hit.note.t,hit.note.order);return;}
   if(hit.loop){focusLoop(hit.loop);return;}
   if(hit.bar){$('swimDetail').textContent=barText(hit.bar,' · ');seek(hit.bar.t0,hit.bar.order);}
   else if(hit.x>=hit.g.x0)seek(xt(hit.x,hit.g));
 });
-$('swimCanvas').addEventListener('pointerleave',()=>{$('swimTip').hidden=true;if(swimHover?.bar){swimHover=null;drawSwim();}swimHover=null;});
+$('swimCanvas').addEventListener('pointerleave',()=>{$('swimTip').hidden=true;if(swimHover?.bar||swimHover?.note){swimHover=null;drawSwim();}swimHover=null;});
 $('swimCanvas').addEventListener('dblclick',()=>{if(!index)return;fitView();setFollow(true);viewChanged();});
 $('swimCanvas').addEventListener('wheel',event=>{
   if(!index||!view)return;
@@ -1098,8 +1221,8 @@ function graphTipText(hit) {
 }
 function setGraphTab(tab) {
   graphTab=tab;
-  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));$('tabTime').setAttribute('aria-selected',String(tab==='time'));$('tab3d').setAttribute('aria-selected',String(tab==='3d'));
-  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('time').hidden=tab!=='time';$('s3Wrap').hidden=tab!=='3d';$('s3Controls').hidden=tab!=='3d';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
+  $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));$('tabTime').setAttribute('aria-selected',String(tab==='time'));$('tab3d').setAttribute('aria-selected',String(tab==='3d'));$('tabHttp').setAttribute('aria-selected',String(tab==='http'));
+  $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('time').hidden=tab!=='time';$('s3Wrap').hidden=tab!=='3d';$('s3Controls').hidden=tab!=='3d';$('http').hidden=tab!=='http';$('httpControls').hidden=tab!=='http';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
   try{localStorage.setItem('replay.tab',tab);}catch{}
   if(index)render();
   if(tab==='3d'&&typeof start3dLoop==='function')start3dLoop();
@@ -1110,6 +1233,7 @@ $('tabWaterfall').addEventListener('click',()=>setGraphTab('waterfall'));
 $('tabTokens').addEventListener('click',()=>setGraphTab('tokens'));
 $('tabTime').addEventListener('click',()=>setGraphTab('time'));
 $('tab3d').addEventListener('click',()=>setGraphTab('3d'));
+$('tabHttp').addEventListener('click',()=>setGraphTab('http'));
 $('graphFit').addEventListener('click',()=>{fitGraph();drawGraph(index&&stateAt(index,now));});
 $('graphIn').addEventListener('click',()=>{zoomGraph(1.25);if(index)drawGraph(stateAt(index,now));});
 $('graphOut').addEventListener('click',()=>{zoomGraph(0.8);if(index)drawGraph(stateAt(index,now));});
@@ -1196,7 +1320,14 @@ function buildWaterfallDom(t) {
       const out=Number(s.stop?.usage?.output_tokens)||0;
       const segs=s.segments.map(g=>bar(g.t0,g.t1,WF_COLOR[g.kind]||'#475569',` title="${esc(`${WF_LABEL[g.kind]}${g.name?' '+g.name:''} · ${fmtDur(g.t1-g.t0)}`)}"`)).join('');
       const end=after(s.t1,esc(fmtDur(s.t1-s.t0)));
-      rows+=row('step',depth,`<i style="background:${modelColor(s.model)}"></i>Request ${(Number.isInteger(s.step)?s.step:0)+1}`,`${shortModel(s.model)}${s.effort?' · '+s.effort:''} · ${s.stop?.reason||'no stop'}${out?' · '+fmtTokens(out)+' out':''}`,segs+end,s.t0,null,`${s.msgs??'?'} messages sent · ${fmtDur(s.t1-s.t0)} · ${s.stop?.reason||'reply did not end'}`);
+      // v3: the time to the first piece of the reply, the request-id, and the HTTP attempts when one failed or was retried.
+      const first=s.stop?.first,attempts=s.http||[],req=[...attempts].reverse().find(h=>!h.failed&&h.r.id)?.r.id||s.stop?.req,showAttempts=attempts.length>1||attempts.some(h=>h.failed);
+      const firstMark=first!==undefined?`<b class="first" style="left:${pct(s.t0+first)}%" title="${esc(`first piece of the reply after ${fmtDur(first)}`)}"></b>`:'';
+      rows+=row('step',depth,`<i style="background:${modelColor(s.model)}"></i>Request ${(Number.isInteger(s.step)?s.step:0)+1}`,`${shortModel(s.model)}${s.effort?' · '+s.effort:''} · ${s.stop?.reason||'no stop'}${out?' · '+fmtTokens(out)+' out':''}${first!==undefined?' · first '+fmtDur(first):''}${showAttempts?` · ${attempts.length} HTTP attempts`:''}${req?' · '+shortId(req,22):''}`,segs+firstMark+end,s.t0,null,`${s.msgs??'?'} messages sent · ${fmtDur(s.t1-s.t0)} · ${s.stop?.reason||'reply did not end'}${first!==undefined?` · first piece after ${fmtDur(first)}`:''}${s.stop?.chunks!==undefined?` · ${s.stop.chunks} pieces`:''}${req?` · request-id ${req}`:''}`);
+      if(showAttempts)for(const h of attempts){
+        const color=h.failed?'#fda4af':h.retry>0?'#fbbf24':'#64748b';
+        rows+=row(`http${h.failed?' error':''}`,depth+1,`<i style="background:${color}"></i>HTTP ${esc(httpStatusText(h))}${h.retry>0?` · retry ${h.retry}`:''}`,`${fmtDur(h.dur)}${h.r.id?' · '+shortId(h.r.id,22):''}${h.error!==undefined?' · '+h.error:''}`,bar(h.t0,h.t1,color)+after(h.t1,esc(fmtDur(h.dur))),h.t0,h.inOrder??null,`${h.method} ${h.url} · ${httpStatusText(h)} · ${fmtDur(h.dur)}${h.r.id?' · request-id '+h.r.id:''}${h.error!==undefined?' · '+h.error:''}`);
+      }
       for(const b of s.tools){
         const color=kindColor(b.kind),err=b.status==='error'?' class="err"':'';
         const loopBadge=b.loop?`<span class="wf-loop" style="background:${LOOP_COLOR[b.loop.kind]}" title="${esc(LOOP_KIND[b.loop.kind])}">⟳×${b.loop.reps}</span>`:'';
@@ -1554,7 +1685,105 @@ $('s3Canvas').addEventListener('pointerup',event=>{
 $('s3Canvas').addEventListener('pointerleave',()=>{$('s3Tip').hidden=true;if(s3hover){s3hover=null;draw3d();}});
 $('s3Canvas').addEventListener('dblclick',()=>{if(!index)return;reset3d();draw3d();});
 $('s3Canvas').addEventListener('wheel',event=>{if(!index)return;event.preventDefault();s3.dist=Math.max(15,Math.min(800,s3.dist*Math.exp(event.deltaY*0.0012)));$('s3Tip').hidden=true;draw3d();},{passive:false});
-try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time','3d'].includes(saved))setGraphTab(saved);}catch{}
+// HTTP tab: every http line up to the playhead (the short line the recorder writes after each HTTP
+// call), oldest first. A row shows when, what, the status and how long; open it for the ids and the
+// body hash, each with a copy button. Failed calls are red, retries amber. A click seeks to the call
+// and selects its http.fetch event. CSV and JSON export every http line in the log.
+let httpBuiltFor='', httpOpen=-1, httpLimit=300, httpView=[], httpViewFor=null, loadedName='recording', loadWarn=false, noticeTimer=0, runMetaText=null;
+const NOTE_COLOR={toast:'#60a5fa',notice:'#fbbf24',notify:'#34d399'};
+const NOTE_LABEL={toast:'Toast',notice:'Notice',notify:'Notification'};
+const fmtBytes=n=>!(n>=0)?'':n>=1048576?`${(n/1048576).toFixed(1)} MB`:n>=1024?`${(n/1024).toFixed(1)} KB`:`${n} B`;
+const shortId=(value,n=14)=>{const s=String(value??'');return s.length>n+1?s.slice(0,n)+'…':s;};
+const sameTitle=r=>r.repeatMissing?'The data repeats an earlier line that is not in this file':`The data is repeated from line #${r.repeatOf}, which has it`;
+const httpStatusText=h=>h.error!==undefined?'error':h.status!==undefined?String(h.status):'—';
+function httpOwnerText(h) {
+  const o=h.owner;if(!o)return h.agent?String(h.agent):'';
+  return `${o.agent==='main'?'main':index.timeline.lanes.find(l=>l.id===o.agent)?.name||o.agent} · turn ${o.turn} · request ${(Number.isInteger(o.step)?o.step:0)+1}`;
+}
+function httpFiltered() {
+  const f=$('httpFilter').value;
+  if(httpViewFor!==f){httpView=index.http.filter(h=>f==='model'?h.isModel:f==='bad'?(h.failed||h.retry>0):true);httpViewFor=f;}
+  return httpView;
+}
+function httpDetail(h) {
+  const r=h.r,row=(k,v,copy)=>v===undefined||v===null||v===''?'':`<span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>${copy&&v!=='[redacted]'?`<button data-copy="${esc(v)}" title="Copy the ${esc(k.toLowerCase())}">Copy</button>`:'<span></span>'}`;
+  return `<div class="hx-detail">${row('URL',h.url,true)}${row('Status',r.error!==undefined?`failed: ${r.error}`:`${r.status??'not recorded'}${r.ok===false?' (not ok)':''}`)}${row('Started',wallTime(h.t0))}${row('Duration',fmtDur(h.dur))}${row('Request-id',r.id,true)}${row('Client request id',r.cid,true)}${row('Request class',r.cls)}${row('Model',r.model)}${row('Body',r.bytes!==undefined?`${r.bytes.toLocaleString()} bytes${r.chars!==undefined?` · ${r.chars.toLocaleString()} characters`:''}`:undefined)}${row('Body sha256',r.sha256,true)}${row('Retry',h.retry?`attempt ${h.retry+1} (retry ${h.retry}${h.retryByOrder?', by its place among this request\'s calls':''})`:undefined)}${row('Streamed',r.stream===undefined?undefined:r.stream?'yes':'no')}${row('Credentials',r.redacted?'fields of the body are [redacted] in the log; the hash and sizes are of what was sent':undefined)}${row('Belongs to',httpOwnerText(h)+(h.adopted?' (matched by the viewer: the log does not link it; it follows this request\'s failed call)':''))}${row('Log lines',`http #${r.seq}${r.of!==undefined?` · http.fetch #${r.of}`:''}${h.inOrder===undefined?' (its http.fetch line is not in this file)':''}`)}</div>`;
+}
+function renderHttp() {
+  if(!index)return;
+  const all=index.http,upto=upperBound(all,now,h=>h.t0);
+  $('httpCount').textContent=all.length?upto.toLocaleString():'';
+  if(graphTab!=='http')return;
+  const list=httpFiltered(),stop=upperBound(list,now,h=>h.t0),start=Math.max(0,stop-httpLimit);
+  const signature=`${stop}/${start}/${upto}/${httpOpen}/${selected}/${httpViewFor}`;
+  if(signature===httpBuiltFor)return;httpBuiltFor=signature;
+  const panel=$('http'),oldTop=panel.scrollTop;
+  if(!all.length){panel.innerHTML='<p class="empty-inline">No http lines in this recording. Claude-Monitor 0.8.0 and later (log version 3) write one after every HTTP call.</p>';return;}
+  let failed=0,retried=0,bytes=0,model=0;
+  for(let i=0;i<upto;i++){const h=all[i];if(h.failed)failed++;if(h.retry>0)retried++;if(h.r.bytes>0)bytes+=h.r.bytes;if(h.isModel)model++;}
+  let html=`<div class="hx-summary"><span><b>${upto.toLocaleString()}</b> of ${all.length.toLocaleString()} calls</span><span><b>${model.toLocaleString()}</b> model requests</span><span class="${failed?'bad':''}"><b>${failed.toLocaleString()}</b> failed</span><span class="${retried?'warn':''}"><b>${retried.toLocaleString()}</b> retries</span><span><b>${esc(fmtBytes(bytes))}</b> sent</span></div>`;
+  if(start)html+=`<button class="earlier" data-hmore="1">Show ${Math.min(300,start)} earlier calls (${start.toLocaleString()} hidden)</button>`;
+  for(let i=start;i<stop;i++){
+    const h=list[i],r=h.r,cls=['hx-row',h.failed?'bad':'',h.retry>0?'retry':'',h.inOrder!==undefined&&h.inOrder===selected?'sel':''].filter(Boolean).join(' ');
+    const meta=[shortModel(r.model),fmtBytes(r.bytes),r.id?shortId(r.id,22):'',httpOwnerText(h)].filter(Boolean).join(' · ');
+    html+=`<div class="${cls}"><button class="hx-main" data-h="${h.i}" aria-expanded="${h.i===httpOpen}" title="${esc(`${h.method} ${h.url}`)}"><time>${clock(h.t0-index.start)}</time><span>${esc(h.method)}</span><span class="hx-path">${h.host?`<small>${esc(h.host)}</small>`:''}${esc(h.path)}</span><span class="hx-st">${esc(httpStatusText(h))}${h.retry>0?`<span class="hx-retry">retry ${h.retry}</span>`:''}</span><span class="hx-dur">${esc(fmtDur(h.dur))}</span></button>${meta?`<div class="hx-sub">${esc(meta)}</div>`:''}${h.i===httpOpen?httpDetail(h):''}</div>`;
+  }
+  if(!stop)html+=`<p class="empty-inline">${list.length?'No calls yet at this time.':'No calls match this filter.'}</p>`;
+  panel.innerHTML=html;
+  panel.scrollTop=$('httpFollow').checked?panel.scrollHeight:oldTop;
+}
+function copyText(text) {
+  const done=()=>{notice(`Copied ${text.length>70?text.slice(0,69)+'…':text}`);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{if(index)notice(loadSummary,loadWarn);},4000);};
+  const byHand=()=>{
+    const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.select();
+    let ok=false;try{ok=document.execCommand('copy');}catch{}
+    area.remove();if(ok)done();else notice('Could not copy: open the row and select the text.',true);
+  };
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(done,byHand);else byHand();
+}
+function download(name,type,text) {
+  const url=URL.createObjectURL(new Blob([text],{type})),link=document.createElement('a');
+  link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+const exportName=ext=>`${loadedName.replace(/\.(log|jsonl|ndjson|txt)$/i,'')}.http.${ext}`;
+$('httpCsv').addEventListener('click',()=>{if(index)download(exportName('csv'),'text/csv;charset=utf-8',httpCsv(index.http));});
+$('httpJson').addEventListener('click',()=>{if(index)download(exportName('json'),'application/json',JSON.stringify(index.http.map(h=>h.r),null,1));});
+$('httpFilter').addEventListener('change',()=>{httpLimit=300;httpBuiltFor='';renderHttp();});
+$('httpFollow').addEventListener('change',()=>{if($('httpFollow').checked)$('http').scrollTop=$('http').scrollHeight;});
+$('http').addEventListener('click',event=>{
+  if(!index)return;
+  const copy=event.target.closest('[data-copy]');if(copy){copyText(copy.dataset.copy);return;}
+  if(event.target.closest('[data-hmore]')){httpLimit+=300;httpBuiltFor='';$('httpFollow').checked=false;renderHttp();return;}
+  const button=event.target.closest('[data-h]');if(!button)return;
+  const h=index.http[Number(button.dataset.h)];if(!h)return;
+  httpOpen=httpOpen===h.i?-1:h.i;$('httpFollow').checked=false;setPlaying(false);seek(h.t0,h.inOrder??null);
+  // Keep the opened row, with its details, inside the panel.
+  const panel=$('http'),row=panel.querySelector('.hx-main[aria-expanded="true"]')?.parentElement;
+  if(row){const top=row.offsetTop-panel.offsetTop,bottom=top+row.offsetHeight;if(bottom>panel.scrollTop+panel.clientHeight)panel.scrollTop=Math.min(top,bottom-panel.clientHeight);else if(top<panel.scrollTop)panel.scrollTop=top;}
+});
+// The run at the playhead: plugin version, engine and model from its head line, and the working copy.
+function renderRunMeta() {
+  const h=headAt(index,now),g=gitAt(index,now),parts=[];
+  if(h?.ver)parts.push(`Claude-Monitor ${h.ver}`);
+  if(h?.engine)parts.push(`engine ${h.engine}`);
+  if(h?.model)parts.push(shortModel(h.model));
+  if(g)parts.push(`⎇ ${g.branch||'no branch'}${g.commit?' @'+g.commit.slice(0,8):''} · ${g.dirty??0} changed`);
+  const text=parts.join(' · ');if(text===runMetaText)return;runMetaText=text;
+  const el=$('runMeta');el.hidden=!text;el.textContent=text;
+  el.title=[h?.ver?`Plugin version ${h.ver}`:'',h?.engine?`Engine ${h.engine}`:'',h?.model?`Model ${h.model}`:'',h?.os?`System ${h.os}`:'',h?.options?`The monitor itself was ${h.options.self===false?'not ':''}recorded`:'',g?`Git: ${g.branch||'no branch'}${g.commit?' at '+g.commit:''}, ${g.dirty??0} changed file${g.dirty===1?'':'s'} (as of ${clock(g.t-index.start)})`:''].filter(Boolean).join('\n');
+}
+// A log written without the monitor itself has no frames: say so, and show what the other lines tell.
+function renderNoMonitor() {
+  const nowS=Math.floor(now/1000)*1000,turn=index.waterfall.top.length?wfTurnAt(nowS):null,running=Boolean(turn&&nowS>=turn.t0&&nowS<=turn.t1);
+  $('turnStatus').textContent=running?'Running':'Idle';$('turnStatus').classList.toggle('running',running);
+  const lanes=index.timeline.lanes.filter(l=>l.first<=nowS).map(l=>{
+    const phase=l.phases.find(p=>p.t0<=nowS&&nowS<p.t1),n=upperBound(l.tools,nowS,b=>b.t0),last=l.tools[n-1],busy=Boolean(last&&last.t1>nowS),color=modelColor(l.model);
+    const inTurn=index.waterfall.turns.some(T=>T.agent===l.id&&T.t0<=nowS&&nowS<=T.t1);
+    return `<article class="lane"><div class="lane-head"><div class="agent-label" style="--agent-color:${color}" title="${esc(l.id)}"><strong>${esc(l.name)}</strong><div class="model mono" style="color:${color}">${esc(shortModel(l.model)||'Model not recorded')}</div></div><span class="status">${busy||phase||inTurn?'running':'idle'}</span></div><div class="lane-state">${esc(busy?`Running · ${last.label||last.name}`:phase?(PHASE_LABEL[phase.phase]||phase.phase):inTurn?'In a turn, between requests':'Idle')}</div><div class="lane-stats mono">${n} call${n===1?'':'s'} so far${last&&!busy?` · last: ${esc(last.label||last.name)}`:''}</div></article>`;
+  }).join('');
+  setHtml($('monitor'),`<div class="hud"><div class="hud-title">Recorded without the monitor</div><div class="hud-detail muted">This log was written with the session-log option that includes Claude-Monitor itself turned off. It has no monitor frames, so there is no plan, background-task list or usage meter to replay. The timeline, graph, waterfall, tokens, loops, time, 3D and HTTP views are built from the engine and model lines.</div></div><section class="section"><div class="section-title"><h3>Agents at the playhead</h3><small>From the model stream and tool calls</small></div>${lanes||'<p class="empty-inline">No agent has started yet.</p>'}</section>`);
+}
+try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time','3d','http'].includes(saved))setGraphTab(saved);}catch{}
 </script>
 </body>
 </html>
