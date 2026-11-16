@@ -23,12 +23,15 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 .hx-detail{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:5px 10px;padding:4px 6px 12px 64px;font-size:11px;align-items:center}.hx-detail .k{color:var(--muted)}.hx-detail .v{font-family:var(--mono);overflow-wrap:anywhere;user-select:text}.hx-detail button{padding:1px 8px;font-size:11px}
 .same-mark{color:#c084fc}.same-note{font-size:11px;color:#c084fc;padding:0 6px 6px}.wf-row.step .wf-track b.first{top:3px;height:18px;width:2px;min-width:2px;margin-left:-1px;background:#e2e8f0}.wf-row.http .wf-label{color:var(--muted)}.wf-row.http.error .wf-label{color:#fda4af}
 @media(max-width:1100px){.run-meta{width:100%;margin:3px 0 0;white-space:normal}.run-meta:not([hidden])+.wall{margin-left:0}}@media(max-width:680px){.hx-main{grid-template-columns:44px 36px minmax(0,1fr) auto 46px;gap:6px}.hx-sub,.hx-detail{padding-left:8px}}
+.find{width:min(900px,94vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 20px 60px #000c}.find[open]{display:flex;flex-direction:column}.find::backdrop{background:#000a}.find-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}.find-head h2{flex:1}.find-bar{display:flex;gap:8px;padding:12px 16px 8px}.find-bar input{flex:1;min-width:0}.find-status{padding:0 16px 10px;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:28px}.find-status button{padding:2px 9px;font-size:12px}.find-results{overflow:auto;padding:0 16px 12px;min-height:0;overscroll-behavior:contain}
+.find-hit{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:11px 6px;font-size:13px;line-height:1.55}.find-hit:hover,.find-hit:focus-visible{background:var(--raised)}.find-hit:disabled{opacity:.6}.find-hit .meta{display:block;font:11px var(--mono);color:var(--muted);overflow-wrap:anywhere}.find-hit .meta b{color:var(--text);font:600 13px Segoe UI,system-ui,sans-serif}.find-hit .asked{display:block;overflow-wrap:anywhere;margin:2px 0}.find-hit .where{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.find-hit .where>i,.find-hit .asked>i{font-style:normal;font:11px var(--mono);color:#7f8da3;margin-right:4px}.find-hit mark{background:#fbbf2447;color:var(--text);border-radius:2px;padding:0 1px}.find-foot{font-size:12px;color:var(--muted);padding:10px 6px 0;border-top:1px solid var(--line)}.find-foot button{padding:2px 9px;font-size:12px;margin-left:6px}
+@media(max-width:680px){.identity [data-find]{margin-left:auto;padding:7px 9px}.identity [data-find]+.file-button{margin-left:0}.find-bar{flex-wrap:wrap}.find-bar select{width:100%}}
 @media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.tm-row{grid-template-columns:minmax(0,1fr) 34px 54px 54px}.tm-row span:nth-child(4),.tm-row span:nth-child(6){display:none}.tm-agent{grid-template-columns:80px 1fr 52px}.loops-list{position:fixed;left:16px;right:16px;top:auto;min-width:0;max-width:none}.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="identity"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>Claude Replay</h1><span class="session-meta" id="sessionMeta">Claude-Monitor session viewer</span><label class="file-button">Open recording<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label></div>
+  <div class="identity"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>Claude Replay</h1><span class="session-meta" id="sessionMeta">Claude-Monitor session viewer</span><button data-find title="Search every session in a log folder (/)">Search sessions</button><label class="file-button">Open recording<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label></div>
   <div class="transport" id="transport">
     <button id="prev" title="Previous event (Left arrow)" aria-label="Previous event" disabled>⏮</button><button id="play" class="primary play" title="Play or pause (Space)" disabled>▶ Play</button><button id="next" title="Next event (Right arrow)" aria-label="Next event" disabled>⏭</button>
     <label class="sr-only" for="speed">Playback speed</label><select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option><option value="60">60×</option></select>
@@ -43,13 +46,14 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 <div class="swim-tip" id="swimTip" hidden></div><div class="swim-tip" id="graphTip" hidden></div><div class="swim-tip" id="tokTip" hidden></div><div class="swim-tip" id="s3Tip" hidden></div>
 <div class="notice" id="notice" role="status" aria-live="polite">Open a recording or drop it anywhere. Playback stays on this device.</div>
 <main>
-  <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
+  <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label> <button data-find>Search a log folder</button><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
   <div class="layout" id="layout" hidden>
     <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
     <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button><button class="tab" role="tab" id="tabHttp" aria-selected="false" aria-controls="http">HTTP <small id="httpCount"></small></button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="hx-controls" id="httpControls" hidden><label class="sr-only" for="httpFilter">Calls to show</label><select id="httpFilter"><option value="">All calls</option><option value="model">Model requests</option><option value="bad">Failed or retried</option></select><button id="httpCsv" title="Every http line in the log as a CSV file, to set against a proxy's log">CSV</button><button id="httpJson" title="Every http line in the log as a JSON file, as logged">JSON</button><label title="Keep the newest call in view"><input type="checkbox" id="httpFollow" checked> Follow</label></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="http" role="tabpanel" tabindex="0" aria-label="HTTP calls up to the playhead" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
     <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
   </div>
 </main>
+<dialog class="find" id="find" aria-labelledby="findTitle"><div class="find-head"><h2 id="findTitle">Search sessions</h2><label class="file-button">Choose log folder<input id="findDir" type="file" webkitdirectory multiple></label><button id="findClose" aria-label="Close search">✕</button></div><div class="find-bar"><label class="sr-only" for="findQuery">Words to find</label><input id="findQuery" type="search" placeholder="Words in the prompt, answer, changed files, commands or title…" autocomplete="off" disabled><label class="sr-only" for="findSince">Period</label><select id="findSince"><option value="0">Any time</option><option value="86400000">Last 24 hours</option><option value="604800000">Last 7 days</option><option value="2592000000">Last 30 days</option></select></div><div class="find-status" id="findStatus" role="status" aria-live="polite"></div><div class="find-results" id="findResults"></div></dialog>
 <div class="drop-shield" aria-hidden="true">Drop recording to replay</div>
 <script id="core">
 // DOM-free reader for recorder logs, versions 2 and 3. Frame replacement semantics follow ref/recorder.ts:FrameDiff.
@@ -633,6 +637,82 @@ function slowestCalls(index, t0, t1, n) {
   for (var lane of index.timeline.lanes) for (var b of lane.tools) if (b.t0 >= t0 && b.t0 <= t1) all.push(b);
   return all.sort((p,q) => (q.t1-q.t0) - (p.t1-p.t0)).slice(0, n || 10);
 }
+// Journals: <log name>.journal.jsonl beside a log has one short line per finished turn (prompt, start of
+// the answer, files changed, commands run, agents started). Searching them finds a turn in every session
+// at once, the way tools/find.mjs does: all words must match, in any case; a phrase in quotes is one word.
+function journalEntry(e, journal) {
+  var str = v => typeof v === 'string' ? v : '', list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [], num = v => Number.isFinite(v) ? v : 0;
+  return {journal, session:str(e.session), title:str(e.title), n:num(e.n), t0:num(e.t0), t1:num(e.t1) || num(e.t0), ms:num(e.ms), prompt:str(e.prompt), answer:str(e.answer),
+    files:list(e.files), cmds:list(e.cmds), agents:list(e.agents), errors:num(e.errors), tokens:num(e.tokens), model:str(e.model), log:str(e.log), seq0:num(e.seq0), seq1:num(e.seq1)};
+}
+function parseJournal(text, journal) {
+  var out = [];
+  for (var source of String(text).split('\n')) {
+    if (!source.trim()) continue;
+    var e; try { e = JSON.parse(source); } catch { continue; }
+    if (isObject(e)) out.push(journalEntry(e, journal));
+  }
+  return out;
+}
+function searchWords(query) {
+  var words = [], m, re = /"([^"]+)"|(\S+)/g;
+  while ((m = re.exec(String(query).toLowerCase()))) words.push(m[1] ?? m[2]);
+  return words;
+}
+// Turns that have every word, newest first, each with where the words were found outside the prompt.
+// No words: every turn (to browse). `from` leaves out turns that ended before it.
+function searchJournal(entries, query, from) {
+  var words = searchWords(query), hits = [];
+  for (var e of entries) {
+    if ((e.t1 || e.t0 || 0) < (from || 0)) continue;
+    var fields = {title:e.title, prompt:e.prompt, answer:e.answer, files:e.files.join('\n'), cmds:e.cmds.join('\n'), agents:e.agents.join('\n')};
+    var hay = Object.values(fields).join('\n').toLowerCase();
+    if (!words.every(w => hay.includes(w))) continue;
+    var where = [];
+    for (var name of ['answer','files','cmds','agents']) {
+      var text = fields[name], low = text.toLowerCase(), at = words.map(w => low.indexOf(w)).filter(i => i >= 0).sort((a,b) => a-b)[0];
+      if (at === undefined) continue;
+      var a = Math.max(0, at-40);
+      where.push({field:name, text:(a > 0 ? '…' : '') + text.slice(a, at+110).replace(/\s+/g,' ') + (at+110 < text.length ? '…' : '')});
+    }
+    hits.push({e, where});
+  }
+  return hits.sort((p,q) => q.e.t0 - p.e.t0);
+}
+// The journal of a log that has none, made by reading the log once, as tools/find.mjs --index does:
+// feed it the log's lines in order. Lines can be megabytes (a request body), so only those the journal
+// needs are parsed.
+var JOURNAL_LINE = /"k":"(head|stop)"|"ev":"(prompt\.submit|turn\.start|turn\.complete|tool\.call|classic\.UserPromptSubmit)"/;
+function journalIndexer(log) {
+  var entries = [], session, title, entry, lastPrompt = '', n = 0;
+  var cut = (text, max) => text.length <= max ? text : text.slice(0, max) + '…';
+  var own = text => text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim() || text.trim();
+  var count = v => Number.isFinite(v) ? v : 0;
+  return {entries, feed(source) {
+    if (!JOURNAL_LINE.test(source.slice(0, 200))) return;
+    var r; try { r = JSON.parse(source); } catch { return; }
+    if (!isObject(r)) return;
+    var d = isObject(r.data) ? r.data : {};
+    if (r.k === 'head') { if (typeof r.session === 'string') session = r.session; if (typeof r.title === 'string') title = r.title; }
+    else if (r.k === 'stop') { var u = r.usage; if (entry && isObject(u)) { entry.tokens += count(u.input_tokens) + count(u.output_tokens) + count(u.cache_read_input_tokens) + count(u.cache_creation_input_tokens); if (r.agent === 'main' && typeof u.model === 'string') entry.model = u.model; } }
+    else if (r.k !== 'in') return;
+    else if (r.ev === 'classic.UserPromptSubmit') { if (typeof d.session_title === 'string' && d.session_title.trim()) title = d.session_title.trim(); }
+    else if (r.ev === 'prompt.submit') { if (typeof d.text === 'string') lastPrompt = d.text; }
+    else if (r.ev === 'turn.start' && r.agent === undefined) entry = {t0:r.t, seq0:r.seq, prompt:typeof d.text === 'string' && d.text ? d.text : lastPrompt, files:[], cmds:[], agents:[], tokens:0};
+    else if (r.ev === 'tool.call' && entry) {
+      var tool = String(d.tool), file = d.file_path ?? d.notebook_path;
+      if (tool === 'Read') return;
+      if (typeof file === 'string' && ['Edit','Write','NotebookEdit'].includes(tool)) { var p = file.replace(/\\/g,'/'); if (!entry.files.includes(p) && entry.files.length < 100) entry.files.push(p); }
+      else if (typeof d.command === 'string' && entry.cmds.length < 100) entry.cmds.push(cut(d.command, 300));
+      else if (tool === 'Agent' && typeof d.description === 'string' && entry.agents.length < 100) entry.agents.push(cut(d.description, 300));
+    } else if (r.ev === 'turn.complete' && r.agent === undefined && entry) {
+      entries.push(journalEntry({session, title, n:++n, t0:entry.t0, t1:r.t, ms:typeof d.durationMs === 'number' ? d.durationMs : r.t - entry.t0,
+        prompt:cut(own(entry.prompt), 4000), answer:typeof d.answer === 'string' ? cut(d.answer, 1200) : '', files:entry.files, cmds:entry.cmds, agents:entry.agents,
+        errors:0, tokens:entry.tokens, model:entry.model, log, seq0:entry.seq0, seq1:r.seq}, ''));
+      entry = undefined;
+    }
+  }};
+}
 // The run at t (its head line: plugin version, engine, model, options) and the working copy as of t.
 function headAt(index, t) { var list = index.headsByTime || index.heads || []; var i = upperBound(list, t) - 1; return list[Math.max(0, i)] || null; }
 function gitAt(index, t) { var list = index.git || []; var i = upperBound(list, t) - 1; return i >= 0 ? list[i] : null; }
@@ -759,7 +839,7 @@ async function loadFile(file) {
     $('startTime').textContent=wallTime(index.start);$('endTime').textContent=clock(index.end-index.start);$('duration').textContent=clock(index.end-index.start);
     fillSelect('eventFilter',index.names,'All event names');fillSelect('agentFilter',index.agentIds,'All agents');$('search').value='';
     updateMatches();$('welcome').hidden=true;$('layout').hidden=false;disableTransport(false);
-    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';s3scene=null;s3hover=null;httpBuiltFor='';httpOpen=-1;httpLimit=300;httpViewFor=null;runMetaText=null;loadedName=file.name;$('httpFollow').checked=true;fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
+    graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';s3scene=null;s3hover=null;httpBuiltFor='';httpOpen=-1;httpLimit=300;httpViewFor=null;runMetaText=null;loadedName=file.name;loadedFile=file;$('httpFollow').checked=true;fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
     let warnings=[];
     if(bad)warnings.push(`${bad.toLocaleString()} malformed line${bad===1?'':'s'} skipped (first: ${firstBad.join(', ')})`);
     if(index.frames.length&&!index.keys.length)warnings.push('No keyframes; monitor state may be incomplete');
@@ -767,7 +847,7 @@ async function loadFile(file) {
     loadWarn=warnings.length>0;notice(loadSummary,loadWarn);drawTicks();render();
   } catch(error) {
     if(token!==loadId)return;
-    index=null;view=null;$('swim').hidden=true;disableTransport(true);$('layout').hidden=true;$('welcome').hidden=false;notice(`Cannot open ${file.name}: ${error.message}`,true);
+    index=null;view=null;loadedFile=null;$('swim').hidden=true;disableTransport(true);$('layout').hidden=true;$('welcome').hidden=false;notice(`Cannot open ${file.name}: ${error.message}`,true);
   } finally {reader.releaseLock();}
 }
 function fillSelect(id,values,label) {
@@ -889,7 +969,7 @@ document.addEventListener('click',event=>{
 });
 $('conversation').addEventListener('toggle',event=>{const id=event.target.dataset.detail;if(!id)return;if(event.target.open)openDetails.add(id);else openDetails.delete(id);},true);
 document.addEventListener('keydown',event=>{
-  if(!index||event.altKey||event.ctrlKey||event.metaKey||event.target.closest('input,select,textarea,button,summary,[contenteditable]'))return;
+  if(!index||event.altKey||event.ctrlKey||event.metaKey||$('find').open||event.target.closest?.('input,select,textarea,button,summary,[contenteditable]'))return;
   if(event.code==='Space'){event.preventDefault();$('play').click();}
   else if(event.key==='ArrowLeft'){event.preventDefault();step(-1);}else if(event.key==='ArrowRight'){event.preventDefault();step(1);}
   else if(event.key==='+'||event.key==='='){event.preventDefault();zoomButton(0.5);}else if(event.key==='-'){event.preventDefault();zoomButton(2);}
@@ -1783,6 +1863,113 @@ function renderNoMonitor() {
   }).join('');
   setHtml($('monitor'),`<div class="hud"><div class="hud-title">Recorded without the monitor</div><div class="hud-detail muted">This log was written with the session-log option that includes Claude-Monitor itself turned off. It has no monitor frames, so there is no plan, background-task list or usage meter to replay. The timeline, graph, waterfall, tokens, loops, time, 3D and HTTP views are built from the engine and model lines.</div></div><section class="section"><div class="section-title"><h3>Agents at the playhead</h3><small>From the model stream and tool calls</small></div>${lanes||'<p class="empty-inline">No agent has started yet.</p>'}</section>`);
 }
+// Search sessions: choose the log folder, and every finished turn of every session in it can be found by
+// words in its prompt, answer, changed files, commands, started agents or title. It reads the journals the
+// recorder writes beside each log (<log name>.journal.jsonl); a log that has none can be read once here
+// to make one in memory. A hit opens its log at that turn. Nothing is uploaded or written.
+let findEntries=[], findLogs=new Map(), findMissing=[], findHits=[], findLimit=50, findRun=0, findNote='', loadedFile=null;
+const FIND_FIELD={answer:'answer',files:'changed',cmds:'ran',agents:'agent'};
+const dirOf=file=>{const path=file.webkitRelativePath||file.name,cut=path.lastIndexOf('/');return cut<0?'':path.slice(0,cut+1);};
+const whenText=t=>{const d=new Date(t),two=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;};
+function markWords(text,words) {
+  const low=text.toLowerCase(),ranges=[];
+  for(const w of words){if(!w)continue;for(let at=low.indexOf(w);at>=0&&ranges.length<200;at=low.indexOf(w,at+w.length))ranges.push([at,at+w.length]);}
+  ranges.sort((a,b)=>a[0]-b[0]);
+  let out='',pos=0;
+  for(const [a,b] of ranges){if(a<pos)continue;out+=esc(text.slice(pos,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';pos=b;}
+  return out+esc(text.slice(pos));
+}
+function openFind() {
+  if(!$('find').open)$('find').showModal();
+  renderFind();(findEntries.length?$('findQuery'):$('findDir')).focus();
+}
+function renderFind() {
+  const sessions=new Set(findEntries.map(e=>e.dir+e.logName)).size,status=$('findStatus');
+  if(findNote)status.textContent=findNote;
+  else if(!findEntries.length&&!findMissing.length)status.textContent=findLogs.size||$('findQuery').disabled===false?'No session logs with finished turns in that folder.':'Choose the folder your session logs are in. Nothing leaves this device.';
+  else status.innerHTML=`<span>${sessions.toLocaleString()} session${sessions===1?'':'s'} · ${findEntries.length.toLocaleString()} turn${findEntries.length===1?'':'s'}</span>${findMissing.length?`<span>· ${findMissing.length} log${findMissing.length===1?' has':'s have'} no journal</span><button data-findindex="1" title="Read each of those logs once to list their turns. Nothing is written.">Read ${findMissing.length===1?'it':'them'} now</button>`:''}`;
+  const query=$('findQuery').value,words=searchWords(query),since=Number($('findSince').value)||0;
+  findHits=findEntries.length?searchJournal(findEntries,query,since?Date.now()-since:0):[];
+  const shown=findHits.slice(0,findLimit);
+  let html='';
+  for(let i=0;i<shown.length;i++){
+    const {e,where}=shown[i],file=findLogs.get(e.dir+e.logName),names=e.files.map(p=>p.replace(/^.*\//,'')).join(', ');
+    const prompt=e.prompt.replace(/\s+/g,' ').trim();
+    html+=`<button class="find-hit" data-hit="${i}"${file?'':' disabled'}><span class="meta"><b>${markWords(e.title||e.session||e.logName,words)}</b> · ${esc(whenText(e.t0))} · turn ${e.n} · ${esc(fmtDur(e.ms))} · ${esc(fmtTokens(e.tokens))} tok${e.errors?` · ${e.errors} failed`:''}</span><span class="asked">${markWords(prompt.length>320?prompt.slice(0,319)+'…':prompt,words)||'<i>(no prompt recorded)</i>'}</span>${where.map(w=>`<span class="where"><i>${FIND_FIELD[w.field]||esc(w.field)}</i> ${markWords(w.text,words)}</span>`).join('')}${e.files.length?`<span class="where"><i>files</i> ${e.files.length} changed: ${markWords(names.length>160?names.slice(0,159)+'…':names,words)}</span>`:''}<span class="where"><i>log</i> ${esc(e.logName)}${e.seq0?` · seq ${e.seq0}–${e.seq1}`:''}${file?'':' · the log file is not in the chosen folder'}</span></button>`;
+  }
+  if(findEntries.length){
+    const total=findHits.length;
+    html+=`<p class="find-foot">${total?`${total.toLocaleString()} turn${total===1?'':'s'}${words.length?' match':''}${since?' in that period':''}${total>shown.length?`, showing the newest ${shown.length}`:''}.`:words.length?`Nothing has ${words.map(w=>`“${esc(w)}”`).join(' and ')}${since?' in that period':''}.`:'No turns in that period.'}${total>shown.length?' <button data-findmore="1">Show more</button>':''}</p>`;
+  }
+  $('findResults').innerHTML=html;
+}
+async function findLoadFolder(files) {
+  const run=++findRun,journals=[],logs=[];
+  findEntries=[];findLogs=new Map();findMissing=[];findLimit=50;findNote='';
+  for(const f of files){if(/\.journal\.jsonl$/i.test(f.name))journals.push(f);else if(/\.log$/i.test(f.name))logs.push(f);}
+  for(const f of logs)findLogs.set(dirOf(f)+f.name,f);
+  const have=new Set();
+  for(let i=0;i<journals.length;i++){
+    const j=journals[i],logName=j.name.replace(/\.journal\.jsonl$/i,'.log');
+    findNote=`Reading journal ${i+1} of ${journals.length}…`;renderFind();
+    let text='';try{text=await j.text();}catch{}
+    if(run!==findRun)return;
+    for(const e of parseJournal(text,j.name)){e.dir=dirOf(j);e.logName=logName;findEntries.push(e);}
+    have.add(dirOf(j)+logName);
+  }
+  findMissing=logs.filter(f=>!have.has(dirOf(f)+f.name));
+  findNote='';$('findQuery').disabled=false;renderFind();$('findQuery').focus();
+}
+// Logs with no journal: read each once (only the lines a journal needs are parsed) and keep its turns in memory.
+async function findIndexMissing() {
+  const run=++findRun,todo=findMissing.slice();
+  for(let k=0;k<todo.length;k++){
+    const f=todo[k],indexer=journalIndexer(f.name),reader=f.stream().getReader(),decoder=new TextDecoder();
+    let buffer='',bytes=0,last=0;
+    try{
+      while(true){
+        const {value,done}=await reader.read();
+        if(run!==findRun){await reader.cancel();return;}
+        if(done){buffer+=decoder.decode();break;}
+        bytes+=value.byteLength;buffer+=decoder.decode(value,{stream:true});
+        let from=0,newline;
+        while((newline=buffer.indexOf('\n',from))!==-1){indexer.feed(buffer.slice(from,newline));from=newline+1;}
+        buffer=buffer.slice(from);
+        if(performance.now()-last>120){findNote=`Reading ${f.name} · ${Math.floor(bytes/Math.max(1,f.size)*100)}% · log ${k+1} of ${todo.length}`;$('findStatus').textContent=findNote;last=performance.now();await new Promise(resolve=>setTimeout(resolve,0));}
+      }
+      if(buffer)indexer.feed(buffer);
+    }catch{}finally{reader.releaseLock();}
+    for(const e of indexer.entries){e.dir=dirOf(f);e.logName=f.name;findEntries.push(e);}
+    findMissing=findMissing.filter(x=>x!==f);
+  }
+  findNote='';renderFind();
+}
+async function openHit(hit) {
+  const e=hit.e,file=findLogs.get(e.dir+e.logName);if(!file)return;
+  findRun++;findNote='';$('find').close();
+  if(loadedFile!==file||!index)await loadFile(file);
+  if(!index||loadedFile!==file)return;
+  const t=Math.max(index.start,Math.min(index.end,e.t0||index.start)),start=index.events.find(x=>x.r.t===e.t0&&x.r.seq===e.seq0);
+  const span=Math.max(2000,(e.t1||t)-t);view={t0:t-span*0.08,t1:t+span*1.08};clampView();
+  $('wfFollow').checked=true;setPlaying(false);seek(t,start?start.order:null);viewChanged();
+  $('swimDetail').textContent=`${e.title||e.logName} · turn ${e.n} · ${whenText(e.t0)} · ${e.prompt.replace(/\s+/g,' ').slice(0,160)}`;
+}
+for(const button of document.querySelectorAll('[data-find]'))button.addEventListener('click',openFind);
+$('findClose').addEventListener('click',()=>$('find').close());
+$('find').addEventListener('click',event=>{if(event.target===$('find'))$('find').close();});
+$('findDir').addEventListener('change',()=>{const files=[...$('findDir').files];$('findDir').value='';if(files.length)findLoadFolder(files);});
+$('findQuery').addEventListener('input',()=>{findLimit=50;renderFind();});
+$('findSince').addEventListener('change',()=>{findLimit=50;renderFind();});
+$('findQuery').addEventListener('keydown',event=>{if(event.key==='Enter'){const first=$('findResults').querySelector('.find-hit:not([disabled])');if(first){event.preventDefault();first.click();}}});
+$('findResults').addEventListener('click',event=>{
+  if(event.target.closest('[data-findmore]')){findLimit+=50;renderFind();return;}
+  const button=event.target.closest('[data-hit]');if(button&&findHits[Number(button.dataset.hit)])openHit(findHits[Number(button.dataset.hit)]);
+});
+$('findStatus').addEventListener('click',event=>{if(event.target.closest('[data-findindex]'))findIndexMissing();});
+document.addEventListener('keydown',event=>{
+  if(event.key!=='/'||event.ctrlKey||event.metaKey||event.altKey||$('find').open||event.target.closest?.('input,select,textarea,[contenteditable]'))return;
+  event.preventDefault();openFind();
+});
 try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time','3d','http'].includes(saved))setGraphTab(saved);}catch{}
 </script>
 </body>

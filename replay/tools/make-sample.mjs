@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const start = Date.parse('2026-11-13T09:00:00.000Z');
@@ -113,6 +115,8 @@ function status(seconds, text) {
   add(seconds, 'out', { of, ev: 'ui.status', dur: 0 });
 }
 const tool = (id, name, input) => ({ id, name, input });
+// A tool call's input as the recorder logs it: flat, with the tool's name and the call's id.
+const callData = (agentId, call) => ({ agentId, tool: call.name, tool_use_id: call.id, ...call.input });
 function toolMessages(seconds, agent, i, call, result, isError = false) {
   msg(seconds, agent, i, 'assistant', [{ type: 'tool_use', ...call }]);
   msg(seconds, agent, i + 1, 'user', [{ type: 'tool_result', tool_use_id: call.id, content: result, ...(isError ? { is_error: true } : {}) }]);
@@ -177,8 +181,10 @@ frame(0);
 add(0.2, 'git', { branch: 'main', commit: '4f1c2a9e0b7d', dirty: 0 });
 const prompt = 'Checkout sometimes shows $19.98 instead of $19.99 for three discounted items. Fix the total rounding, add a regression test, and run the checkout tests.';
 status(0.5, 'Fixing checkout rounding');
+outgoing(0.92, incoming(0.9, 'prompt.submit', { text: prompt, wait: false, origin: { kind: 'composer' } }), {});
 const submit = incoming(1, 'classic.UserPromptSubmit', { prompt, session_title: 'Fix checkout total rounding' });
 outgoing(1.02, submit, { accepted: true });
+outgoing(1.04, incoming(1.03, 'turn.start', { text: prompt, turnId: turn }), {});
 msg(1.05, main, 0, 'user', prompt);
 step(2, main, 0, 1);
 frame(2, () => {
@@ -192,7 +198,7 @@ block(7, 5, main, 0, 1, 'text', 'I’ll inspect how checkout totals are rounded,
 const read = tool('call-read-total', 'Read', { file_path: 'D:/projects/storefront/src/checkout/total.ts' });
 block(8, 7, main, 0, 2, 'tool', read);
 stop(8.2, main, 0, 'tool_use', 1260, 155);
-const readEvent = incoming(8.3, 'tool.call', { agentId: main, ...read }, main);
+const readEvent = incoming(8.3, 'tool.call', callData(main, read), main);
 outgoing(8.8, readEvent, { content: 'export const total = items => items.reduce((sum, item) => sum + Math.floor(item.price * (1 - item.discount) * 100) / 100, 0);' });
 frame(9, () => {
   agent(main, 9, { phase: 'thinking', tokens: tokens(1260, 155), toolCalls: 1 });
@@ -204,7 +210,7 @@ step(11, main, 1, 3);
 const spawn = tool('call-test-review', 'Agent', { description: 'Review rounding regression cases', prompt: 'Inspect tests/checkout.test.ts. Recommend regression cases for rounding the final total once in cents. Do not edit files.', model: 'claude-sonnet-5-5', run_in_background: true });
 block(24, 11.1, main, 1, 0, 'tool', spawn);
 stop(24.1, main, 1, 'tool_use', 1820, 190);
-const spawnEvent = incoming(24.2, 'tool.call', { agentId: main, ...spawn }, main);
+const spawnEvent = incoming(24.2, 'tool.call', callData(main, spawn), main);
 outgoing(25, spawnEvent, { agentId: worker, task_id: 'bg-test-review', status: 'running' });
 msg(25.1, worker, 0, 'user', spawn.input.prompt);
 step(25.2, worker, 0, 1);
@@ -224,7 +230,7 @@ block(36, 32.1, main, 2, 0, 'thinking', 'Keep the sum at full precision and roun
 const workerRead = tool('call-read-tests', 'Read', { file_path: 'D:/projects/storefront/tests/checkout.test.ts' });
 block(40, 35.1, worker, 0, 1, 'tool', workerRead);
 stop(40.1, worker, 0, 'tool_use', 840, 110);
-const workerReadEvent = incoming(41, 'tool.call', { agentId: worker, ...workerRead }, worker);
+const workerReadEvent = incoming(41, 'tool.call', callData(worker, workerRead), worker);
 outgoing(41.2, workerReadEvent, { content: 'Existing tests cover a single discounted item and integer totals; no fractional-cent aggregate case.' });
 frame(42, () => {
   agent(worker, 42, { phase: 'thinking', tokens: tokens(840, 110, 0), toolCalls: 1 });
@@ -238,9 +244,9 @@ block(48, 36.1, main, 2, 1, 'tool', edit);
 const editTest = tool('call-edit-test', 'Edit', { file_path: 'D:/projects/storefront/tests/checkout.test.ts', old_string: "describe('checkout total', () => {", new_string: "describe('checkout total', () => {\n  it('rounds the discounted aggregate once', () => {\n    const items = Array.from({ length: 3 }, () => ({ price: 9.99, discount: 0.333 }));\n    expect(total(items)).toBe(19.99);\n  });" });
 block(48.05, 48, main, 2, 2, 'tool', editTest);
 stop(48.1, main, 2, 'tool_use', 2490, 256);
-const editEvent = incoming(49, 'tool.call', { agentId: main, ...edit }, main);
+const editEvent = incoming(49, 'tool.call', callData(main, edit), main);
 outgoing(49.3, editEvent, { success: true, replacements: 1 });
-const editTestEvent = incoming(49.4, 'tool.call', { agentId: main, ...editTest }, main);
+const editTestEvent = incoming(49.4, 'tool.call', callData(main, editTest), main);
 outgoing(49.8, editTestEvent, { success: true, replacements: 1 });
 add(49.9, 'git', { branch: 'main', commit: '4f1c2a9e0b7d', dirty: 2 });
 frame(50, () => {
@@ -265,7 +271,7 @@ frame(60, () => {
 const badTest = tool('call-pnpm-test', 'Bash', { command: 'pnpm test:checkout', description: 'Run focused checkout regression tests', timeout: 120000 });
 block(65, 61.4, main, 3, 0, 'tool', badTest);
 stop(65.1, main, 3, 'tool_use', 2850, 93);
-const badEvent = incoming(66, 'tool.call', { agentId: main, ...badTest }, main);
+const badEvent = incoming(66, 'tool.call', callData(main, badTest), main);
 outgoing(67, badEvent, undefined, 'Error: spawn pnpm ENOENT; pnpm is not installed');
 shown(67.05, 'ui.notice', { tool_use_id: badTest.id, text: 'pnpm is not installed here; the project uses npm' });
 frame(68, () => {
@@ -291,7 +297,7 @@ step(85, main, 4, 10);
 const test = tool('call-npm-test', 'Bash', { command: 'npm test -- --run tests/checkout.test.ts', description: 'Run checkout tests in background', run_in_background: true, timeout: 120000 });
 block(95, 85.1, main, 4, 0, 'tool', test);
 stop(95.1, main, 4, 'tool_use', 3260, 122);
-const testEvent = incoming(96, 'tool.call', { agentId: main, ...test }, main);
+const testEvent = incoming(96, 'tool.call', callData(main, test), main);
 outgoing(96.2, testEvent, { task_id: 'bg-checkout-tests', status: 'running', output_file: 'D:/projects/storefront/.tmp/checkout-tests.output' });
 frame(97, () => {
   delete state.agents[worker];
@@ -312,7 +318,7 @@ block(129, 124.1, main, 5, 0, 'text', 'The total now rounds at the end. I’m wa
 const output = tool('call-test-output', 'TaskOutput', { task_id: 'bg-checkout-tests', block: true, timeout: 120000 });
 block(130, 129.1, main, 5, 1, 'tool', output);
 stop(130.1, main, 5, 'tool_use', 3620, 106);
-const outputEvent = incoming(131, 'tool.call', { agentId: main, ...output }, main);
+const outputEvent = incoming(131, 'tool.call', callData(main, output), main);
 frame(132, () => {
   agent(main, 132, { phase: 'tool', currentTool: 'TaskOutput', step: 5, tokens: tokens(15300, 922), toolCalls: 7 });
   state.turn.steps = 6;
@@ -336,7 +342,7 @@ block(155, 151.1, main, 6, 0, 'thinking', 'The focused suite passed. Check the f
 const diff = tool('call-diff', 'Bash', { command: 'git diff --check && git diff --stat', description: 'Review checkout patch', timeout: 10000 });
 block(160, 155.1, main, 6, 1, 'tool', diff);
 stop(160.1, main, 6, 'tool_use', 3870, 98);
-const diffEvent = incoming(161, 'tool.call', { agentId: main, ...diff }, main);
+const diffEvent = incoming(161, 'tool.call', callData(main, diff), main);
 outgoing(162, diffEvent, { exit_code: 0, stdout: ' src/checkout/total.ts  | 2 +-\n tests/checkout.test.ts | 9 +++++++++\n 2 files changed, 10 insertions(+), 1 deletion(-)' });
 frame(163, () => {
   agent(main, 163, { phase: 'writing', step: 6, tokens: tokens(19170, 1020), toolCalls: 8 });
@@ -352,6 +358,7 @@ const answer = 'Fixed checkout total rounding by rounding the aggregate once, an
 block(177, 170.1, main, 7, 0, 'text', answer);
 stop(177.1, main, 7, 'end_turn', 4020, 81);
 msg(178, main, 16, 'assistant', answer);
+outgoing(178.25, incoming(178.2, 'turn.complete', { answer, durationMs: 177170, reason: 'answer', turnId: turn }), {});
 shown(178.4, 'ui.notify', { text: 'Fixed checkout total rounding', title: 'Claude' });
 frame(180, () => {
   state.turn = { ...state.turn, isRunning: false, endedAt: at(178), steps: 8 };
@@ -374,9 +381,19 @@ function withoutMonitor(list) {
     return x;
   });
 }
+// The journal that goes with a log (one line per finished turn), as the recorder writes it: made here by
+// the viewer's own reader of logs, so the two cannot drift apart.
+const viewer = vm.createContext({ URL });
+vm.runInContext((await readFile(new URL('../replay.html', import.meta.url), 'utf8')).match(/<script id="core">([\s\S]*?)<\/script>/)[1], viewer);
+function journalOf(name, list) {
+  const indexer = viewer.journalIndexer(name);
+  for (const record of list) indexer.feed(JSON.stringify(record));
+  return indexer.entries.map(({ journal, ...e }) => JSON.stringify({ v: 1, ...e })).join('\n') + '\n';
+}
 await mkdir(new URL('../samples/', import.meta.url), { recursive: true });
 for (const [name, list] of [['session_sample.log', rows], ['session_sample_nomonitor.log', withoutMonitor(rows)]]) {
   const destination = new URL(`../samples/${name}`, import.meta.url);
   await writeFile(destination, list.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
-  console.log(`Wrote ${list.length} records over ${(list.at(-1).t - start) / 1000}s to ${fileURLToPath(destination)}`);
+  await writeFile(new URL(`../samples/${name.replace(/\.log$/, '.journal.jsonl')}`, import.meta.url), journalOf(name, list), 'utf8');
+  console.log(`Wrote ${list.length} records over ${(list.at(-1).t - start) / 1000}s to ${fileURLToPath(destination)}, and its journal`);
 }

@@ -18,7 +18,11 @@ Version 3 (plugin 0.8.0) adds `http` lines (one per HTTP call: both request ids,
 
 ## Find what you did
 
-Plugin 0.8.0 writes `<log name>.journal.jsonl` beside each log: one short line per finished turn with the prompt, the answer's start, files changed, commands run, agents started, tokens and where the turn is in the log. Search every session at once:
+Plugin 0.8.0 writes `<log name>.journal.jsonl` beside each log: one short line per finished turn with the prompt, the answer's start, files changed, commands run, agents started, tokens and where the turn is in the log. Search every session at once, in the viewer or from the command line.
+
+In the viewer, choose **Search sessions** (or press **/**), then **Choose log folder** and pick the folder your logs are in. The browser asks once to let the page read that folder; nothing is uploaded or written. Type words: every turn that has all of them, in any case, is listed newest first, with the words marked. Put a phrase in quotes to match it whole. The words are looked for in the prompt, the start of the answer, the changed files, the commands, the agents started and the session's title, not in the whole conversation. With no words the list is every turn, to browse; **Any time / Last 24 hours / 7 days / 30 days** narrows it. Click a turn (or press **Enter** for the first) to open its log at that turn: the timeline zooms to it and its `turn.start` event is selected. A second turn in the same log opens at once. Logs that have no journal (written before 0.8.0) are counted, and **Read them now** reads each once to list its turns in memory. The folder has to be chosen again after the page is reloaded: a browser does not keep access to it. Try it on the `samples` folder.
+
+From the command line:
 
 ```sh
 node tools/find.mjs login bug --dir "D:\logs"          # all words must match, any case

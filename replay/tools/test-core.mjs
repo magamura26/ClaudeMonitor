@@ -417,4 +417,54 @@ assert.deepEqual(plain(v2.tokens.total),plain(sample.tokens.total),'the same tok
 assert.ok(v2.waterfall.turns.every(t=>t.steps.every(x=>x.http.length===0&&x.stop.first===undefined&&x.stop.req===undefined)),'no HTTP attempts, first piece or request-id in a version 2 log');
 assert.equal(headAt(v2,v2.start).ver,undefined); assert.equal(gitAt(v2,v2.end),null);
 }
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, log version 3 (http, git, same, no frames), and ${sample.frames.length} sample frame boundaries.`);
+// Journals and the search across sessions (the same matching as tools/find.mjs).
+const { parseJournal, searchWords, searchJournal, journalIndexer } = context;
+assert.deepEqual(plain(searchWords('Login  "npm test" BUG')),['login','npm test','bug'],'a phrase in quotes is one word');
+const jl = parseJournal([
+  JSON.stringify({v:1,session:'s1',title:'Fix login',n:1,t0:1000,t1:2000,ms:1000,prompt:'The login page fails',answer:'Fixed the redirect in auth.ts',files:['src/auth.ts'],cmds:['npm test'],agents:[],tokens:10,log:'a.log',seq0:5,seq1:40}),
+  '{broken',
+  JSON.stringify({v:1,session:'s1',title:'Fix login',n:2,t0:5000,t1:6000,ms:1000,prompt:'Now add a logout button',answer:'Added it',files:[],cmds:['npm run build'],agents:['Review the button'],tokens:5,log:'a.log',seq0:41,seq1:80}),
+  JSON.stringify({title:42,files:'x',prompt:null})
+].join('\n'),'a.journal.jsonl');
+assert.equal(jl.length,3,'a broken journal line is skipped');
+assert.deepEqual(plain([jl[2].title,jl[2].files,jl[2].prompt,jl[2].t0]),['',[],'',0],'fields of the wrong type become empty');
+assert.deepEqual(plain(searchJournal(jl,'login',0).map(h=>h.e.n)),[2,1],'the title counts, newest turn first');
+assert.deepEqual(plain(searchJournal(jl,'login REDIRECT',0).map(h=>h.e.n)),[1],'all words must match, in any case');
+assert.deepEqual(plain(searchJournal(jl,'"npm test"',0).map(h=>h.e.n)),[1]);
+assert.deepEqual(plain(searchJournal(jl,'npm test',0).map(h=>h.e.n)),[1],'both words, anywhere');
+assert.deepEqual(plain(searchJournal(jl,'logout',0)[0].where),[],'a word only in the prompt has no other place to show');
+assert.deepEqual(plain(searchJournal(jl,'redirect',0)[0].where),[{field:'answer',text:'Fixed the redirect in auth.ts'}]);
+assert.deepEqual(plain(searchJournal(jl,'button',0)[0].where.map(w=>w.field)),['agents']);
+assert.equal(searchJournal(jl,'login',3000).length,1,'turns that ended before the period are left out');
+assert.equal(searchJournal(jl,'',0).length,3,'no words: every turn, to browse');
+assert.equal(searchJournal(jl,'nothing-has-this',0).length,0);
+const ix = journalIndexer('x.log');
+for (const r of [
+  {k:'head',seq:1,t:1,v:3,session:'sess',title:'Old title'},
+  {k:'in',seq:2,t:2,ev:'classic.UserPromptSubmit',data:{session_title:' New title '}},
+  {k:'in',seq:3,t:3,ev:'prompt.submit',data:{text:'<system-reminder>x</system-reminder>Fix it'}},
+  {k:'in',seq:4,t:10,ev:'turn.start',data:{turnId:'t1'}},
+  {k:'in',seq:5,t:11,ev:'tool.call',data:{tool:'Read',file_path:'/a.ts'}},
+  {k:'in',seq:6,t:12,ev:'tool.call',data:{tool:'Edit',file_path:'C:\\src\\a.ts'}},
+  {k:'in',seq:7,t:13,ev:'tool.call',data:{tool:'Edit',file_path:'C:\\src\\a.ts'}},
+  {k:'in',seq:8,t:14,ev:'tool.call',data:{tool:'Bash',command:'npm test'}},
+  {k:'in',seq:9,t:15,ev:'tool.call',data:{tool:'Agent',description:'Check it'}},
+  {k:'in',seq:10,t:16,ev:'tool.call',agent:'sub',data:{tool:'Bash',command:'ls'}},
+  {k:'stop',seq:11,t:17,agent:'main',turn:'t1',step:0,reason:'end_turn',usage:{input_tokens:5,output_tokens:7,cache_read_input_tokens:100,model:'claude-opus-5-5'}},
+  {k:'in',seq:12,t:18,ev:'turn.complete',agent:'sub',data:{answer:'sub done'}},
+  {k:'in',seq:13,t:20,ev:'turn.complete',data:{answer:'Done',durationMs:9,reason:'answer',turnId:'t1'}},
+  {k:'in',seq:14,t:30,ev:'tool.call',data:{tool:'Bash',command:'after the turn'}}
+]) ix.feed(JSON.stringify(r));
+ix.feed('{"k":"in","ev":"turn.start" broken');
+assert.deepEqual(plain(ix.entries),[{journal:'',session:'sess',title:'New title',n:1,t0:10,t1:20,ms:9,prompt:'Fix it',answer:'Done',files:['C:/src/a.ts'],cmds:['npm test','ls'],agents:['Check it'],errors:0,tokens:112,model:'claude-opus-5-5',log:'x.log',seq0:4,seq1:13}],
+  'one line per finished main turn: its prompt without reminders, edited files once, commands, agents, tokens');
+if (!process.argv[2]) {
+  const written = parseJournal(await readFile(new URL('../samples/session_sample.journal.jsonl',import.meta.url),'utf8'),'session_sample.journal.jsonl');
+  const made = journalIndexer('session_sample.log');
+  for (const r of raw) made.feed(JSON.stringify(r));
+  assert.equal(written.length,1,'the sample session is one turn');
+  assert.deepEqual(plain(made.entries.map(e=>({...e,journal:'session_sample.journal.jsonl'}))),plain(written),'the sample journal is what reading the sample log gives');
+  assert.equal(searchJournal(written,'rounding "npm test"',0).length,1,'found by a word of the prompt and a command');
+  assert.equal(searchJournal(written,'total.ts',0)[0].where.some(w=>w.field==='files'),true,'found by a changed file');
+}
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, log version 3 (http, git, same, no frames), journals and search, and ${sample.frames.length} sample frame boundaries.`);
