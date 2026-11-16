@@ -46,7 +46,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 <div class="drop-shield" aria-hidden="true">Drop recording to replay</div>
 <script id="core">
 // DOM-free recorder v2 reader. Frame replacement semantics follow ref/recorder.ts:FrameDiff.
-var LOG_KINDS = new Set(['head','in','out','err','step','block','stop','msg','frame','compact']);
+var LOG_KINDS = new Set(['head','in','out','err','step','block','stop','msg','frame','compact','http','git']);
 function isObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
 function fieldsMatch(value, spec) {
   return Object.entries(spec).every(([key,type]) => value[key] === undefined || (typeof value[key] === type && (type !== 'number' || Number.isFinite(value[key]))));

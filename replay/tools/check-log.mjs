@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
 
-const kinds = ['head', 'in', 'out', 'err', 'step', 'block', 'stop', 'msg', 'frame', 'compact'];
+const kinds = ['head', 'in', 'out', 'err', 'step', 'block', 'stop', 'msg', 'frame', 'compact', 'http', 'git'];
 const counts = Object.fromEntries(kinds.map(kind => [kind, 0]));
 const file = process.argv[2];
 if (!file || process.argv.length !== 3) {
@@ -101,7 +101,8 @@ try {
   }
   if (streamError) throw streamError;
   assert(lineNumber > 0, 'file is empty');
-  assert(counts.frame > 0, 'no frames found');
+  // A log written with "include Claude-Monitor" off has no frames: the monitor's own state is not in it.
+  if (counts.frame === 0) console.log('note: no frames (the log was written without Claude-Monitor itself)');
   console.log(`Valid log: ${lineNumber} records, ${runs} run${runs === 1 ? '' : 's'}.`);
   if (backwards) console.log(`warning: time steps back ${backwards} time${backwards === 1 ? '' : 's'} (older recorder)`);
   if (writers.length > 1) console.log(`note: ${writers.length} writers (plugin instances) in this file; ${interleaved} line${interleaved === 1 ? '' : 's'} from an earlier writer after a later one started`);

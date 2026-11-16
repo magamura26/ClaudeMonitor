@@ -12,7 +12,21 @@ Enable the Claude-Monitor plugin's `record` option. By default, recordings are w
 %USERPROFILE%\.claude\claude-monitor\session_<name>.log
 ```
 
-On other systems the default directory is `~/.claude/claude-monitor/`. The plugin's `recordDir` and `recordName` options override the directory and recording name. This viewer reads version 2 NDJSON recordings; it does not read Claude Code's own conversation JSONL files.
+On other systems the default directory is `~/.claude/claude-monitor/`. The plugin's `recordDir` and `recordName` options override the directory and recording name. This viewer reads version 2 and 3 NDJSON recordings; it does not read Claude Code's own conversation JSONL files.
+
+Version 3 (plugin 0.8.0) adds `http` lines (one per HTTP call: both request ids, status, retry count, and the size and SHA-256 of the exact request body, whose text is whole in the call's `in` line), `git` lines, and a link from each model step's `stop` line to its HTTP calls. Repeated event data is written once and referred to by `same`, the `seq` of the line that has it. The viewer loads these lines and does not draw them yet. A log written with the plugin's **Session log: include Claude-Monitor** option off has no `frame` lines, so the viewer has no monitor state to replay for it.
+
+## Find what you did
+
+Plugin 0.8.0 writes `<log name>.journal.jsonl` beside each log: one short line per finished turn with the prompt, the answer's start, files changed, commands run, agents started, tokens and where the turn is in the log. Search every session at once:
+
+```sh
+node tools/find.mjs login bug --dir "D:\logs"          # all words must match, any case
+node tools/find.mjs "npm test" --since 7d --limit 5
+node tools/find.mjs --index --dir "D:\logs"            # build journals for older logs, once
+```
+
+Without `--dir` it looks in the default log folder. Each hit shows when, the session's title, what was asked, where the words matched, and the log file with the `seq` range to open in the viewer. `--json` prints the matching journal lines.
 
 ## Controls
 
