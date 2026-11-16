@@ -4,7 +4,7 @@ import type { On } from 'claude-code'
 import { unifiedDiff } from './core/linediff'
 import { buildLive } from './core/live'
 import { classify, planAfter } from './core/ops'
-import { bodyDigest, FrameDiff, isOwnEvent, journalFileName, logFileName, parseGit, pendingLines, plainPrompt, recordHttp, safeBody, safeHttp, safeInput, safeUrl, STRING_MAX, toJson } from './core/recorder'
+import { bodyDigest, FrameDiff, isModelUrl, isOwnEvent, journalFileName, logFileName, noteModelHost, parseGit, pendingLines, plainPrompt, recordHttp, safeBody, safeHttp, safeInput, safeUrl, STRING_MAX, toJson } from './core/recorder'
 import { fluid, isCompact } from './core/layout'
 import { modelColor } from './core/style'
 import { bandSvg, cardSvg, loopAt, onceAt, pulseSvg, runs, strip } from './core/timeline'
@@ -465,6 +465,20 @@ test('credentials never reach the log: headers, auth handle, URL, environment, a
   expect(lines[2]!.url).toBe('https://auth.example.com/oauth/token?client_secret=[redacted]&state=1')
   // The hash is still of what was really sent.
   expect(lines[2]!.sha256).toBe((await bodyDigest(exchange.init.body)).sha256)
+
+  // Only a known model host with the endpoint as its path keeps its body: a look-alike URL does not.
+  expect(isModelUrl('https://api.anthropic.com/v1/messages?beta=true')).toBe(true)
+  expect(isModelUrl('https://api.anthropic.com/v1/messages/count_tokens')).toBe(true)
+  for (const fake of ['https://evil.example/v1/messages', 'https://auth.example.com/oauth/token?next=/v1/messages', 'https://auth.example.com/oauth/token#/v1/messages', 'https://api.anthropic.com.evil.example/v1/messages', 'https://user@api.anthropic.com/v1/messages', 'https://api.anthropic.com/v1/messages/../../oauth/token']) {
+    expect(isModelUrl(fake)).toBe(false)
+    expect(JSON.stringify(safeHttp({ url: fake, init: { body: JSON.stringify({ refresh_token: KEY }) } }))).not.toContain(KEY)
+  }
+  // A proxy the session is pointed at is a model host; its other paths are not model requests.
+  expect(isModelUrl('http://localhost:8080/anthropic/v1/messages')).toBe(false)
+  noteModelHost('http://localhost:8080/anthropic')
+  expect(isModelUrl('http://localhost:8080/anthropic/v1/messages?beta=true')).toBe(true)
+  expect(isModelUrl('http://localhost:8080/admin/keys')).toBe(false)
+  expect(safeUrl(`https://bob:${KEY}@x.test/a`)).toBe('https://[redacted]@x.test/a')
 
   expect(safeUrl('https://x.test/a?key=abc&q=1')).toBe('https://x.test/a?key=[redacted]&q=1')
   expect(safeBody('client_id=1&client_secret=abc&code=xyz')).toBe('client_id=1&client_secret=[redacted]&code=xyz')

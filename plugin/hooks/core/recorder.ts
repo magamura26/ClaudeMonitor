@@ -86,9 +86,11 @@ function safeRecord(v: unknown): unknown {
   return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, SECRET_NAME.test(k) && x !== undefined && x !== '' ? REDACTED : x]))
 }
 
-// A URL with the values of its credential-named parameters replaced (?key=…, &X-Amz-Signature=…).
+// A URL with a user:password before its host and the values of its credential-named parameters replaced (?key=…, &X-Amz-Signature=…).
 export function safeUrl(url: string): string {
-  return url.replace(/([?&])([^=&#]+)=([^&#]*)/g, (m, sep: string, name: string, value: string) => (SECRET_NAME.test(name) && value !== '' ? `${sep}${name}=${REDACTED}` : m))
+  return url
+    .replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#@]*@/i, `$1${REDACTED}@`)
+    .replace(/([?&])([^=&#]+)=([^&#]*)/g, (m, sep: string, name: string, value: string) => (SECRET_NAME.test(name) && value !== '' ? `${sep}${name}=${REDACTED}` : m))
 }
 
 // A body that is not a model request (a token exchange, a webhook): JSON and form fields named like a credential lose their values.
@@ -98,8 +100,22 @@ export function safeBody(body: string): string {
     .replace(/(^|&)([A-Za-z0-9_.\-[\]]+)=([^&]*)/g, (m, sep: string, name: string, value: string) => (SECRET_NAME.test(name) && value !== '' ? `${sep}${name}=${REDACTED}` : m))
 }
 
-// Requests to the model: their body is the payload the log is for, and is kept byte for byte.
-const MODEL_URL = /\/v1\/(messages|complete)(\/|\?|$)/
+// Requests to the model: their body is the payload the log is for, and is kept byte for byte. Only these:
+// a host known to serve the model API (Anthropic's, or the base URL the session is pointed at, such as a proxy),
+// and a path that ends at the Messages or Complete endpoint. Any other URL, however it is spelled, gets its body's
+// credential fields replaced.
+const modelHosts = new Set(['api.anthropic.com'])
+
+export function noteModelHost(baseUrl: unknown) {
+  const host = typeof baseUrl === 'string' ? /^https?:\/\/([^/?#@]+)(?:[/?#]|$)/i.exec(baseUrl.trim())?.[1]?.toLowerCase() : undefined
+  if (host !== undefined) modelHosts.add(host)
+}
+
+export function isModelUrl(url: string): boolean {
+  const m = /^https?:\/\/([^/?#]+)([^?#]*)/i.exec(url)
+  if (m === null) return false
+  return modelHosts.has(m[1]!.toLowerCase()) && /\/v1\/(messages(\/count_tokens)?|complete)\/?$/.test(m[2]!)
+}
 
 // An HTTP call's input as the log keeps it: credentials out of the URL, the headers, the session's auth handle
 // and, for anything but a model request, the body.
@@ -107,7 +123,7 @@ export function safeHttp(e: unknown): unknown {
   const d = obj(e)
   const init = obj(d.init)
   const url = String(d.url ?? '')
-  const body = typeof init.body === 'string' && !MODEL_URL.test(url) ? safeBody(init.body) : init.body
+  const body = typeof init.body === 'string' && !isModelUrl(url) ? safeBody(init.body) : init.body
   return {
     ...d,
     url: safeUrl(url),
@@ -298,6 +314,7 @@ let flushedAt = 0
 let failures = 0
 let title: string | undefined
 let isWindows: boolean | undefined
+let hasBaseUrl = false
 const diff = new FrameDiff()
 const onceSeq = new Map<string, number>()
 const seenMessages = new Map<string, number>()
@@ -636,13 +653,13 @@ export async function recordHttp($: Pick<EngineInterface, 'clock'>, e: unknown, 
   const url = String(d.url ?? '')
   const body = typeof init.body === 'string' ? init.body : undefined
   const t0 = await $.clock.now()
-  const isModel = MODEL_URL.test(url)
+  const isModel = isModelUrl(url)
   const logged = safeHttp(e)
   push({ k: 'in', t: t0, ev: 'http.fetch', data: logged }, Number.POSITIVE_INFINITY)
   const of = seq
   const retry = Number(sent('x-stainless-retry-count') ?? 0) || 0
   const model = body === undefined ? undefined : /"model"\s*:\s*"([^"]+)"/.exec(body.slice(0, 4_000))?.[1]
-  const step = /\/v1\/messages(\?|$)/.test(url) ? stepFor(model, retry > 0) : undefined
+  const step = isModel && /\/v1\/messages\/?(\?|$)/.test(url) ? stepFor(model, retry > 0) : undefined
   step?.http.push(of)
   const digest = body === undefined ? undefined : bodyDigest(body).catch(() => undefined)
   const line = async (t: number, more: Record<string, unknown>) => {
@@ -703,6 +720,11 @@ export function recorder(on: On, s: Switches) {
     }
     if (!s.recordSelf && isOwnEvent(ev, e)) return next(e)
     if (ev === 'http.fetch') {
+      // The base URL the session sends model requests to (a proxy), read once: its /v1/messages is a model request too.
+      if (!hasBaseUrl) {
+        hasBaseUrl = true
+        noteModelHost(await $.env.get('ANTHROPIC_BASE_URL').catch(() => undefined))
+      }
       const out = await recordHttp($, e, next as (e: unknown) => unknown)
       await recordTick($, s, await $.clock.now()).catch(() => undefined)
       return out
