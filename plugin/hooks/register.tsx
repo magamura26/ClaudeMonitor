@@ -42,11 +42,11 @@ function deckStatus(s: Switches, options: Readonly<Record<string, unknown>>): st
     return `  ${isOn ? 'on ' : 'off'}  ${f}${note}`
   })
   return [
-    'agentdeck switches:',
+    'Definitive Claude Monitor switches:',
     ...rows,
     `  density: ${s.density}`,
     `  log folder: ${s.recordDir || '<home>/.claude/claude-monitor'}${recordPath() !== undefined ? ` (now writing ${recordPath()})` : ''}`,
-    `  log keeps Claude-Monitor itself: ${s.recordSelf ? 'yes' : 'no'}`,
+    `  log keeps Definitive Claude Monitor itself: ${s.recordSelf ? 'yes' : 'no'}`,
     `  animation: ${s.motion}`,
     '',
     'Change one: /deck <feature> on|off',
@@ -67,16 +67,16 @@ function tabCommands(s: Switches): { name: string; tab: DeckTab; description: st
   const out: { name: string; tab: DeckTab; description: string }[] = []
   if (s.agents) {
     out.push(
-      { name: 'crew', tab: 'agents', description: 'agentdeck: agents with their phase, model, tokens and calls' },
-      { name: 'flow', tab: 'agents', description: 'agentdeck: agent tree' },
-      { name: 'procs', tab: 'procs', description: 'agentdeck: background shells, monitors, agents and crons' },
-      { name: 'cmds', tab: 'cmds', description: 'agentdeck: every shell command this session' },
+      { name: 'crew', tab: 'agents', description: 'Definitive Claude Monitor: agents with their phase, model, tokens and calls' },
+      { name: 'flow', tab: 'agents', description: 'Definitive Claude Monitor: agent tree' },
+      { name: 'procs', tab: 'procs', description: 'Definitive Claude Monitor: background shells, monitors, agents and crons' },
+      { name: 'cmds', tab: 'cmds', description: 'Definitive Claude Monitor: every shell command this session' },
     )
   }
-  if (s.filetree) out.push({ name: 'files', tab: 'files', description: 'agentdeck: files read, changed and searched this session' })
-  if (s.cctop) out.push({ name: 'cctop', tab: 'top', description: 'agentdeck: btop-style dashboard of tokens, calls, CPU and memory' })
+  if (s.filetree) out.push({ name: 'files', tab: 'files', description: 'Definitive Claude Monitor: files read, changed and searched this session' })
+  if (s.cctop) out.push({ name: 'cctop', tab: 'top', description: 'Definitive Claude Monitor: btop-style dashboard of tokens, calls, CPU and memory' })
   // Not "usage": the app has a built-in /usage and refuses the name.
-  if (s.agents) out.push({ name: 'deckusage', tab: 'usage', description: 'agentdeck: tokens, calls and time this session, by activity, model, tool and agent' })
+  if (s.agents) out.push({ name: 'deckusage', tab: 'usage', description: 'Definitive Claude Monitor: tokens, calls and time this session, by activity, model, tool and agent' })
   return out
 }
 
@@ -105,18 +105,18 @@ export const register: Register = (on, options) => {
     }
     await add({
       name: 'deck',
-      description: 'agentdeck: open Claude-Monitor, or /deck status, or /deck <feature> on|off',
+      description: 'Definitive Claude Monitor: open Definitive Claude Monitor, or /deck status, or /deck <feature> on|off',
       argumentHint: '[status | <feature> on|off]',
     })
     for (const c of commands) await add({ name: c.name, description: c.description })
-    if (refused.length > 0) $.ui.toast(`Claude-Monitor: the app refused ${refused.join(', ')}.`)
+    if (refused.length > 0) $.ui.toast(`Definitive Claude Monitor: the app refused ${refused.join(', ')}.`)
     return next(e)
   })
 
   for (const c of commands) {
     on('command.run', { command: c.name }, async $ => {
       await openDeck($, c.tab)
-      return { text: `Claude-Monitor opened (${c.tab}).` }
+      return { text: `Definitive Claude Monitor opened (${c.tab}).` }
     })
   }
 
@@ -125,7 +125,7 @@ export const register: Register = (on, options) => {
     if (first === undefined) {
       if (!hasDeck(s)) return { text: deckStatus(s, options) }
       await openDeck($, 'live')
-      return { text: 'Claude-Monitor opened. /deck status lists the switches.' }
+      return { text: 'Definitive Claude Monitor opened. /deck status lists the switches.' }
     }
     if (first === 'status') return { text: deckStatus(s, options) }
     return { text: await flip($, first, rest[0] ?? '') }

@@ -125,7 +125,7 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
       ) : (
         <Text {...t}>{tiles.map(x => `${x.label} ${x.value}`).join(' · ')}</Text>
       )}
-      {tokens === 0 && calls === 0 && k.notice('nousage', 'Usage builds up from the next model reply and tool call on. Figures cover this session since Claude-Monitor loaded.')}
+      {tokens === 0 && calls === 0 && k.notice('nousage', 'Usage builds up from the next model reply and tool call on. Figures cover this session since Definitive Claude Monitor loaded.')}
 
       {k.label('By activity', `${st.turns} turns`)}
       {Svg !== undefined && acts.length > 0 && <Svg key="shares" source={sharesSrc} width={svgSize(sharesSrc)?.width} height={svgSize(sharesSrc)?.height} alt={acts.map(x => `${x.a} ${pct(x.tokens || x.turns, tokens || st.turns)}`).join(', ')} />}

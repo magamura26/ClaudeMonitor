@@ -34,7 +34,7 @@ const TASK_GLYPH: Record<string, string> = { shell: '▶', monitor: '◎', subag
 
 export async function openDeck($: EngineInterface, tab?: DeckTab) {
   if (tab !== undefined) await update($, deckTab, () => tab)
-  await $.ui.open({ id: DECK_PANE, title: 'Claude-Monitor' })
+  await $.ui.open({ id: DECK_PANE, title: 'Definitive Claude Monitor' })
 }
 
 export async function isDeckOn($: EngineInterface, tab: DeckTab): Promise<boolean> {

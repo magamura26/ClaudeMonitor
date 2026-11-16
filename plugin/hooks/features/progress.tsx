@@ -55,7 +55,7 @@ export function progressBand(on: On, s: Switches) {
               <Text color={color}>●</Text> {clip(hud.title, 60)}{' '}
               <Text dimColor>
                 {hud.detail}
-                {current !== undefined ? ` · ${clip(current.content, 40)}` : ''} · open Claude-Monitor
+                {current !== undefined ? ` · ${clip(current.content, 40)}` : ''} · open Definitive Claude Monitor
               </Text>
             </Button>
             <Button key="layout" label={drawing.compact ? 'Wide' : 'Compact'} plain dimColor onPress={flip} />

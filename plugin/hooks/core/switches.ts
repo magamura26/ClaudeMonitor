@@ -16,7 +16,7 @@ export type Switches = Record<Feature, boolean> & {
   cctopSampleMs: number
   recordDir: string
   recordName: string
-  // Whether the session log also keeps what Claude-Monitor itself shows and does.
+  // Whether the session log also keeps what Definitive Claude Monitor itself shows and does.
   recordSelf: boolean
   motion: 'off' | 'subtle' | 'full'
 }

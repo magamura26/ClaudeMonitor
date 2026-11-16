@@ -479,6 +479,8 @@ test('credentials never reach the log: headers, auth handle, URL, environment, a
   expect(isModelUrl('http://localhost:8080/anthropic/v1/messages?beta=true')).toBe(true)
   expect(isModelUrl('http://localhost:8080/admin/keys')).toBe(false)
   expect(safeUrl(`https://bob:${KEY}@x.test/a`)).toBe('https://[redacted]@x.test/a')
+  expect(safeUrl(`https://bob:p@ss@${KEY}@x.test/a?b=c@d`)).toBe('https://[redacted]@x.test/a?b=c@d')
+  expect(safeUrl('https://x.test/a@b')).toBe('https://x.test/a@b')
 
   expect(safeUrl('https://x.test/a?key=abc&q=1')).toBe('https://x.test/a?key=[redacted]&q=1')
   expect(safeBody('client_id=1&client_secret=abc&code=xyz')).toBe('client_id=1&client_secret=[redacted]&code=xyz')
@@ -509,7 +511,7 @@ test('session log writes a journal line per turn, beside the log', { options: { 
   expect(journal[0]!.log).toBe('cmom_abcdef12.log')
 })
 
-test('session log without Claude-Monitor itself has no frames', { options: { ...ALL_ON, record: true, recordSelf: false, recordDir: '/logs3', recordName: 'quiet' } }, async ($, on) => {
+test('session log without Definitive Claude Monitor itself has no frames', { options: { ...ALL_ON, record: true, recordSelf: false, recordDir: '/logs3', recordName: 'quiet' } }, async ($, on) => {
   answerTools(on)
   const sink = logSink(on)
   await $.turn.start({ text: 'go', turnId: 't1' } as never)
@@ -524,7 +526,7 @@ test('the log tells its own doing from the session and reads git and prompts', a
   expect(isOwnEvent('command.register', { name: 'deck' })).toBe(true)
   expect(isOwnEvent('command.register', { name: 'review' })).toBe(false)
   expect(isOwnEvent('ui.press', { plugin: 'agentdeck', element: 'tab:top' })).toBe(true)
-  expect(isOwnEvent('ui.toast', { text: 'agentdeck: Main loop made the same Read call 3 times in a row.' })).toBe(true)
+  expect(isOwnEvent('ui.toast', { text: 'Definitive Claude Monitor: Main loop made the same Read call 3 times in a row.' })).toBe(true)
   expect(isOwnEvent('ui.toast', { text: 'Copied' })).toBe(false)
   expect(isOwnEvent('tool.call', { tool: 'Read' })).toBe(false)
   expect(parseGit('# branch.oid 0123456789abcdef0123\n# branch.head feature/x\n1 .M N... a.ts\n? new.ts\n')).toEqual({ branch: 'feature/x', commit: '0123456789ab', dirty: 2 })

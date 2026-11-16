@@ -1,4 +1,4 @@
-// Claude-Monitor's interface kit: one look for every tab. Section labels, notices, toolbars and a data grid,
+// Definitive Claude Monitor's interface kit: one look for every tab. Section labels, notices, toolbars and a data grid,
 // drawn with the surface's own elements so the terminal and the desktop both get them.
 import type { BoxProps, ButtonProps, ElementConstructor, RenderSurface, TextProps } from 'claude-code'
 

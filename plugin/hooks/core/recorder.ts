@@ -23,7 +23,7 @@
 //                                                              sent (prompts, tool results, subagent tasks
 //                                                              and answers), each logged once
 //   git    {k,seq,t,branch?,commit?,dirty}                     the working copy, when it changed
-//   frame  {k,seq,t,key?,set?,agents?,ops?,say?}               what Claude-Monitor shows: a keyframe every
+//   frame  {k,seq,t,key?,set?,agents?,ops?,say?}               what Definitive Claude Monitor shows: a keyframe every
 //                                                              minute, else what changed that second
 //
 // Strings over STRING_MAX characters are cut, with the cut length noted in place; an HTTP request body never is.
@@ -68,9 +68,9 @@ const ONCE_IN = new Set(['tool.describe', 'agent.offer', 'command.register', 'pr
 const ONCE_OUT = new Set(['prompt.compose', 'tool.describe', 'agent.offer', 'command.register', 'prompt.section', 'attribution.text'])
 const ONCE_MAX = 5_000
 
-// What is Claude-Monitor's own doing rather than the session's: left out when the log excludes the monitor.
+// What is Definitive Claude Monitor's own doing rather than the session's: left out when the log excludes the monitor.
 const OWN_COMMANDS = new Set(['deck', 'crew', 'flow', 'procs', 'cmds', 'files', 'cctop', 'deckusage'])
-const OWN_TOAST = /^(agentdeck:|Claude-Monitor|Session log:|Command copied$)/
+const OWN_TOAST = /^(agentdeck:|Definitive Claude Monitor|Claude-Monitor|Session log:|Command copied$)/
 const OWN_NOTIFY = /^(Done: |Agent done: |Background )/
 
 const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
@@ -89,7 +89,8 @@ function safeRecord(v: unknown): unknown {
 // A URL with a user:password before its host and the values of its credential-named parameters replaced (?key=…, &X-Amz-Signature=…).
 export function safeUrl(url: string): string {
   return url
-    .replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#@]*@/i, `$1${REDACTED}@`)
+    // Greedy: a password may itself hold an @, so everything up to the last one before the path goes.
+    .replace(/^(\s*[a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i, `$1${REDACTED}@`)
     .replace(/([?&])([^=&#]+)=([^&#]*)/g, (m, sep: string, name: string, value: string) => (SECRET_NAME.test(name) && value !== '' ? `${sep}${name}=${REDACTED}` : m))
 }
 

@@ -26,7 +26,7 @@ export async function fileTreeStart($: EngineInterface) {
 }
 
 async function sessionDiff($: EngineInterface, path: string, base: DeckBaseline | undefined): Promise<string> {
-  if (base === undefined) return 'No baseline: the file was changed before agentdeck loaded.'
+  if (base === undefined) return 'No baseline: the file was changed before Definitive Claude Monitor loaded.'
   if (base.isTooLarge) return 'File over 512 KB when first changed: no diff kept.'
   let now = ''
   try {
