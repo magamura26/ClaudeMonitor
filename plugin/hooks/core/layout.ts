@@ -4,6 +4,7 @@ import type { EngineInterface } from 'claude-code'
 import type { BandLayout } from '../../types'
 import type { Switches } from './switches'
 import { bandSvg, cardSvg } from './timeline'
+import type { Motion } from './timeline'
 import type { Live } from './live'
 
 // The layout the person picked with the band's toggle; null follows the option.
@@ -25,10 +26,10 @@ export const isCompact = (mode: BandLayout, widthPx: number) => mode === 'compac
 
 // The activity drawing for a width: the wide row or the three-row card.
 // `fill` (the pane): the card takes the whole width instead of staying square-ish.
-export function activitySvg(live: Live, mode: BandLayout, widthPx: number, wideHeight = 64, windowMs = 60_000, fill = false): { source: string; compact: boolean } {
+export function activitySvg(live: Live, mode: BandLayout, widthPx: number, wideHeight = 64, windowMs = 60_000, fill = false, motion: Motion = 'full'): { source: string; compact: boolean } {
   const out = isCompact(mode, widthPx)
-    ? { source: cardSvg(live.hud, live.lanes, live.now, fill ? widthPx : Math.min(CARD_MAX, widthPx), windowMs), compact: true }
-    : { source: bandSvg(live.hud, live.lanes, live.now, widthPx, wideHeight, windowMs), compact: false }
+    ? { source: cardSvg(live.hud, live.lanes, live.now, fill ? widthPx : Math.min(CARD_MAX, widthPx), windowMs, motion), compact: true }
+    : { source: bandSvg(live.hud, live.lanes, live.now, widthPx, wideHeight, windowMs, motion), compact: false }
   return out
 }
 

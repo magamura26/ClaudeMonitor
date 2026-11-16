@@ -46,10 +46,12 @@ function deckStatus(s: Switches, options: Readonly<Record<string, unknown>>): st
     ...rows,
     `  density: ${s.density}`,
     `  log folder: ${s.recordDir || '<home>/.claude/claude-monitor'}${recordPath() !== undefined ? ` (now writing ${recordPath()})` : ''}`,
+    `  log keeps Claude-Monitor itself: ${s.recordSelf ? 'yes' : 'no'}`,
+    `  animation: ${s.motion}`,
     '',
     'Change one: /deck <feature> on|off',
     'Open the deck: /deck (Live), /crew or /flow (Agents), /procs, /cmds, /files, /cctop, /deckusage',
-    'Session log: /deck record on|off (session_[name].log in the log folder)',
+    'Session log: /deck record on|off (session_[name].log in the log folder, with a .journal.jsonl of one line per turn)',
   ].join('\n')
 }
 

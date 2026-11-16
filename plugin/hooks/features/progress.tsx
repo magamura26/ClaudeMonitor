@@ -45,7 +45,7 @@ export function progressBand(on: On, s: Switches) {
       const { Box, Button, Svg, Text } = $.ui.resolve(e)
       const width = Math.max(320, Math.min(1600, e.props.bodyColumns * PX_PER_CELL))
       const alt = `${hud.title}. ${hud.detail}.${total > 0 ? ` Plan ${done} of ${total}.` : ''}`
-      const drawing = activitySvg(live, await layoutMode($, s), width)
+      const drawing = activitySvg(live, await layoutMode($, s), width, 64, 60_000, false, s.motion)
       const flip = () => update($, bandLayout, () => (drawing.compact ? 'wide' : 'compact'))
       return (
         <Box flexDirection="column">

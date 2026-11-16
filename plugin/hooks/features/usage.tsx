@@ -7,8 +7,9 @@ import { agentName } from '../core/live'
 import { MAIN } from '../core/state'
 import { fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, rowText, shortModel, totalTokens } from '../core/style'
 import type { Switches } from '../core/switches'
-import { tilesSvg } from './cctop'
-import type { Tile } from './cctop'
+import { tilesSvg, tween, TWEEN_S } from './cctop'
+import type { Fx, Tile } from './cctop'
+import { loopAt } from '../core/timeline'
 import { kit, svgSize } from './kit'
 
 const stats = atom({ plugin: 'agentdeck', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as DeckStats)
@@ -32,6 +33,35 @@ export const ACTIVITY_COLOR: Record<string, string> = {
 export function shareBar(part: number, whole: number, width = 10): string {
   const n = whole <= 0 ? 0 : Math.round((part / whole) * width)
   return '█'.repeat(n) + '·'.repeat(Math.max(0, width - n))
+}
+
+// The shares of a whole as one bar: a colored segment each, revealed from the left the first time, a light crossing it after.
+export function sharesSvg(parts: readonly { label: string; value: number; color: string }[], width: number, fx?: Fx): string {
+  const W = Math.round(Math.max(120, width))
+  const H = 12
+  const whole = parts.reduce((n, p) => n + Math.max(0, p.value), 0)
+  const id = `us${W}`
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`]
+  const moves = fx !== undefined && fx.motion !== 'off'
+  const reveal = moves ? tween('shares', 1, fx.now).begin : undefined
+  out.push(
+    `<defs><clipPath id="${id}"><rect x="0" y="1" width="${W}" height="${H - 2}" rx="5">${reveal === undefined ? '' : `<animate attributeName="width" from="0" to="${W}" dur="${TWEEN_S}s" begin="${reveal}" fill="freeze"/>`}</rect></clipPath></defs>`,
+    `<rect x="0" y="1" width="${W}" height="${H - 2}" rx="5" fill="#ffffff" fill-opacity=".07"/>`,
+    `<g clip-path="url(#${id})">`,
+  )
+  let x = 0
+  for (const p of parts) {
+    const w = whole <= 0 ? 0 : (Math.max(0, p.value) / whole) * W
+    if (w <= 0) continue
+    out.push(`<rect x="${Math.round(x * 10) / 10}" y="1" width="${Math.max(1, Math.round((w - 1) * 10) / 10)}" height="${H - 2}" fill="${p.color}"><title>${p.label.replace(/[&<>]/g, '')}</title></rect>`)
+    x += w
+  }
+  if (moves && fx.motion === 'full' && whole > 0) {
+    const sw = Math.max(40, W * 0.18)
+    out.push(`<rect x="${-sw}" y="1" width="${Math.round(sw)}" height="${H - 2}" fill="#ffffff" fill-opacity=".28"><animate attributeName="x" values="${-Math.round(sw)};${W}" dur="3.2s" begin="${loopAt(fx.now, 3.2)}" repeatCount="indefinite"/></rect>`)
+  }
+  out.push('</g></svg>')
+  return out.join('')
 }
 
 const pct = (part: number, whole: number) => (whole <= 0 ? '—' : `${Math.round((part / whole) * 100)}%`)
@@ -70,8 +100,11 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
     { label: 'avg turn', value: st.turns === 0 ? '—' : fmtAge(turnMs / st.turns), values: [], color: '#22d3ee' },
     { label: 'context', value: u.contextPct === undefined ? '—' : `${u.contextPct.toFixed(0)}%`, values: [], color: '#a78bfa', gauge: u.contextPct ?? 0 },
   ]
-  const tilesSrc = tilesSvg(tiles, Math.max(280, Math.min(1600, (cols - 1) * 7.8)))
+  const fx: Fx = { now: await $.clock.now(), motion: s.motion }
+  const px = Math.max(280, Math.min(1600, (cols - 1) * 7.8))
+  const tilesSrc = tilesSvg(tiles, px, fx)
   const size = svgSize(tilesSrc)
+  const sharesSrc = sharesSvg(acts.map(x => ({ label: x.a, value: x.tokens || x.turns, color: ACTIVITY_COLOR[x.a] ?? '#94a3b8' })), px, fx)
 
   // The slowest finished calls and the calls made most often with the same input, from the recent list.
   const slow = list.filter(o => o.endedAt !== undefined).sort((a, b) => b.endedAt! - b.startedAt - (a.endedAt! - a.startedAt)).slice(0, 6)
@@ -95,6 +128,7 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
       {tokens === 0 && calls === 0 && k.notice('nousage', 'Usage builds up from the next model reply and tool call on. Figures cover this session since Claude-Monitor loaded.')}
 
       {k.label('By activity', `${st.turns} turns`)}
+      {Svg !== undefined && acts.length > 0 && <Svg key="shares" source={sharesSrc} width={svgSize(sharesSrc)?.width} height={svgSize(sharesSrc)?.height} alt={acts.map(x => `${x.a} ${pct(x.tokens || x.turns, tokens || st.turns)}`).join(', ')} />}
       {k.grid({
         key: 'acts',
         empty: 'Each finished turn is filed under what it mostly did: coding, debugging, testing, exploration…',

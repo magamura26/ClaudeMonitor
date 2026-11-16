@@ -257,7 +257,7 @@ export function collect(on: On, s: Switches) {
         await notifyTurn($, s, e, description)
       }
       const out = await next(e)
-      if (s.record) await recordTurnEnd($, s, e.agentId)
+      if (s.record) await recordTurnEnd($, s, e)
       return out
     }).catch(($, e, next) => next(e))
   }

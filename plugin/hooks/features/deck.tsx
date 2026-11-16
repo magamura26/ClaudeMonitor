@@ -9,6 +9,7 @@ import { planCounts } from '../core/ops'
 import { MAIN } from '../core/state'
 import { clip, fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, PHASE_COLOR, PHASE_LABEL, rowText, shortModel, spinner, totalTokens } from '../core/style'
 import type { Switches } from '../core/switches'
+import { pulseSvg } from '../core/timeline'
 import { cctopBody } from './cctop'
 import { kit, svgSize } from './kit'
 import { usageBody } from './usage'
@@ -135,7 +136,7 @@ export function deckPane(on: On, s: Switches) {
       const { done, total } = planCounts(live.plan)
       // The pane's width in pixels, from its columns; the drawing is made at it and given exactly that box.
       const width = Math.max(280, Math.min(1600, (cols - 1) * PX_PER_CELL))
-      const drawing = activitySvg(live, await layoutMode($, s, 'pane'), width, Math.min(140, 40 + live.lanes.length * 18), 120_000, true)
+      const drawing = activitySvg(live, await layoutMode($, s, 'pane'), width, Math.min(140, 40 + live.lanes.length * 18), 120_000, true, s.motion)
       const size = svgSize(drawing.source)
       return (
         <Box key="live" flexDirection="column" gap={1}>
@@ -267,6 +268,7 @@ export function deckPane(on: On, s: Switches) {
                     ◆ {shortModel(model) || 'model ?'}
                   </Text>
                 </Button>
+                {isLive && Svg !== undefined && s.motion !== 'off' && <Svg key={`pl:${id}`} source={pulseSvg(mColor, (cols - depth * 2 - 5) * PX_PER_CELL, now, s.motion)} width={Math.round(Math.max(60, (cols - depth * 2 - 5) * PX_PER_CELL))} height={4} alt="working" />}
                 <Box flexDirection="row" gap={2} flexWrap="wrap">
                   {field('type', type)}
                   {field('status', status, STATUS_COLOR[status])}

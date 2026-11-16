@@ -16,6 +16,9 @@ export type Switches = Record<Feature, boolean> & {
   cctopSampleMs: number
   recordDir: string
   recordName: string
+  // Whether the session log also keeps what Claude-Monitor itself shows and does.
+  recordSelf: boolean
+  motion: 'off' | 'subtle' | 'full'
 }
 
 const num = (v: unknown, fallback: number, min = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, v) : fallback)
@@ -38,6 +41,8 @@ export function readSwitches(options: PluginOptions): Switches {
     cctopSampleMs: num(options.cctopSampleMs, 2000, 1000),
     recordDir: typeof options.recordDir === 'string' ? options.recordDir.trim() : '',
     recordName: typeof options.recordName === 'string' ? options.recordName.trim() : '',
+    recordSelf: options.recordSelf !== false,
+    motion: options.motion === 'off' || options.motion === 'subtle' ? options.motion : 'full',
   }
 }
 

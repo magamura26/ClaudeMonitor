@@ -112,6 +112,7 @@ export function buildLive(state: DeckState, now: number, windowMs = 60_000, maxL
         { label: 'agents', value: String(subagentsRunning) },
         { label: 'procs', value: String(procsRunning) },
       ],
+      doneAt: t.isRunning ? undefined : t.endedAt,
     },
     running,
     subagentsRunning,

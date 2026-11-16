@@ -4,14 +4,14 @@ import type { On } from 'claude-code'
 import { unifiedDiff } from './core/linediff'
 import { buildLive } from './core/live'
 import { classify, planAfter } from './core/ops'
-import { FrameDiff, logFileName, STRING_MAX, toJson } from './core/recorder'
+import { bodyDigest, FrameDiff, isOwnEvent, journalFileName, logFileName, parseGit, pendingLines, plainPrompt, recordHttp, safeBody, safeHttp, safeInput, safeUrl, STRING_MAX, toJson } from './core/recorder'
 import { fluid, isCompact } from './core/layout'
 import { modelColor } from './core/style'
-import { bandSvg, cardSvg, runs, strip } from './core/timeline'
-import { spark, tilesSvg } from './features/cctop'
+import { bandSvg, cardSvg, loopAt, onceAt, pulseSvg, runs, strip } from './core/timeline'
+import { spark, tilesSvg, tween } from './features/cctop'
 import { classifyTurn } from './core/stats'
 import { svgSize } from './features/kit'
-import { shareBar } from './features/usage'
+import { shareBar, sharesSvg } from './features/usage'
 import { planBar } from './features/progress'
 import type { DeckAgent, DeckOp } from '../types'
 
@@ -388,6 +388,180 @@ for (const tabStyle of ['underline', 'boxed'] as const) {
     }
   })
 }
+
+// Stands beneath the recorder: the files it appends to, by path, and the working copy git reports.
+function logSink(on: On) {
+  const files: Record<string, string> = {}
+  on('session.id', () => ({ value: 'abcdef123456' }) as never)
+  on('store.get', () => ({ value: undefined }) as never)
+  on('store.set', () => ({ value: undefined }) as never)
+  on('env.get', () => ({ value: undefined }) as never)
+  on('fs.exists', () => ({ value: false }) as never)
+  on('fs.write', () => ({ value: undefined }) as never)
+  on('session.messages', () => ({ value: [] }) as never)
+  on('process.run', ($, e) => {
+    const file = e.init?.env?.CM_LOG?.replace(/\\/g, '/')
+    if (file !== undefined) files[file] = (files[file] ?? '') + (e.init?.stdin ?? '')
+    return { value: { exitCode: 0, stdout: '# branch.oid abcdef0123456789\n# branch.head main\n1 .M N... a.ts\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as never
+  })
+  const lines = (suffix: string) =>
+    Object.entries(files)
+      .filter(([f]) => f.endsWith(suffix))
+      .flatMap(([, text]) => text.trim().split('\n'))
+      .filter(Boolean)
+      .map(l => JSON.parse(l) as Record<string, unknown>)
+  return { files, lines }
+}
+
+test('an HTTP call is logged with its body whole, its hash and both request ids', async () => {
+  const body = JSON.stringify({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'x'.repeat(STRING_MAX + 10) }] })
+  let now = 5_000
+  const clock = { now: async () => (now += 40) }
+  const call = { url: 'https://api.anthropic.com/v1/messages?beta=true', init: { method: 'POST', headers: { 'X-Client-Request-Id': 'cid-1', 'x-stainless-retry-count': '1' }, body } }
+  const before = pendingLines().length
+  await recordHttp({ clock } as never, call, async () => ({ value: { status: 200, ok: true, headers: { 'request-id': 'req_42' }, text: '', isStreaming: true } }))
+  await recordHttp({ clock } as never, call, async () => Promise.reject(new Error('ECONNRESET'))).catch(() => undefined)
+  const lines = pendingLines().slice(before).map(l => JSON.parse(l) as Record<string, unknown>)
+  expect(lines.map(l => l.k)).toEqual(['in', 'out', 'http', 'in', 'err', 'http'])
+  const sent = lines[0] as { seq: number; data: { init: { body: string } } }
+  expect(sent.data.init.body).toBe(body)
+  const http = lines[2]!
+  expect(http.of).toBe(sent.seq)
+  expect(http.id).toBe('req_42')
+  expect(http.cid).toBe('cid-1')
+  expect(http.retry).toBe(1)
+  expect(http.status).toBe(200)
+  expect(http.stream).toBe(true)
+  expect(http.model).toBe('claude-opus-5-5')
+  expect(http.chars).toBe(body.length)
+  expect(http.bytes).toBe(body.length)
+  expect(http.sha256).toBe((await bodyDigest(body)).sha256)
+  expect(String(http.sha256)).toMatch(/^[0-9a-f]{64}$/)
+  expect(lines[5]!.error).toContain('ECONNRESET')
+  expect(lines[5]!.status).toBe(undefined)
+})
+
+test('credentials never reach the log: headers, auth handle, URL, environment, and non-model bodies', async () => {
+  const KEY = 'sk-live-0123456789abcdef'
+  const model = { url: 'https://api.anthropic.com/v1/messages?beta=true', init: { method: 'POST', auth: 'sess_0123456789abcdef', headers: { Authorization: `Bearer ${KEY}`, 'X-Api-Key': KEY, Cookie: `sid=${KEY}`, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'my token is fine here' }], metadata: { api_key: 'kept: a model body is logged as sent' } }) } }
+  const safe = safeHttp(model) as typeof model
+  expect(JSON.stringify(safe)).not.toContain(KEY)
+  expect(safe.init.auth).toBe('[redacted]')
+  expect(safe.init.headers.Authorization).toBe('[redacted]')
+  expect(safe.init.headers['anthropic-version']).toBe('2023-06-01')
+  expect(safe.init.body).toBe(model.init.body)
+
+  // Anything else (a token exchange) loses the credential fields of its body, and of its reply.
+  const exchange = { url: `https://auth.example.com/oauth/token?client_secret=${KEY}&state=1`, init: { method: 'POST', body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: KEY, scope: 'read' }) } }
+  const before = pendingLines().length
+  await recordHttp({ clock: { now: async () => 7_000 } } as never, exchange, async () => ({ value: { status: 200, ok: true, headers: { 'Set-Cookie': `s=${KEY}`, 'anthropic-ratelimit-tokens-remaining': '900' }, text: JSON.stringify({ access_token: KEY, expires_in: 3600 }) } }))
+  const written = pendingLines().slice(before)
+  expect(written.join('\n')).not.toContain(KEY)
+  const lines = written.map(l => JSON.parse(l) as Record<string, unknown>)
+  expect(JSON.stringify(lines[0])).toContain('"grant_type\\":\\"refresh_token\\"')
+  expect(JSON.stringify(lines[1])).toContain('"anthropic-ratelimit-tokens-remaining":"900"')
+  expect(JSON.stringify(lines[1])).toContain('expires_in')
+  expect(lines[2]!.redacted).toBe(true)
+  expect(lines[2]!.url).toBe('https://auth.example.com/oauth/token?client_secret=[redacted]&state=1')
+  // The hash is still of what was really sent.
+  expect(lines[2]!.sha256).toBe((await bodyDigest(exchange.init.body)).sha256)
+
+  expect(safeUrl('https://x.test/a?key=abc&q=1')).toBe('https://x.test/a?key=[redacted]&q=1')
+  expect(safeBody('client_id=1&client_secret=abc&code=xyz')).toBe('client_id=1&client_secret=[redacted]&code=xyz')
+  expect(safeInput('process.run', { argv: ['node'], init: { env: { GITHUB_TOKEN: KEY, PATH: '/bin' } } })).toEqual({ argv: ['node'], init: { env: { GITHUB_TOKEN: '[redacted]', PATH: '/bin' } } })
+  expect(safeInput('env.set', { name: 'OPENAI_API_KEY', value: KEY })).toEqual({ name: 'OPENAI_API_KEY', value: '[redacted]' })
+  expect(safeInput('env.set', { name: 'EDITOR', value: 'vim' })).toEqual({ name: 'EDITOR', value: 'vim' })
+  expect(safeInput('tool.call', { tool: 'Read' })).toEqual({ tool: 'Read' })
+})
+
+test('session log writes a journal line per turn, beside the log', { options: { ...ALL_ON, record: true, recordDir: '/logs2', recordName: 'cmom_[name].log' } }, async ($, on) => {
+  answerTools(on)
+  const sink = logSink(on)
+  await $.turn.start({ text: '<system-reminder>noise</system-reminder>\nfix the login bug', turnId: 't1' } as never)
+  await $.tool.call({ tool: 'Edit', file_path: '/p/login.ts', old_string: 'a', new_string: 'b' } as never)
+  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
+  await $.turn.complete({ answer: 'Fixed the login bug.', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+
+  const log = sink.lines('/logs2/cmom_abcdef12.log')
+  expect(log.some(l => l.k === 'in' && l.ev === 'tool.call')).toBe(true)
+  // The monitor's own child processes (the appends, git) are never in the log.
+  expect(log.some(l => String(l.ev).startsWith('process.'))).toBe(false)
+  const journal = sink.lines('/logs2/cmom_abcdef12.journal.jsonl')
+  expect(journal).toHaveLength(1)
+  expect(journal[0]!.prompt).toBe('fix the login bug')
+  expect(journal[0]!.answer).toBe('Fixed the login bug.')
+  expect(journal[0]!.files).toEqual(['/p/login.ts'])
+  expect(journal[0]!.cmds).toEqual(['npm test'])
+  expect(journal[0]!.log).toBe('cmom_abcdef12.log')
+})
+
+test('session log without Claude-Monitor itself has no frames', { options: { ...ALL_ON, record: true, recordSelf: false, recordDir: '/logs3', recordName: 'quiet' } }, async ($, on) => {
+  answerTools(on)
+  const sink = logSink(on)
+  await $.turn.start({ text: 'go', turnId: 't1' } as never)
+  await $.tool.call({ tool: 'Read', file_path: '/p/a.ts' } as never)
+  await $.turn.complete({ answer: 'done', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  const log = sink.lines('/logs3/session_quiet.log')
+  expect(log.some(l => l.k === 'in' && l.ev === 'tool.call')).toBe(true)
+  expect(log.some(l => l.k === 'frame')).toBe(false)
+})
+
+test('the log tells its own doing from the session and reads git and prompts', async () => {
+  expect(isOwnEvent('command.register', { name: 'deck' })).toBe(true)
+  expect(isOwnEvent('command.register', { name: 'review' })).toBe(false)
+  expect(isOwnEvent('ui.press', { plugin: 'agentdeck', element: 'tab:top' })).toBe(true)
+  expect(isOwnEvent('ui.toast', { text: 'agentdeck: Main loop made the same Read call 3 times in a row.' })).toBe(true)
+  expect(isOwnEvent('ui.toast', { text: 'Copied' })).toBe(false)
+  expect(isOwnEvent('tool.call', { tool: 'Read' })).toBe(false)
+  expect(parseGit('# branch.oid 0123456789abcdef0123\n# branch.head feature/x\n1 .M N... a.ts\n? new.ts\n')).toEqual({ branch: 'feature/x', commit: '0123456789ab', dirty: 2 })
+  expect(plainPrompt('<system-reminder>a\nb</system-reminder>\n\nfix it')).toBe('fix it')
+  expect(plainPrompt('<system-reminder>only</system-reminder>')).toBe('<system-reminder>only</system-reminder>')
+  expect(journalFileName('/l/cmom_x.log')).toBe('/l/cmom_x.journal.jsonl')
+  expect(await bodyDigest('abc')).toEqual({ bytes: 3, sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' })
+  expect((await bodyDigest('é')).bytes).toBe(2)
+  expect(JSON.parse(toJson({ a: 'x'.repeat(STRING_MAX + 5) }, Number.POSITIVE_INFINITY)).a).toHaveLength(STRING_MAX + 5)
+})
+
+test('animations carry on across redraws, follow the phase, and stop when motion is off', () => {
+  // Half a second into a 2s loop: the animation begins as if it had been running that long.
+  expect(loopAt(10_500, 2)).toBe('-0.5s')
+  expect(onceAt(10_400, 10_000, 1)).toBe('-0.4s')
+  expect(onceAt(11_500, 10_000, 1)).toBe(undefined)
+  const lane = (patch: Partial<DeckAgent> = {}, ops: DeckOp[] = []) => ({ id: 'main', name: 'main', agent: agent(patch), ops })
+  const still = bandSvg(HUD, [lane()], 60_000, 900, 64, 60_000, 'off')
+  expect(still).not.toContain('<animate')
+  const full = bandSvg(HUD, [lane()], 60_000, 900)
+  expect(full).toContain('<animateTransform attributeName="transform" type="rotate"')
+  expect(bandSvg({ ...HUD, phase: 'thinking' }, [lane()], 60_000, 900)).toContain('rotate(-34')
+  expect(bandSvg(HUD, [lane()], 60_000, 900, 64, 60_000, 'subtle')).not.toContain('type="rotate"')
+  // A call that ended 300ms ago flashes; a failed one shakes too. One that ended long ago does neither.
+  const ended: DeckOp = { id: 'e', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'x', startedAt: 50_000, endedAt: 59_700, status: 'error' }
+  const flashed = cardSvg(HUD, [lane({}, [ended])], 60_000, 420)
+  expect(flashed).toContain('begin="-0.3s" fill="freeze"')
+  expect(flashed).toContain('type="translate" values="0 0;-2.5 0')
+  expect(cardSvg(HUD, [lane({}, [{ ...ended, endedAt: 52_000 }])], 60_000, 420)).not.toContain('values="0 0;-2.5 0')
+  // A subagent that started 200ms ago slides in; the turn that just ended bursts once.
+  const sub = { id: 'a1', name: 'impl', agent: agent({ startedAt: 59_800 }), ops: [] }
+  expect(cardSvg(HUD, [lane(), sub], 60_000, 420)).toContain('values="0;1" dur="0.9s" begin="-0.2s"')
+  expect(cardSvg({ ...HUD, phase: 'idle', doneAt: 59_500 }, [lane({ status: 'idle', phase: 'idle' })], 60_000, 420)).toContain('stroke="#34d399"')
+  expect(pulseSvg('#d97757', 300, 60_000)).toContain('<animate attributeName="x"')
+  expect(pulseSvg('#d97757', 300, 60_000, 'off')).not.toContain('<animate')
+})
+
+test('gauges sweep from where they stood, and shares draw as one bar', () => {
+  const tiles = (gauge: number) => [{ label: 'sweep test', value: `${gauge}%`, values: [] as number[], color: '#a78bfa', gauge }]
+  const a = tilesSvg(tiles(40), 500, { now: 1_000, motion: 'full' })
+  expect(a).toContain('<animate attributeName="width"')
+  // Long after, the same value stands still; a new one sweeps again, from the old one.
+  expect(tilesSvg(tiles(40), 500, { now: 9_000, motion: 'full' })).not.toContain('<animate attributeName="width"')
+  expect(tween('g:sweep test', 0.9, 10_000).from).toBe(0.4)
+  expect(tilesSvg(tiles(90), 500, { now: 10_100, motion: 'full' })).toContain('fill-opacity')
+  expect(tilesSvg(tiles(40), 500)).not.toContain('<animate')
+  const bar = sharesSvg([{ label: 'coding', value: 3, color: '#fbbf24' }, { label: 'testing', value: 1, color: '#34d399' }], 400)
+  expect(bar).toContain('#fbbf24')
+  expect(bar).toContain('#34d399')
+  expect(svgSize(bar)).toEqual({ width: 400, height: 12 })
+})
 
 test('logFileName fills a [name] pattern with the session name', () => {
   expect(logFileName('', 'my session')).toBe('session_my-session.log')

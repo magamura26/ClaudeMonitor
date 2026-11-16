@@ -8,3 +8,10 @@ export const MAIN = 'main'
 //   atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
 //   atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
 //   atom({ plugin: 'agentdeck', key: 'plan' } as const, { items: [] } as DeckPlan)
+
+// Kept equal to .claude-plugin/plugin.json's version; the session log's head line carries it.
+export const PLUGIN_VERSION = '0.8.0'
+
+// Marks a child process as the monitor's own plumbing (log appends, Top samples, git state),
+// so the session log never records it: the append's input is the log itself.
+export const OWN_ENV = { CM_OWN: '1' } as const

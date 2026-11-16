@@ -3,9 +3,11 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { DeckAgent, DeckSample, DeckUsage } from '../../types'
 import { svgSize } from './kit'
-import { MAIN } from '../core/state'
+import { MAIN, OWN_ENV } from '../core/state'
 import type { Switches } from '../core/switches'
 import { clip, fmtAge, fmtTokens, modelColor, rowText, shortModel, totalTokens } from '../core/style'
+import { loopAt, onceAt } from '../core/timeline'
+import type { Motion } from '../core/timeline'
 
 const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
 const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
@@ -36,7 +38,7 @@ async function findPid($: EngineInterface): Promise<number | undefined> {
   const argv = isWindows
     ? ['powershell', '-NoProfile', '-Command', '(Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId']
     : ['sh', '-c', 'ps -o ppid= -p $$']
-  const ran = await $.process.run(argv, { timeoutMs: 10_000 })
+  const ran = await $.process.run(argv, { timeoutMs: 10_000, env: OWN_ENV })
   const n = Number(ran.stdout.trim())
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
@@ -57,11 +59,11 @@ async function measure($: EngineInterface, id: number): Promise<Measured> {
       '$load = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average',
       '"$cpu $mem $load"',
     ].join('; ')
-    const ran = await $.process.run(['powershell', '-NoProfile', '-Command', script], { timeoutMs: 10_000 })
+    const ran = await $.process.run(['powershell', '-NoProfile', '-Command', script], { timeoutMs: 10_000, env: OWN_ENV })
     const [cpu, mem, load] = ran.stdout.trim().split(/\s+/).map(Number)
     return { cpuSeconds: finite(cpu), memMb: finite(mem === undefined ? undefined : mem / 1_048_576), hostPct: finite(load) }
   }
-  const ran = await $.process.run(['ps', '-o', '%cpu=,rss=', '-p', String(id)], { timeoutMs: 10_000 })
+  const ran = await $.process.run(['ps', '-o', '%cpu=,rss=', '-p', String(id)], { timeoutMs: 10_000, env: OWN_ENV })
   const [cpu, rss] = ran.stdout.trim().split(/\s+/).map(Number)
   return { cpuPct: finite(cpu), memMb: finite(rss === undefined ? undefined : rss / 1024) }
 }
@@ -115,8 +117,27 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 const SANS = 'Segoe UI Variable, Segoe UI, system-ui, -apple-system, sans-serif'
 const MONO = 'Cascadia Code, JetBrains Mono, ui-monospace, Consolas, monospace'
 
+// What moves in a drawing, and the time it is drawn at.
+export type Fx = { now: number; motion: Motion }
+
+// Where each gauge stood, so a new value sweeps there from the old one instead of jumping.
+const tweens = new Map<string, { from: number; to: number; at: number }>()
+export const TWEEN_S = 0.7
+
+export function tween(key: string, to: number, now: number): { from: number; begin?: string } {
+  const was = tweens.get(key)
+  let cur = was ?? { from: 0, to, at: now }
+  if (was !== undefined && Math.abs(was.to - to) > 1e-6) {
+    const age = (now - was.at) / 1000
+    cur = { from: age >= TWEEN_S ? was.to : was.from + (was.to - was.from) * Math.max(0, age / TWEEN_S), to, at: now }
+  }
+  tweens.set(key, cur)
+  return { from: cur.from, begin: onceAt(now, cur.at, TWEEN_S) }
+}
+
 // The Top tab's metric tiles: a value and an area sparkline each, or a gauge for a percentage of a whole.
-export function tilesSvg(tiles: readonly Tile[], width: number): string {
+// With `fx`, a gauge sweeps to a new value and pulses when nearly full, and a sparkline's newest point glows.
+export function tilesSvg(tiles: readonly Tile[], width: number, fx?: Fx): string {
   const W = Math.round(Math.max(280, width))
   const per = W >= 760 ? 4 : W >= 480 ? 3 : 2
   const g = 8
@@ -143,7 +164,7 @@ export function tilesSvg(tiles: readonly Tile[], width: number): string {
       const c = f > 0.85 ? '#f87171' : f > 0.65 ? '#fbbf24' : tile.color
       out.push(
         `<rect x="${r1(sx)}" y="${sy - 6}" width="${r1(sw)}" height="5" rx="2.5" fill="#ffffff" fill-opacity=".07"/>`,
-        `<rect x="${r1(sx)}" y="${sy - 6}" width="${r1(Math.max(2, sw * f))}" height="5" rx="2.5" fill="${c}"/>`,
+        `<rect x="${r1(sx)}" y="${sy - 6}" width="${r1(Math.max(2, sw * f))}" height="5" rx="2.5" fill="${c}">${gaugeMotion(tile.label, f, sw, fx)}</rect>`,
       )
     } else if (tile.values.length > 1) {
       const vals = tile.values.slice(-40)
@@ -155,12 +176,32 @@ export function tilesSvg(tiles: readonly Tile[], width: number): string {
         `<path d="M${r1(sx)},${sy} L${pts.join(' L')} L${r1(sx + sw)},${sy} Z" fill="url(#${id})"/>`,
         `<path d="M${pts.join(' L')}" fill="none" stroke="${tile.color}" stroke-width="1.4" stroke-linejoin="round"/>`,
       )
+      if (fx !== undefined && fx.motion !== 'off') {
+        const lx = r1(sx + (vals.length - 1) * step)
+        const ly = r1(sy - (vals[vals.length - 1]! / max) * h)
+        out.push(`<circle cx="${lx}" cy="${ly}" r="2" fill="${tile.color}"/>`)
+        if (fx.motion === 'full') {
+          const begin = loopAt(fx.now, 1.6)
+          out.push(
+            `<circle cx="${lx}" cy="${ly}" r="2" fill="none" stroke="${tile.color}"><animate attributeName="r" values="2;7.5" dur="1.6s" begin="${begin}" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".85;0" dur="1.6s" begin="${begin}" repeatCount="indefinite"/></circle>`,
+          )
+        }
+      }
     } else {
       out.push(`<line x1="${r1(sx)}" x2="${r1(sx + sw)}" y1="${sy - 1}" y2="${sy - 1}" stroke="#ffffff" stroke-opacity=".1" stroke-dasharray="2 3"/>`)
     }
   })
   out.push('</svg>')
   return out.join('')
+}
+
+// A gauge's motion: a sweep from where it stood to its new value, and a pulse once it is nearly full.
+function gaugeMotion(label: string, f: number, sw: number, fx?: Fx): string {
+  if (fx === undefined || fx.motion === 'off') return ''
+  const tw = tween(`g:${label}`, f, fx.now)
+  const sweep = tw.begin === undefined ? '' : `<animate attributeName="width" from="${r1(Math.max(2, sw * tw.from))}" to="${r1(Math.max(2, sw * f))}" dur="${TWEEN_S}s" begin="${tw.begin}" fill="freeze"/>`
+  const pulse = f > 0.85 ? `<animate attributeName="fill-opacity" values="1;.4;1" dur="1.1s" begin="${loopAt(fx.now, 1.1)}" repeatCount="indefinite"/>` : ''
+  return sweep + pulse
 }
 
 // The Top tab of the Deck pane: metric tiles and a per-agent table.
@@ -222,7 +263,7 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
     { in: 0, out: 0, calls: 0 },
   )
 
-  const tilesSrc = tilesSvg(tiles, Math.max(280, Math.min(1600, (cols - 1) * 7.8)))
+  const tilesSrc = tilesSvg(tiles, Math.max(280, Math.min(1600, (cols - 1) * 7.8)), { now: await $.clock.now(), motion: s.motion })
   return (
     <Box flexDirection="column" gap={1}>
       {Svg !== undefined ? (

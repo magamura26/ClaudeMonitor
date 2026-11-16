@@ -1,8 +1,12 @@
 // The activity timeline: an animated SVG for the desktop, a strip of colored cells for the terminal.
 import type { DeckAgent, DeckOp, DeckPlan, Phase } from '../../types'
+import { MAIN } from './state'
 import { clip, KIND_COLOR, modelColor, PHASE_COLOR, shortModel } from './style'
 
 export type Lane = { id: string; name: string; agent: DeckAgent; ops: readonly DeckOp[] }
+
+// How much the drawings move: everything, the quiet pulses and slides only, or not at all.
+export type Motion = 'off' | 'subtle' | 'full'
 
 export type Hud = {
   phase: Phase
@@ -16,10 +20,13 @@ export type Hud = {
   elapsed: string
   model?: string
   stats: { label: string; value: string }[]
+  // When the last turn ended, while nothing runs: the moment the finish burst starts from.
+  doneAt?: number
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const r1 = (n: number) => Math.round(n * 10) / 10
+const r2 = (n: number) => Math.round(n * 100) / 100
 
 const SANS = 'Segoe UI Variable, Segoe UI, system-ui, -apple-system, sans-serif'
 const MONO = 'Cascadia Code, JetBrains Mono, ui-monospace, Consolas, monospace'
@@ -27,7 +34,78 @@ const MONO = 'Cascadia Code, JetBrains Mono, ui-monospace, Consolas, monospace'
 // How long the drawing keeps sliding on its own after a render, until the next redraw replaces it.
 const DRIFT_S = 30
 
-function lanesSvg(lanes: readonly Lane[], now: number, windowMs: number, x0: number, x1: number, y0: number, y1: number, id: string, gutter: number): string {
+// Every redraw replaces the drawing, about once a second. A repeating animation therefore begins
+// where the clock says it is, not at its start, so it carries on across redraws instead of stuttering.
+export const loopAt = (now: number, dur: number, delay = 0) => `${r2(-((((now / 1000 - delay) % dur) + dur) % dur))}s`
+// A one-off effect that began at `t0`: its begin offset while it still plays, undefined once it is over.
+export const onceAt = (now: number, t0: number, dur: number, delay = 0) => (now >= t0 && now - t0 < (dur + delay) * 1000 ? `${r2(delay - (now - t0) / 1000)}s` : undefined)
+
+const FLASH_S = 1.2
+const ENTER_S = 0.9
+
+// The status orb: still, breathing, or moving in the way of its phase (orbiting while thinking, spinning while a tool runs,
+// rippling while writing, a slow ring while waiting); a green burst when the turn has just ended.
+export function orbSvg(cx: number, cy: number, phase: Phase, now: number, motion: Motion, id: string, reach: number, doneAt?: number): string {
+  const color = PHASE_COLOR[phase]
+  const busy = phase !== 'idle'
+  const core = (inner = '') => `<circle cx="${cx}" cy="${cy}" r="7" fill="url(#${id}o)" filter="url(#${id}g)">${inner}</circle>`
+  if (motion === 'off') return core()
+  if (!busy) {
+    if (motion !== 'full' || doneAt === undefined) return core()
+    const rings = [0, 0.3]
+      .map(delay => {
+        const begin = onceAt(now, doneAt, 1.4, delay)
+        if (begin === undefined) return ''
+        return (
+          `<circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="#34d399" stroke-width="2" stroke-opacity="0">` +
+          `<animate attributeName="r" values="7;${reach + 7}" dur="1.4s" begin="${begin}" fill="freeze"/>` +
+          `<animate attributeName="stroke-opacity" values=".95;0" dur="1.4s" begin="${begin}" fill="freeze"/></circle>`
+        )
+      })
+      .join('')
+    return rings + core()
+  }
+  const breathe = `<animate attributeName="r" values="6;7.5;6" dur="1.2s" begin="${loopAt(now, 1.2)}" repeatCount="indefinite"/>`
+  const ripple = (delay: number) => {
+    const begin = loopAt(now, 1.8, delay)
+    return (
+      `<circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="${color}" stroke-width="1.5">` +
+      `<animate attributeName="r" values="7;${reach}" dur="1.8s" begin="${begin}" repeatCount="indefinite"/>` +
+      `<animate attributeName="stroke-opacity" values=".9;0" dur="1.8s" begin="${begin}" repeatCount="indefinite"/></circle>`
+    )
+  }
+  if (motion === 'subtle' || phase === 'writing') return ripple(0) + ripple(0.9) + core(breathe)
+  const spin = (dur: number, reverse = false) =>
+    `<animateTransform attributeName="transform" type="rotate" from="${reverse ? 360 : 0} ${cx} ${cy}" to="${reverse ? 0 : 360} ${cx} ${cy}" dur="${dur}s" begin="${loopAt(now, dur)}" repeatCount="indefinite"/>`
+  if (phase === 'thinking') {
+    // Three dots in orbit, each fainter than the one ahead of it.
+    const R = Math.min(13, reach - 3)
+    const dot = (deg: number, opacity: number, r: number) => `<circle cx="${cx + R}" cy="${cy}" r="${r}" fill="${color}" fill-opacity="${opacity}" transform="rotate(${deg} ${cx} ${cy})"/>`
+    return (
+      `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${color}" stroke-opacity=".16"/>` +
+      `<g>${dot(0, 1, 2.2)}${dot(-34, 0.6, 1.8)}${dot(-66, 0.3, 1.4)}${spin(2.2)}</g>` +
+      core(breathe)
+    )
+  }
+  if (phase === 'tool') {
+    // Two arcs turning against each other.
+    const a = Math.min(12, reach - 5)
+    const b = Math.min(16.5, reach - 1)
+    const arc = (r: number, share: number, width: number, opacity: number, turn: string) => {
+      const c = 2 * Math.PI * r
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}" stroke-linecap="round" stroke-dasharray="${r1(c * share)} ${r1(c * (1 - share))}">${turn}</circle>`
+    }
+    return arc(a, 0.3, 2, 0.95, spin(1.1)) + arc(b, 0.18, 1.2, 0.5, spin(1.9, true)) + core(breathe)
+  }
+  // Waiting for the model: one slow ring.
+  return (
+    `<circle cx="${cx}" cy="${cy}" r="${Math.min(12, reach - 4)}" fill="none" stroke="${color}" stroke-width="1.5">` +
+    `<animate attributeName="stroke-opacity" values=".15;.65;.15" dur="2.4s" begin="${loopAt(now, 2.4)}" repeatCount="indefinite"/></circle>` +
+    core(`<animate attributeName="r" values="6;7.2;6" dur="2.4s" begin="${loopAt(now, 2.4)}" repeatCount="indefinite"/>`)
+  )
+}
+
+function lanesSvg(lanes: readonly Lane[], now: number, windowMs: number, x0: number, x1: number, y0: number, y1: number, id: string, gutter: number, motion: Motion): string {
   const w = x1 - x0
   const pps = w / (windowMs / 1000)
   const n = Math.max(1, lanes.length)
@@ -35,26 +113,33 @@ function lanesSvg(lanes: readonly Lane[], now: number, windowMs: number, x0: num
   const laneH = Math.min(14, (y1 - y0 - gap * (n - 1)) / n)
   const top = y0 + (y1 - y0 - (laneH * n + gap * (n - 1))) / 2
   const xOf = (t: number) => x1 - ((now - t) / windowMs) * w
+  const moves = motion !== 'off'
+  const full = motion === 'full'
+  // With motion off the drawing stands still: nothing slides, so nothing is drawn past the playhead.
+  const drift = moves ? DRIFT_S : 0
   const out: string[] = []
 
   out.push(`<clipPath id="${id}c"><rect x="${r1(x0)}" y="${r1(y0 - 2)}" width="${r1(w)}" height="${r1(y1 - y0 + 4)}" rx="4"/></clipPath>`)
   // Faint ticks every 10 seconds, sliding with the content.
   const ticks: string[] = []
   const first = Math.ceil((now - windowMs) / 10_000) * 10_000
-  for (let t = first; t <= now + DRIFT_S * 1000; t += 10_000) {
+  for (let t = first; t <= now + drift * 1000; t += 10_000) {
     ticks.push(`<line x1="${r1(xOf(t))}" x2="${r1(xOf(t))}" y1="${r1(y0)}" y2="${r1(y1)}" stroke="#ffffff" stroke-opacity=".05"/>`)
   }
 
+  // A lane that has only just appeared slides up into place.
+  const entering = (lane: Lane) => (moves && lane.id !== MAIN ? onceAt(now, lane.agent.startedAt, ENTER_S) : undefined)
+
   const rows = lanes.map((lane, k) => {
     const y = top + k * (laneH + gap)
-    const parts: string[] = [`<rect x="${r1(x0)}" y="${r1(y)}" width="${r1(w + DRIFT_S * pps)}" height="${r1(laneH)}" rx="3" fill="#ffffff" fill-opacity=".035"/>`]
+    const parts: string[] = [`<rect x="${r1(x0)}" y="${r1(y)}" width="${r1(w + drift * pps)}" height="${r1(laneH)}" rx="3" fill="#ffffff" fill-opacity=".035"/>`]
     for (const sp of lane.agent.spans ?? []) {
       const end = sp.t1 ?? now
       if (end < now - windowMs || sp.phase === 'tool' || sp.phase === 'idle') continue
       const xa = Math.max(x0 - 4, xOf(sp.t0))
       const xb = xOf(end)
       const op = sp.phase === 'waiting' ? 0.18 : 0.5
-      const grow = sp.t1 === undefined ? `<animate attributeName="width" from="${r1(Math.max(1, xb - xa))}" to="${r1(Math.max(1, xb - xa) + DRIFT_S * pps)}" dur="${DRIFT_S}s" fill="freeze"/>` : ''
+      const grow = moves && sp.t1 === undefined ? `<animate attributeName="width" from="${r1(Math.max(1, xb - xa))}" to="${r1(Math.max(1, xb - xa) + DRIFT_S * pps)}" dur="${DRIFT_S}s" fill="freeze"/>` : ''
       parts.push(`<rect x="${r1(xa)}" y="${r1(y + laneH * 0.2)}" width="${r1(Math.max(1, xb - xa))}" height="${r1(laneH * 0.6)}" rx="2" fill="${PHASE_COLOR[sp.phase]}" fill-opacity="${op}">${grow}</rect>`)
     }
     for (const o of lane.ops) {
@@ -62,38 +147,86 @@ function lanesSvg(lanes: readonly Lane[], now: number, windowMs: number, x0: num
       if (end < now - windowMs) continue
       const xa = Math.max(x0 - 4, xOf(o.startedAt))
       const width = Math.max(2.5, xOf(end) - xa)
-      const color = o.status === 'error' || o.status === 'denied' ? '#f87171' : KIND_COLOR[o.kind]
+      const failed = o.status === 'error' || o.status === 'denied'
+      const color = failed ? '#f87171' : KIND_COLOR[o.kind]
       const live = o.endedAt === undefined
-      const anim = live
-        ? `<animate attributeName="width" from="${r1(width)}" to="${r1(width + DRIFT_S * pps)}" dur="${DRIFT_S}s" fill="freeze"/><animate attributeName="fill-opacity" values=".65;1;.65" dur="1.1s" repeatCount="indefinite"/>`
-        : ''
-      parts.push(`<rect x="${r1(xa)}" y="${r1(y)}" width="${r1(width)}" height="${r1(laneH)}" rx="2.5" fill="${color}" fill-opacity="${live ? 1 : 0.85}"${live ? ` filter="url(#${id}g)"` : ''}><title>${esc(`${o.tool}: ${o.label}`)}</title>${anim}</rect>`)
+      const flash = !live && moves ? onceAt(now, o.endedAt!, FLASH_S) : undefined
+      let anim = ''
+      if (live && moves) {
+        anim =
+          `<animate attributeName="width" from="${r1(width)}" to="${r1(width + DRIFT_S * pps)}" dur="${DRIFT_S}s" fill="freeze"/>` +
+          `<animate attributeName="fill-opacity" values=".65;1;.65" dur="1.1s" begin="${loopAt(now, 1.1)}" repeatCount="indefinite"/>`
+      } else if (flash !== undefined && failed && full) {
+        // A call that just failed shakes once.
+        anim = `<animateTransform attributeName="transform" type="translate" values="0 0;-2.5 0;2.5 0;-1.5 0;1.5 0;0 0" dur=".45s" begin="${flash}"/>`
+      }
+      parts.push(`<rect x="${r1(xa)}" y="${r1(y)}" width="${r1(width)}" height="${r1(laneH)}" rx="2.5" fill="${color}" fill-opacity="${live ? 1 : 0.85}"${live && moves ? ` filter="url(#${id}g)"` : ''}><title>${esc(`${o.tool}: ${o.label}`)}</title>${anim}</rect>`)
+      if (flash !== undefined) {
+        // A call that just ended lights up and settles.
+        parts.push(
+          `<rect x="${r1(xa - 1)}" y="${r1(y - 1)}" width="${r1(width + 2)}" height="${r1(laneH + 2)}" rx="3" fill="${failed ? '#fecaca' : '#ffffff'}" fill-opacity="0"><animate attributeName="fill-opacity" values=".9;0" dur="${FLASH_S}s" begin="${flash}" fill="freeze"/></rect>`,
+        )
+      }
+      if (live && full) {
+        // A running call: a light sweeping along it, and a spark at its head that stays on the playhead.
+        const sw = Math.min(16, width * 0.4)
+        if (width > 12) {
+          parts.push(
+            `<rect x="${r1(xa)}" y="${r1(y + 1)}" width="${r1(sw)}" height="${r1(laneH - 2)}" rx="2" fill="#ffffff" fill-opacity=".38"><animate attributeName="x" values="${r1(xa)};${r1(xa + width - sw)}" dur="1.3s" begin="${loopAt(now, 1.3)}" repeatCount="indefinite"/><animate attributeName="fill-opacity" values="0;.4;0" dur="1.3s" begin="${loopAt(now, 1.3)}" repeatCount="indefinite"/></rect>`,
+          )
+        }
+        const hx = xa + width
+        parts.push(
+          `<circle cx="${r1(hx)}" cy="${r1(y + laneH / 2)}" r="2" fill="#ffffff" filter="url(#${id}g)"><animate attributeName="cx" from="${r1(hx)}" to="${r1(hx + DRIFT_S * pps)}" dur="${DRIFT_S}s" fill="freeze"/><animate attributeName="r" values="1.4;3.2;1.4" dur=".9s" begin="${loopAt(now, 0.9)}" repeatCount="indefinite"/></circle>`,
+        )
+      }
     }
-    return parts.join('')
+    const begin = entering(lane)
+    if (begin === undefined) return parts.join('')
+    return (
+      `<g opacity="1"><animate attributeName="opacity" values="0;1" dur="${ENTER_S}s" begin="${begin}" fill="freeze"/>` +
+      `<animateTransform attributeName="transform" type="translate" values="0 ${r1(laneH + gap)};0 0" dur="${ENTER_S}s" begin="${begin}" fill="freeze"/>${parts.join('')}</g>`
+    )
   })
 
   // Lane names sit in a gutter left of the tracks, right-aligned against them.
   const labels = lanes.map((lane, k) => {
     const y = top + k * (laneH + gap) + laneH / 2 + 3.2
     const c = modelColor(lane.agent.model)
+    const begin = entering(lane)
+    const fade = begin === undefined ? '' : `<animate attributeName="opacity" values="0;1" dur="${ENTER_S}s" begin="${begin}" fill="freeze"/>`
     return (
-      `<rect x="${r1(x0 - 4)}" y="${r1(y + 1)}" width="2" height="${r1(laneH - 2)}" rx="1" fill="${c}"/>` +
-      `<text x="${r1(x0 - 9)}" y="${r1(y)}" text-anchor="end" font-family="${MONO}" font-size="${laneH >= 11 ? 9.5 : 8.5}" fill="${c}" fill-opacity=".9">${esc(clip(lane.name, Math.max(4, Math.floor(gutter / 5.6))))}</text>`
+      `<g>${fade}<rect x="${r1(x0 - 4)}" y="${r1(top + k * (laneH + gap) + 1)}" width="2" height="${r1(laneH - 2)}" rx="1" fill="${c}"/>` +
+      `<text x="${r1(x0 - 9)}" y="${r1(y)}" text-anchor="end" font-family="${MONO}" font-size="${laneH >= 11 ? 9.5 : 8.5}" fill="${c}" fill-opacity=".9">${esc(clip(lane.name, Math.max(4, Math.floor(gutter / 5.6))))}</text></g>`
     )
   })
 
-  out.push(
-    `<g clip-path="url(#${id}c)"><g>${ticks.join('')}${rows.join('')}<animateTransform attributeName="transform" type="translate" from="0 0" to="${r1(-DRIFT_S * pps)} 0" dur="${DRIFT_S}s" fill="freeze"/></g></g>`,
-  )
+  const slide = moves ? `<animateTransform attributeName="transform" type="translate" from="0 0" to="${r1(-DRIFT_S * pps)} 0" dur="${DRIFT_S}s" fill="freeze"/>` : ''
+  out.push(`<g clip-path="url(#${id}c)"><g>${ticks.join('')}${rows.join('')}${slide}</g></g>`)
   if (gutter > 0) out.push(labels.join(''))
+
+  // Delegation: from the main lane down to each subagent still working, dashes and a dot flow just past the playhead.
+  if (full && lanes[0]?.id === MAIN) {
+    const ya = top + laneH / 2
+    lanes.forEach((lane, k) => {
+      if (k === 0 || lane.agent.status !== 'running') return
+      const yb = top + k * (laneH + gap) + laneH / 2
+      const x = x1 + 4 + ((k - 1) % 3) * 3
+      const c = modelColor(lane.agent.model)
+      out.push(
+        `<line x1="${r1(x)}" x2="${r1(x)}" y1="${r1(ya)}" y2="${r1(yb)}" stroke="${c}" stroke-opacity=".5" stroke-dasharray="1.5 3"><animate attributeName="stroke-dashoffset" values="9;0" dur=".7s" begin="${loopAt(now, 0.7)}" repeatCount="indefinite"/></line>` +
+          `<circle cx="${r1(x)}" cy="${r1(ya)}" r="1.8" fill="${c}"><animate attributeName="cy" values="${r1(ya)};${r1(yb)}" dur="1s" begin="${loopAt(now, 1, k * 0.23)}" repeatCount="indefinite"/><animate attributeName="fill-opacity" values="1;1;0" dur="1s" begin="${loopAt(now, 1, k * 0.23)}" repeatCount="indefinite"/></circle>`,
+      )
+    })
+  }
+
   // The playhead: now.
-  out.push(
-    `<line x1="${r1(x1)}" x2="${r1(x1)}" y1="${r1(y0 - 3)}" y2="${r1(y1 + 3)}" stroke="#f8fafc" stroke-width="1.5" filter="url(#${id}g)"><animate attributeName="stroke-opacity" values=".35;1;.35" dur="1.4s" repeatCount="indefinite"/></line>`,
-  )
+  const blink = moves ? `<animate attributeName="stroke-opacity" values=".35;1;.35" dur="1.4s" begin="${loopAt(now, 1.4)}" repeatCount="indefinite"/>` : ''
+  out.push(`<line x1="${r1(x1)}" x2="${r1(x1)}" y1="${r1(y0 - 3)}" y2="${r1(y1 + 3)}" stroke="#f8fafc" stroke-width="1.5" filter="url(#${id}g)">${blink}</line>`)
   return out.join('')
 }
 
-function planSvg(plan: DeckPlan, phase: Phase, x0: number, x1: number, y: number): string {
+function planSvg(plan: DeckPlan, phase: Phase, x0: number, x1: number, y: number, now: number, motion: Motion): string {
   const items = plan.items
   const done = items.filter(i => i.status === 'completed').length
   const current = items.find(i => i.status === 'in_progress')
@@ -108,19 +241,39 @@ function planSvg(plan: DeckPlan, phase: Phase, x0: number, x1: number, y: number
   items.forEach((it, k) => {
     const x = x0 + k * (pw + g)
     if (it.status === 'completed') out.push(`<rect x="${r1(x)}" y="${r1(by)}" width="${r1(pw)}" height="6" rx="3" fill="#34d399"/>`)
-    else if (it.status === 'in_progress') {
-      out.push(
-        `<rect x="${r1(x)}" y="${r1(by)}" width="${r1(pw)}" height="6" rx="3" fill="${PHASE_COLOR[phase === 'idle' ? 'writing' : phase]}"><animate attributeName="fill-opacity" values=".45;1;.45" dur="1.3s" repeatCount="indefinite"/></rect>`,
-      )
-    } else out.push(`<rect x="${r1(x + 0.5)}" y="${r1(by + 0.5)}" width="${r1(Math.max(1, pw - 1))}" height="5" rx="2.5" fill="none" stroke="#ffffff" stroke-opacity=".22"/>`)
+    else if (it.status === 'in_progress') out.push(stepNow(x, by, pw, PHASE_COLOR[phase === 'idle' ? 'writing' : phase], now, motion))
+    else out.push(`<rect x="${r1(x + 0.5)}" y="${r1(by + 0.5)}" width="${r1(Math.max(1, pw - 1))}" height="5" rx="2.5" fill="none" stroke="#ffffff" stroke-opacity=".22"/>`)
   })
   const text = current?.content ?? (done === n ? 'All steps done' : items.find(i => i.status === 'pending')?.content ?? '')
   out.push(`<text x="${r1(x0)}" y="${r1(by + 20)}" font-family="${SANS}" font-size="11" fill="#cbd5e1">${esc(clip(text, Math.floor(w / 5.6)))}</text>`)
   return out.join('')
 }
 
+// The plan step in progress: a segment that pulses, with a light running along it.
+function stepNow(x: number, y: number, w: number, color: string, now: number, motion: Motion): string {
+  if (motion === 'off') return `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="6" rx="3" fill="${color}"/>`
+  const pulse = `<animate attributeName="fill-opacity" values=".45;1;.45" dur="1.3s" begin="${loopAt(now, 1.3)}" repeatCount="indefinite"/>`
+  const base = `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="6" rx="3" fill="${color}">${pulse}</rect>`
+  if (motion !== 'full' || w < 14) return base
+  const sw = Math.min(10, w * 0.35)
+  return (
+    base +
+    `<rect x="${r1(x)}" y="${r1(y + 1)}" width="${r1(sw)}" height="4" rx="2" fill="#ffffff" fill-opacity="0"><animate attributeName="x" values="${r1(x)};${r1(x + w - sw)}" dur="1.6s" begin="${loopAt(now, 1.6)}" repeatCount="indefinite"/><animate attributeName="fill-opacity" values="0;.55;0" dur="1.6s" begin="${loopAt(now, 1.6)}" repeatCount="indefinite"/></rect>`
+  )
+}
+
+// Soft light in the phase's color drifting behind the drawing while work goes on.
+function auroraSvg(W: number, H: number, id: string, now: number): string {
+  return (
+    `<g clip-path="url(#${id}r)">` +
+    `<ellipse cx="${r1(W * 0.2)}" cy="${r1(H * 0.2)}" rx="${r1(Math.max(120, W * 0.3))}" ry="${r1(H * 0.95)}" fill="url(#${id}a)"><animate attributeName="cx" values="${r1(W * 0.1)};${r1(W * 0.9)};${r1(W * 0.1)}" dur="13s" begin="${loopAt(now, 13)}" repeatCount="indefinite"/></ellipse>` +
+    `<ellipse cx="${r1(W * 0.8)}" cy="${r1(H * 0.9)}" rx="${r1(Math.max(90, W * 0.22))}" ry="${r1(H * 0.8)}" fill="url(#${id}a)" opacity=".7"><animate attributeName="cx" values="${r1(W * 0.85)};${r1(W * 0.25)};${r1(W * 0.85)}" dur="19s" begin="${loopAt(now, 19)}" repeatCount="indefinite"/></ellipse>` +
+    `</g>`
+  )
+}
+
 // The band's drawing: the live phase on the left, a lane per working agent, the plan on the right.
-export function bandSvg(hud: Hud, lanes: readonly Lane[], now: number, width: number, height = 64, windowMs = 60_000): string {
+export function bandSvg(hud: Hud, lanes: readonly Lane[], now: number, width: number, height = 64, windowMs = 60_000, motion: Motion = 'full'): string {
   const W = Math.round(width)
   const H = height
   // Ids unique per size, so two drawings in one document never borrow each other's clip.
@@ -134,8 +287,7 @@ export function bandSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
   const x1 = W - (right > 0 ? right + 20 : 14)
 
   const busy = hud.phase !== 'idle'
-  const ripple = (delay: number) =>
-    `<circle cx="24" cy="${H / 2}" r="7" fill="none" stroke="${color}" stroke-width="1.5"><animate attributeName="r" values="7;19" dur="1.8s" begin="${delay}s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".9;0" dur="1.8s" begin="${delay}s" repeatCount="indefinite"/></circle>`
+  const moves = motion !== 'off'
 
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
@@ -143,25 +295,27 @@ export function bandSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
     `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1017"/><stop offset="1" stop-color="#151a24"/></linearGradient>`,
     `<linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset=".5" stop-color="${color}" stop-opacity=".55"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>`,
     `<radialGradient id="${id}o"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".25"/></radialGradient>`,
+    `<radialGradient id="${id}a"><stop offset="0" stop-color="${color}" stop-opacity=".2"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`,
+    `<clipPath id="${id}r"><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="10"/></clipPath>`,
     `<filter id="${id}g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
     `</defs>`,
     `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="10" fill="url(#${id}b)" stroke="#ffffff" stroke-opacity=".08"/>`,
+    busy && motion === 'full' ? auroraSvg(W, H, id, now) : '',
     // A light that runs along the top edge while work goes on.
-    busy
-      ? `<rect x="0" y="0" width="${r1(W * 0.3)}" height="1.5" fill="url(#${id}s)"><animate attributeName="x" values="${r1(-W * 0.3)};${W}" dur="2.6s" repeatCount="indefinite"/></rect>`
+    busy && moves
+      ? `<rect x="0" y="0" width="${r1(W * 0.3)}" height="1.5" fill="url(#${id}s)"><animate attributeName="x" values="${r1(-W * 0.3)};${W}" dur="2.6s" begin="${loopAt(now, 2.6)}" repeatCount="indefinite"/></rect>`
       : '',
-    busy ? ripple(0) + ripple(0.9) : '',
-    `<circle cx="24" cy="${H / 2}" r="7" fill="url(#${id}o)" filter="url(#${id}g)">${busy ? `<animate attributeName="r" values="6;7.5;6" dur="1.2s" repeatCount="indefinite"/>` : ''}</circle>`,
+    orbSvg(24, H / 2, hud.phase, now, motion, id, 19, hud.doneAt),
     `<text x="46" y="${r1(H / 2 - 4)}" font-family="${SANS}" font-size="13.5" font-weight="600" fill="#f1f5f9">${esc(clip(hud.title, Math.floor((left - 50) / 7.4)))}</text>`,
     `<text x="46" y="${r1(H / 2 + 13)}" font-family="${MONO}" font-size="10" fill="#94a3b8">${esc(clip(hud.detail, Math.floor((left - 50) / 6.1)))}</text>`,
     `<line x1="${r1(left)}" x2="${r1(left)}" y1="12" y2="${H - 12}" stroke="#ffffff" stroke-opacity=".07"/>`,
     lanes.length > 0
-      ? lanesSvg(lanes, now, windowMs, x0, x1, 12, H - 12, id, gutter)
+      ? lanesSvg(lanes, now, windowMs, x0, x1, 12, H - 12, id, gutter, motion)
       : `<text x="${r1(x0 + 6)}" y="${r1(H / 2 + 4)}" font-family="${SANS}" font-size="11" fill="#64748b">No activity yet</text>`,
   ]
   if (right > 0) {
     parts.push(`<line x1="${r1(W - right - 12)}" x2="${r1(W - right - 12)}" y1="12" y2="${H - 12}" stroke="#ffffff" stroke-opacity=".07"/>`)
-    if (hasPlan) parts.push(planSvg(hud.plan, hud.phase, W - right, W - 14, 21))
+    if (hasPlan) parts.push(planSvg(hud.plan, hud.phase, W - right, W - 14, 21, now, motion))
     else {
       parts.push(`<text x="${r1(W - right)}" y="21" font-family="${SANS}" font-size="9.5" letter-spacing="1.2" fill="#94a3b8">ACTIVITY</text>`)
       parts.push(`<text x="${r1(W - right)}" y="42" font-family="${MONO}" font-size="11" fill="#e2e8f0">${esc(clip(hud.counters, Math.floor(right / 6.4)))}</text>`)
@@ -179,12 +333,13 @@ export function cardHeight(hud: Hud, lanes: number): number {
   return 10 + 48 + 12 + 18 + Math.max(1, lanes) * 18 + 12 + (hud.plan.items.length > 0 ? 58 : 44) + 6
 }
 
-export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: number, windowMs = 60_000): string {
+export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: number, windowMs = 60_000, motion: Motion = 'full'): string {
   const W = Math.round(Math.max(280, width))
   const H = cardHeight(hud, lanes.length)
   const id = `ac${W}x${H}`
   const color = PHASE_COLOR[hud.phase]
   const busy = hud.phase !== 'idle'
+  const moves = motion !== 'off'
   const P = 14
   const parts: string[] = []
   const label = (x: number, y: number, text: string, anchor = 'start') =>
@@ -197,18 +352,20 @@ export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
     `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121722"/><stop offset="1" stop-color="#0b0e14"/></linearGradient>`,
     `<linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset=".5" stop-color="${color}" stop-opacity=".6"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>`,
     `<radialGradient id="${id}o"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".25"/></radialGradient>`,
+    `<radialGradient id="${id}a"><stop offset="0" stop-color="${color}" stop-opacity=".13"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`,
+    `<clipPath id="${id}r"><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="12"/></clipPath>`,
     `<filter id="${id}g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
     `</defs>`,
     `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="12" fill="url(#${id}b)" stroke="#ffffff" stroke-opacity=".09"/>`,
-    busy ? `<rect x="0" y="0" width="${r1(W * 0.35)}" height="1.5" fill="url(#${id}s)"><animate attributeName="x" values="${r1(-W * 0.35)};${W}" dur="2.6s" repeatCount="indefinite"/></rect>` : '',
+    busy && motion === 'full' ? auroraSvg(W, H, id, now) : '',
+    busy && moves
+      ? `<rect x="0" y="0" width="${r1(W * 0.35)}" height="1.5" fill="url(#${id}s)"><animate attributeName="x" values="${r1(-W * 0.35)};${W}" dur="2.6s" begin="${loopAt(now, 2.6)}" repeatCount="indefinite"/></rect>`
+      : '',
   )
 
   // Row 1: status.
   const cy = 10 + 24
-  const ripple = (delay: number) =>
-    `<circle cx="${P + 9}" cy="${cy}" r="7" fill="none" stroke="${color}" stroke-width="1.5"><animate attributeName="r" values="7;17" dur="1.8s" begin="${delay}s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".9;0" dur="1.8s" begin="${delay}s" repeatCount="indefinite"/></circle>`
-  if (busy) parts.push(ripple(0), ripple(0.9))
-  parts.push(`<circle cx="${P + 9}" cy="${cy}" r="7" fill="url(#${id}o)" filter="url(#${id}g)">${busy ? `<animate attributeName="r" values="6;7.5;6" dur="1.2s" repeatCount="indefinite"/>` : ''}</circle>`)
+  parts.push(orbSvg(P + 9, cy, hud.phase, now, motion, id, 17, hud.doneAt))
   const model = shortModel(hud.model)
   const mColor = modelColor(hud.model)
   const pillW = model === '' ? 0 : Math.min(140, 16 + model.length * 6.2)
@@ -235,7 +392,7 @@ export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
   const bottom = top + Math.max(1, lanes.length) * 18 - 4
   parts.push(
     lanes.length > 0
-      ? lanesSvg(lanes, now, windowMs, P + gutter, W - P, top, bottom, id, gutter)
+      ? lanesSvg(lanes, now, windowMs, P + gutter, W - P, top, bottom, id, gutter, motion)
       : `<text x="${P}" y="${r1(top + 11)}" font-family="${SANS}" font-size="11" fill="#64748b">No activity yet</text>`,
   )
   y = bottom + 10
@@ -257,8 +414,7 @@ export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
     items.forEach((it, j) => {
       const x = P + j * (pw + g)
       if (it.status === 'completed') parts.push(`<rect x="${r1(x)}" y="${by}" width="${r1(pw)}" height="6" rx="3" fill="#34d399"/>`)
-      else if (it.status === 'in_progress')
-        parts.push(`<rect x="${r1(x)}" y="${by}" width="${r1(pw)}" height="6" rx="3" fill="${PHASE_COLOR[busy ? hud.phase : 'writing']}"><animate attributeName="fill-opacity" values=".45;1;.45" dur="1.3s" repeatCount="indefinite"/></rect>`)
+      else if (it.status === 'in_progress') parts.push(stepNow(x, by, pw, PHASE_COLOR[busy ? hud.phase : 'writing'], now, motion))
       else parts.push(`<rect x="${r1(x + 0.5)}" y="${by + 0.5}" width="${r1(Math.max(1, pw - 1))}" height="5" rx="2.5" fill="none" stroke="#ffffff" stroke-opacity=".22"/>`)
     })
     const max = Math.floor((W - 2 * P - 40) / 6)
@@ -283,6 +439,21 @@ export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
   }
   parts.push('</svg>')
   return parts.join('')
+}
+
+// A thin strip under a working agent's card: a light in its model's color running along a track.
+export function pulseSvg(color: string, width: number, now: number, motion: Motion = 'full'): string {
+  const W = Math.round(Math.max(60, width))
+  const id = `ap${W}${color.replace('#', '')}`
+  const sw = Math.max(30, W * 0.28)
+  const run = motion === 'off' ? '' : `<animate attributeName="x" values="${r1(-sw)};${W}" dur="1.7s" begin="${loopAt(now, 1.7)}" repeatCount="indefinite"/>`
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="4" viewBox="0 0 ${W} 4">` +
+    `<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset=".6" stop-color="${color}"/><stop offset="1" stop-color="#ffffff"/></linearGradient>` +
+    `<clipPath id="${id}c"><rect x="0" y="1" width="${W}" height="2" rx="1"/></clipPath></defs>` +
+    `<rect x="0" y="1" width="${W}" height="2" rx="1" fill="${color}" fill-opacity=".18"/>` +
+    `<g clip-path="url(#${id}c)"><rect x="${motion === 'off' ? r1(W * 0.3) : r1(-sw)}" y="1" width="${r1(sw)}" height="2" fill="url(#${id})">${run}</rect></g></svg>`
+  )
 }
 
 export type Cell = { glyph: string; color?: string }
