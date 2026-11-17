@@ -1,7 +1,7 @@
 // The activity timeline: an animated SVG for the desktop, a strip of colored cells for the terminal.
 import type { DeckAgent, DeckOp, DeckPlan, Phase } from '../../types'
 import { MAIN } from './state'
-import { clip, KIND_COLOR, modelColor, PHASE_COLOR, shortModel } from './style'
+import { clip, fmtAge, KIND_COLOR, modelColor, PHASE_COLOR, shortModel } from './style'
 
 export type Lane = { id: string; name: string; agent: DeckAgent; ops: readonly DeckOp[] }
 
@@ -22,6 +22,10 @@ export type Hud = {
   stats: { label: string; value: string }[]
   // When the last turn ended, while nothing runs: the moment the finish burst starts from.
   doneAt?: number
+  // When the running turn began: present only while its time counts, so a drawing can count it by itself.
+  since?: number
+  // `detail` without the elapsed time.
+  tail?: string
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -31,10 +35,80 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 const SANS = 'Segoe UI Variable, Segoe UI, system-ui, -apple-system, sans-serif'
 const MONO = 'Cascadia Code, JetBrains Mono, ui-monospace, Consolas, monospace'
 
-// How long the drawing keeps sliding on its own after a render, until the next redraw replaces it.
-const DRIFT_S = 30
+// The drawings' own dark, for the box a surface draws behind one: what shows while a new drawing is swapped in.
+export const BACKDROP = '#10141c'
 
-// Every redraw replaces the drawing, about once a second. A repeating animation therefore begins
+// How long the drawing keeps sliding and counting on its own after a render, until the next redraw replaces it.
+const DRIFT_S = 60
+// How long one drawing may stand before it is drawn afresh: a little less than it can move by itself.
+export const HOLD_MS = (DRIFT_S - 6) * 1000
+
+// A surface that is handed a new drawing swaps the old one out, and the swap shows as a blink. So a drawing is kept,
+// string for string, while what it shows (`sig`) stays the same: the slide, the loops and the counting time run on
+// the drawing's own clock, and the surface has nothing to swap until the data changes or `holdMs` is up.
+const kept = new Map<string, { sig: string; source: string; at: number }>()
+export function steady(slot: string, sig: string, now: number, holdMs: number, make: () => string): string {
+  const was = kept.get(slot)
+  if (was !== undefined && was.sig === sig && now >= was.at && now - was.at < holdMs) return was.source
+  const source = make()
+  kept.set(slot, { sig, source, at: now })
+  return source
+}
+
+// What an activity drawing shows, apart from the moment it is drawn at: the same string, the same drawing.
+// Calls and spans count from a whole minute before the window, so one that slides out changes it once a minute at most.
+export function activitySig(hud: Hud, lanes: readonly Lane[], now: number, windowMs: number): string {
+  const from = Math.floor((now - windowMs) / 60_000) * 60_000
+  return JSON.stringify([
+    hud.phase,
+    hud.title,
+    hud.label,
+    hud.op,
+    hud.model,
+    hud.counters,
+    hud.stats,
+    hud.doneAt,
+    hud.since === undefined ? [hud.detail, hud.elapsed] : [hud.since, hud.tail],
+    hud.plan.items.map(i => [i.content, i.status]),
+    lanes.map(l => [
+      l.id,
+      l.name,
+      l.agent.model,
+      l.agent.status,
+      l.agent.startedAt,
+      (l.agent.spans ?? []).filter(sp => sp.t1 === undefined || sp.t1 >= from).map(sp => [sp.phase, sp.t0, sp.t1]),
+      l.ops.filter(o => o.endedAt === undefined || o.endedAt >= from).map(o => [o.id, o.startedAt, o.endedAt, o.status, o.kind, o.tool, o.label]),
+    ]),
+  ])
+}
+
+// A time that counts by itself: one <text> for each second ahead, shown for that second alone, so the drawing
+// tells the time without being redrawn. `text` gets the elapsed time and gives the whole (escaped) line.
+function countSvg(place: string, style: string, since: number, now: number, text: (elapsed: string) => string): string {
+  const e = Math.max(0, now - since)
+  const r = Math.round(e / 1000)
+  // When the k-th next second shows, from now, in whole hundredths: each text ends exactly where the next begins.
+  const at = (k: number) => Math.max(0, Math.round(((r + k - 0.5) * 1000 - e) / 10) / 100)
+  const out: string[] = []
+  let label = text(fmtAge(r * 1000))
+  let from = 0
+  const put = (to?: number) => {
+    const show = from === 0 ? '' : `<set attributeName="visibility" to="visible" begin="${from}s"${to === undefined ? '' : ` dur="${r2(to - from)}s"`}/>`
+    const hide = from === 0 && to !== undefined ? `<set attributeName="visibility" to="hidden" begin="${to}s"/>` : ''
+    out.push(`<text ${place}${from === 0 ? '' : ' visibility="hidden"'}>${label}${show}${hide}</text>`)
+  }
+  for (let k = 1; k <= DRIFT_S; k++) {
+    const next = text(fmtAge((r + k) * 1000))
+    if (next === label) continue
+    put(at(k))
+    label = next
+    from = at(k)
+  }
+  put()
+  return `<g ${style}>${out.join('')}</g>`
+}
+
+// A drawing is replaced when its data changes. A repeating animation therefore begins
 // where the clock says it is, not at its start, so it carries on across redraws instead of stuttering.
 export const loopAt = (now: number, dur: number, delay = 0) => `${r2(-((((now / 1000 - delay) % dur) + dur) % dur))}s`
 // A one-off effect that began at `t0`: its begin offset while it still plays, undefined once it is over.
@@ -307,7 +381,9 @@ export function bandSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
       : '',
     orbSvg(24, H / 2, hud.phase, now, motion, id, 19, hud.doneAt),
     `<text x="46" y="${r1(H / 2 - 4)}" font-family="${SANS}" font-size="13.5" font-weight="600" fill="#f1f5f9">${esc(clip(hud.title, Math.floor((left - 50) / 7.4)))}</text>`,
-    `<text x="46" y="${r1(H / 2 + 13)}" font-family="${MONO}" font-size="10" fill="#94a3b8">${esc(clip(hud.detail, Math.floor((left - 50) / 6.1)))}</text>`,
+    hud.since !== undefined && moves
+      ? countSvg(`x="46" y="${r1(H / 2 + 13)}"`, `font-family="${MONO}" font-size="10" fill="#94a3b8"`, hud.since, now, t => esc(clip([t, hud.tail].filter(Boolean).join(' · '), Math.floor((left - 50) / 6.1))))
+      : `<text x="46" y="${r1(H / 2 + 13)}" font-family="${MONO}" font-size="10" fill="#94a3b8">${esc(clip(hud.detail, Math.floor((left - 50) / 6.1)))}</text>`,
     `<line x1="${r1(left)}" x2="${r1(left)}" y1="12" y2="${H - 12}" stroke="#ffffff" stroke-opacity=".07"/>`,
     lanes.length > 0
       ? lanesSvg(lanes, now, windowMs, x0, x1, 12, H - 12, id, gutter, motion)
@@ -372,8 +448,10 @@ export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
   const textW = W - P - 34 - P - Math.max(pillW, 60) - 10
   parts.push(
     `<text x="${P + 28}" y="${cy - 3}" font-family="${SANS}" font-size="14" font-weight="600" fill="#f1f5f9">${esc(clip(hud.label, Math.floor(textW / 7.6)))}</text>`,
-    `<text x="${P + 28}" y="${cy + 13}" font-family="${MONO}" font-size="10" fill="${hud.op !== undefined ? '#cbd5e1' : '#94a3b8'}">${esc(clip(hud.op ?? hud.detail, Math.floor(textW / 6.1)))}</text>`,
-    `<text x="${W - P}" y="${cy - 2}" text-anchor="end" font-family="${MONO}" font-size="15" font-weight="600" fill="#f8fafc">${esc(hud.elapsed)}</text>`,
+    `<text x="${P + 28}" y="${cy + 13}" font-family="${MONO}" font-size="10" fill="${hud.op !== undefined ? '#cbd5e1' : '#94a3b8'}">${esc(clip(hud.op ?? (hud.since !== undefined && moves ? hud.tail : undefined) ?? hud.detail, Math.floor(textW / 6.1)))}</text>`,
+    hud.since !== undefined && moves
+      ? countSvg(`x="${W - P}" y="${cy - 2}" text-anchor="end"`, `font-family="${MONO}" font-size="15" font-weight="600" fill="#f8fafc"`, hud.since, now, esc)
+      : `<text x="${W - P}" y="${cy - 2}" text-anchor="end" font-family="${MONO}" font-size="15" font-weight="600" fill="#f8fafc">${esc(hud.elapsed)}</text>`,
   )
   if (pillW > 0) {
     parts.push(
@@ -442,11 +520,12 @@ export function cardSvg(hud: Hud, lanes: readonly Lane[], now: number, width: nu
 }
 
 // A thin strip under a working agent's card: a light in its model's color running along a track.
-export function pulseSvg(color: string, width: number, now: number, motion: Motion = 'full'): string {
+// Nothing in it depends on the clock, so it is the same string at every redraw and is never swapped.
+export function pulseSvg(color: string, width: number, motion: Motion = 'full'): string {
   const W = Math.round(Math.max(60, width))
   const id = `ap${W}${color.replace('#', '')}`
   const sw = Math.max(30, W * 0.28)
-  const run = motion === 'off' ? '' : `<animate attributeName="x" values="${r1(-sw)};${W}" dur="1.7s" begin="${loopAt(now, 1.7)}" repeatCount="indefinite"/>`
+  const run = motion === 'off' ? '' : `<animate attributeName="x" values="${r1(-sw)};${W}" dur="1.7s" repeatCount="indefinite"/>`
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="4" viewBox="0 0 ${W} 4">` +
     `<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset=".6" stop-color="${color}"/><stop offset="1" stop-color="#ffffff"/></linearGradient>` +

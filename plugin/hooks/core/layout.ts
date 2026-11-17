@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code'
 
 import type { BandLayout } from '../../types'
 import type { Switches } from './switches'
-import { bandSvg, cardSvg } from './timeline'
+import { activitySig, bandSvg, cardSvg, HOLD_MS, steady } from './timeline'
 import type { Motion } from './timeline'
 import type { Live } from './live'
 
@@ -26,11 +26,15 @@ export const isCompact = (mode: BandLayout, widthPx: number) => mode === 'compac
 
 // The activity drawing for a width: the wide row or the three-row card.
 // `fill` (the pane): the card takes the whole width instead of staying square-ish.
-export function activitySvg(live: Live, mode: BandLayout, widthPx: number, wideHeight = 64, windowMs = 60_000, fill = false, motion: Motion = 'full'): { source: string; compact: boolean } {
-  const out = isCompact(mode, widthPx)
-    ? { source: cardSvg(live.hud, live.lanes, live.now, fill ? widthPx : Math.min(CARD_MAX, widthPx), windowMs, motion), compact: true }
-    : { source: bandSvg(live.hud, live.lanes, live.now, widthPx, wideHeight, windowMs, motion), compact: false }
-  return out
+// `slot` names the place it is drawn in: given one, the drawing stays the same string until what it shows changes,
+// so the surface does not swap it (and blink) at every redraw. With motion off nothing moves by itself, so it is drawn each time.
+export function activitySvg(live: Live, mode: BandLayout, widthPx: number, wideHeight = 64, windowMs = 60_000, fill = false, motion: Motion = 'full', slot?: string): { source: string; compact: boolean } {
+  const compact = isCompact(mode, widthPx)
+  const make = () =>
+    compact ? cardSvg(live.hud, live.lanes, live.now, fill ? widthPx : Math.min(CARD_MAX, widthPx), windowMs, motion) : bandSvg(live.hud, live.lanes, live.now, widthPx, wideHeight, windowMs, motion)
+  if (slot === undefined || motion === 'off') return { source: make(), compact }
+  const sig = `${compact}|${Math.round(widthPx)}|${wideHeight}|${windowMs}|${fill}|${motion}|${activitySig(live.hud, live.lanes, live.now, windowMs)}`
+  return { source: steady(slot, sig, live.now, HOLD_MS, make), compact }
 }
 
 // Drops the root's fixed size and keeps its viewBox, so the drawing stretches to its slot's width.

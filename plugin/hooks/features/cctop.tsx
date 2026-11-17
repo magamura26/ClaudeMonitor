@@ -6,7 +6,7 @@ import { svgSize } from './kit'
 import { MAIN, OWN_ENV } from '../core/state'
 import type { Switches } from '../core/switches'
 import { clip, fmtAge, fmtTokens, modelColor, rowText, shortModel, totalTokens } from '../core/style'
-import { loopAt, onceAt } from '../core/timeline'
+import { loopAt, onceAt, steady } from '../core/timeline'
 import type { Motion } from '../core/timeline'
 
 const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
@@ -263,7 +263,10 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
     { in: 0, out: 0, calls: 0 },
   )
 
-  const tilesSrc = tilesSvg(tiles, Math.max(280, Math.min(1600, (cols - 1) * 7.8)), { now: await $.clock.now(), motion: s.motion })
+  // Kept string for string until a tile changes, so the surface swaps it once a sample, not at every redraw.
+  const now = await $.clock.now()
+  const px = Math.max(280, Math.min(1600, (cols - 1) * 7.8))
+  const tilesSrc = steady(`tiles:top:${e.surface}`, JSON.stringify([tiles, px, s.motion]), now, Number.POSITIVE_INFINITY, () => tilesSvg(tiles, px, { now, motion: s.motion }))
   return (
     <Box flexDirection="column" gap={1}>
       {Svg !== undefined ? (

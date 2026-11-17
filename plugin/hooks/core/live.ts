@@ -83,7 +83,8 @@ export function buildLive(state: DeckState, now: number, windowMs = 60_000, maxL
   const tokens = Object.values(all).reduce((n, a) => n + totalTokens(a.tokens), 0)
   // No turn yet (startedAt 0): nothing has elapsed, not the time since 1970.
   const elapsed = t.startedAt > 0 ? Math.max(0, (t.isRunning ? now : (t.endedAt ?? now)) - t.startedAt) : 0
-  const detail = [fmtAge(elapsed), `step ${t.steps ?? 0}`, shortModel(main?.model), `${fmtTokens(tokens)} tok`].filter(Boolean).join(' · ')
+  const tail = [`step ${t.steps ?? 0}`, shortModel(main?.model), `${fmtTokens(tokens)} tok`].filter(Boolean).join(' · ')
+  const detail = `${fmtAge(elapsed)} · ${tail}`
   const { done, total } = planCounts(p)
   const calls = Object.values(all).reduce((n, a) => n + a.toolCalls, 0)
   const counters = [`${calls} calls`, `${subagentsRunning} agents`, `${procsRunning} procs`].join(' · ')
@@ -113,6 +114,8 @@ export function buildLive(state: DeckState, now: number, windowMs = 60_000, maxL
         { label: 'procs', value: String(procsRunning) },
       ],
       doneAt: t.isRunning ? undefined : t.endedAt,
+      since: t.isRunning && t.startedAt > 0 ? t.startedAt : undefined,
+      tail,
     },
     running,
     subagentsRunning,

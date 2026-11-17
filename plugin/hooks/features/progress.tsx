@@ -9,7 +9,7 @@ import { planCounts } from '../core/ops'
 import { clip, PHASE_COLOR, spinner } from '../core/style'
 import type { Switches } from '../core/switches'
 import { hasDeck } from '../core/switches'
-import { runs, strip } from '../core/timeline'
+import { BACKDROP, runs, strip } from '../core/timeline'
 import { openDeck } from './deck'
 import { svgSize } from './kit'
 
@@ -44,12 +44,15 @@ export function progressBand(on: On, s: Switches) {
     if (e.surface === 'desktop' || e.surface === 'vscode') {
       const { Box, Button, Svg, Text } = $.ui.resolve(e)
       const width = Math.max(320, Math.min(1600, e.props.bodyColumns * PX_PER_CELL))
-      const alt = `${hud.title}. ${hud.detail}.${total > 0 ? ` Plan ${done} of ${total}.` : ''}`
-      const drawing = activitySvg(live, await layoutMode($, s), width, 64, 60_000, false, s.motion)
+      // The alt leaves the counting time out: it then changes only when the drawing does.
+      const alt = `${hud.title}. ${hud.tail ?? hud.detail}.${total > 0 ? ` Plan ${done} of ${total}.` : ''}`
+      const drawing = activitySvg(live, await layoutMode($, s), width, 64, 60_000, false, s.motion, `band:${e.surface}`)
       const flip = () => update($, bandLayout, () => (drawing.compact ? 'wide' : 'compact'))
       return (
         <Box flexDirection="column">
-          <Svg source={drawing.source} alt={alt} width={svgSize(drawing.source)?.width} height={svgSize(drawing.source)?.height} isInteractive />
+          <Box alignSelf="flex-start" backgroundColor={BACKDROP}>
+            <Svg source={drawing.source} alt={alt} width={svgSize(drawing.source)?.width} height={svgSize(drawing.source)?.height} isInteractive />
+          </Box>
           <Box flexDirection="row" gap={1}>
             <Button key="bar" plain onPress={open}>
               <Text color={color}>●</Text> {clip(hud.title, 60)}{' '}

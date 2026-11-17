@@ -9,7 +9,7 @@ import { planCounts } from '../core/ops'
 import { MAIN } from '../core/state'
 import { clip, fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, PHASE_COLOR, PHASE_LABEL, rowText, shortModel, spinner, totalTokens } from '../core/style'
 import type { Switches } from '../core/switches'
-import { pulseSvg } from '../core/timeline'
+import { BACKDROP, pulseSvg } from '../core/timeline'
 import { cctopBody } from './cctop'
 import { kit, svgSize } from './kit'
 import { usageBody } from './usage'
@@ -136,13 +136,17 @@ export function deckPane(on: On, s: Switches) {
       const { done, total } = planCounts(live.plan)
       // The pane's width in pixels, from its columns; the drawing is made at it and given exactly that box.
       const width = Math.max(280, Math.min(1600, (cols - 1) * PX_PER_CELL))
-      const drawing = activitySvg(live, await layoutMode($, s, 'pane'), width, Math.min(140, 40 + live.lanes.length * 18), 120_000, true, s.motion)
+      const drawing = activitySvg(live, await layoutMode($, s, 'pane'), width, Math.min(140, 40 + live.lanes.length * 18), 120_000, true, s.motion, `pane:${e.surface}`)
       const size = svgSize(drawing.source)
       return (
         <Box key="live" flexDirection="column" gap={1}>
           {Svg !== undefined && (
             <Box flexDirection="column" gap={1}>
-              <Svg source={drawing.source} alt={`${live.hud.title}. ${live.hud.detail}`} width={size?.width} height={size?.height} isInteractive />
+              {/* The dark box behind is what shows for the instant a new drawing is swapped in. The alt leaves the
+                  counting time out, so it does not change every second either. */}
+              <Box alignSelf="flex-start" backgroundColor={BACKDROP}>
+                <Svg source={drawing.source} alt={`${live.hud.title}. ${live.hud.tail ?? live.hud.detail}`} width={size?.width} height={size?.height} isInteractive />
+              </Box>
               {k.toolbar('layout', [
                 { key: 'lay:compact', label: 'Compact', isOn: drawing.compact, onPress: () => update($, paneLayout, () => 'compact') },
                 { key: 'lay:wide', label: 'Wide', isOn: !drawing.compact, onPress: () => update($, paneLayout, () => 'wide') },
@@ -268,7 +272,7 @@ export function deckPane(on: On, s: Switches) {
                     ◆ {shortModel(model) || 'model ?'}
                   </Text>
                 </Button>
-                {isLive && Svg !== undefined && s.motion !== 'off' && <Svg key={`pl:${id}`} source={pulseSvg(mColor, (cols - depth * 2 - 5) * PX_PER_CELL, now, s.motion)} width={Math.round(Math.max(60, (cols - depth * 2 - 5) * PX_PER_CELL))} height={4} alt="working" />}
+                {isLive && Svg !== undefined && s.motion !== 'off' && <Svg key={`pl:${id}`} source={pulseSvg(mColor, (cols - depth * 2 - 5) * PX_PER_CELL, s.motion)} width={Math.round(Math.max(60, (cols - depth * 2 - 5) * PX_PER_CELL))} height={4} alt="working" />}
                 <Box flexDirection="row" gap={2} flexWrap="wrap">
                   {field('type', type)}
                   {field('status', status, STATUS_COLOR[status])}

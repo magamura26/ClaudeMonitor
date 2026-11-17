@@ -9,7 +9,7 @@ import { fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, rowText, shortMode
 import type { Switches } from '../core/switches'
 import { tilesSvg, tween, TWEEN_S } from './cctop'
 import type { Fx, Tile } from './cctop'
-import { loopAt } from '../core/timeline'
+import { loopAt, steady } from '../core/timeline'
 import { kit, svgSize } from './kit'
 
 const stats = atom({ plugin: 'agentdeck', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as DeckStats)
@@ -102,9 +102,11 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
   ]
   const fx: Fx = { now: await $.clock.now(), motion: s.motion }
   const px = Math.max(280, Math.min(1600, (cols - 1) * 7.8))
-  const tilesSrc = tilesSvg(tiles, px, fx)
+  // Both drawings are kept string for string until their figures change, so a redraw with the same figures swaps nothing.
+  const tilesSrc = steady(`tiles:usage:${e.surface}`, JSON.stringify([tiles, px, s.motion]), fx.now, Number.POSITIVE_INFINITY, () => tilesSvg(tiles, px, fx))
   const size = svgSize(tilesSrc)
-  const sharesSrc = sharesSvg(acts.map(x => ({ label: x.a, value: x.tokens || x.turns, color: ACTIVITY_COLOR[x.a] ?? '#94a3b8' })), px, fx)
+  const shares = acts.map(x => ({ label: x.a, value: x.tokens || x.turns, color: ACTIVITY_COLOR[x.a] ?? '#94a3b8' }))
+  const sharesSrc = steady(`shares:${e.surface}`, JSON.stringify([shares, px, s.motion]), fx.now, Number.POSITIVE_INFINITY, () => sharesSvg(shares, px, fx))
 
   // The slowest finished calls and the calls made most often with the same input, from the recent list.
   const slow = list.filter(o => o.endedAt !== undefined).sort((a, b) => b.endedAt! - b.startedAt - (a.endedAt! - a.startedAt)).slice(0, 6)

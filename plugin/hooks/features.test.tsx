@@ -5,9 +5,9 @@ import { unifiedDiff } from './core/linediff'
 import { buildLive } from './core/live'
 import { classify, planAfter } from './core/ops'
 import { bodyDigest, FrameDiff, isModelUrl, isOwnEvent, journalFileName, logFileName, noteModelHost, parseGit, pendingLines, plainPrompt, recordHttp, safeBody, safeHttp, safeInput, safeUrl, STRING_MAX, toJson } from './core/recorder'
-import { fluid, isCompact } from './core/layout'
+import { activitySvg, fluid, isCompact } from './core/layout'
 import { modelColor } from './core/style'
-import { bandSvg, cardSvg, loopAt, onceAt, pulseSvg, runs, strip } from './core/timeline'
+import { activitySig, bandSvg, cardSvg, HOLD_MS, loopAt, onceAt, pulseSvg, runs, steady, strip } from './core/timeline'
 import { spark, tilesSvg, tween } from './features/cctop'
 import { classifyTurn } from './core/stats'
 import { svgSize } from './features/kit'
@@ -560,8 +560,51 @@ test('animations carry on across redraws, follow the phase, and stop when motion
   const sub = { id: 'a1', name: 'impl', agent: agent({ startedAt: 59_800 }), ops: [] }
   expect(cardSvg(HUD, [lane(), sub], 60_000, 420)).toContain('values="0;1" dur="0.9s" begin="-0.2s"')
   expect(cardSvg({ ...HUD, phase: 'idle', doneAt: 59_500 }, [lane({ status: 'idle', phase: 'idle' })], 60_000, 420)).toContain('stroke="#34d399"')
-  expect(pulseSvg('#d97757', 300, 60_000)).toContain('<animate attributeName="x"')
-  expect(pulseSvg('#d97757', 300, 60_000, 'off')).not.toContain('<animate')
+  expect(pulseSvg('#d97757', 300)).toContain('<animate attributeName="x"')
+  expect(pulseSvg('#d97757', 300, 'off')).not.toContain('<animate')
+})
+
+test('a drawing stays the same string until what it shows changes, and counts the time by itself', () => {
+  const now = 1_763_100_000_000
+  const op: DeckOp = { id: 'o1', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'npm test', startedAt: now - 4_000, status: 'running' }
+  const st = { turn: { isRunning: true, startedAt: now - 12_300, spawned: 0, finished: 0, steps: 3 }, agents: { main: agent({ startedAt: now - 12_300, spans: [{ phase: 'tool', t0: now - 4_000 }] }) }, ops: [op], plan: { items: [] }, tasks: [] }
+  const hud = buildLive(st, now).hud
+  expect(hud.since).toBe(now - 12_300)
+  expect(hud.detail).toBe(`12s · ${hud.tail}`)
+  expect(buildLive({ ...st, turn: { ...st.turn, isRunning: false, endedAt: now } }, now).hud.since).toBe(undefined)
+
+  // One second on, with nothing new: the very same string, so the surface has nothing to swap.
+  for (const mode of ['compact', 'wide'] as const) {
+    const a = activitySvg(buildLive(st, now), mode, 700, 64, 60_000, false, 'full', `t:${mode}`).source
+    expect(activitySvg(buildLive(st, now + 1_000), mode, 700, 64, 60_000, false, 'full', `t:${mode}`).source).toBe(a)
+    expect(activitySvg(buildLive(st, now + 30_000), mode, 700, 64, 60_000, false, 'full', `t:${mode}`).source).toBe(a)
+    // The time counts inside it: 12s now, 13s from 0.2s on for one second, and so on.
+    expect(a).toContain('>12s')
+    expect(a).toContain('<set attributeName="visibility" to="hidden" begin="0.2s"/>')
+    expect(a).toContain('<set attributeName="visibility" to="visible" begin="0.2s" dur="1s"/>')
+    expect(a).toContain('<set attributeName="visibility" to="visible" begin="1.2s" dur="1s"/>')
+    expect(a.length).toBeLessThan(131_072)
+    // It can only move by itself for so long: after that it is drawn afresh.
+    expect(activitySvg(buildLive(st, now + HOLD_MS), mode, 700, 64, 60_000, false, 'full', `t:${mode}`).source).not.toBe(a)
+    // The call ends: new data, a new drawing.
+    const ended = { ...st, ops: [{ ...op, endedAt: now + HOLD_MS + 500, status: 'ok' as const }] }
+    const b = activitySvg(buildLive(st, now + HOLD_MS + 1_000), mode, 700, 64, 60_000, false, 'full', `t:${mode}`).source
+    expect(activitySvg(buildLive(ended, now + HOLD_MS + 1_000), mode, 700, 64, 60_000, false, 'full', `t:${mode}`).source).not.toBe(b)
+  }
+  // Without a slot, or with motion off (nothing moves by itself), it is drawn each time.
+  expect(activitySvg(buildLive(st, now), 'wide', 700).source).not.toBe(activitySvg(buildLive(st, now + 1_000), 'wide', 700).source)
+  const still = activitySvg(buildLive(st, now), 'wide', 700, 64, 60_000, false, 'off', 't:off').source
+  expect(still).not.toContain('<set')
+  expect(activitySvg(buildLive(st, now + 1_000), 'wide', 700, 64, 60_000, false, 'off', 't:off').source).not.toBe(still)
+
+  // steady itself: the same slot and signature give the kept string inside the hold, a new one after or on a change.
+  let made = 0
+  const make = () => `m${++made}`
+  expect(steady('t:s', 'a', 1_000, 5_000, make)).toBe('m1')
+  expect(steady('t:s', 'a', 5_999, 5_000, make)).toBe('m1')
+  expect(steady('t:s', 'a', 6_000, 5_000, make)).toBe('m2')
+  expect(steady('t:s', 'b', 6_001, 5_000, make)).toBe('m3')
+  expect(activitySig(hud, [], now, 60_000)).toBe(activitySig({ ...hud, detail: 'x', elapsed: 'y' }, [], now + 59_000, 60_000))
 })
 
 test('gauges sweep from where they stood, and shares draw as one bar', () => {
