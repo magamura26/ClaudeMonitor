@@ -176,9 +176,11 @@ function frame(seconds, update = () => {}) {
   last = now;
 }
 
-add(0, 'head', { v: 3, plugin: 'claude-monitor', ver: '0.8.0', session: 'sample-checkout-rounding', cwd: 'D:/projects/storefront', title: 'Fix checkout total rounding', engine: '2.1.330', model: 'claude-opus-5-5', os: 'windows', options: { self: true, name: 'cmom_[name].log' } });
+add(0, 'head', { v: 3, plugin: 'claude-monitor', ver: '0.8.0', session: 'sample-checkout-rounding', cwd: 'D:/projects/storefront', title: 'Fix checkout total rounding', engine: '2.1.330', model: 'claude-sonnet-5-5', os: 'windows', options: { self: true, name: 'cmom_[name].log' } });
 frame(0);
 add(0.2, 'git', { branch: 'main', commit: '4f1c2a9e0b7d', dirty: 0 });
+// The person changed the model before the first prompt: the head line has the one the run started with.
+shown(0.3, 'classic.PostModelSwitch', { hook_event_name: 'PostModelSwitch', from_model: 'claude-sonnet-5-5', to_model: 'claude-opus-5-5', requested_model: 'claude-opus-5-5', source: 'sdk' });
 const prompt = 'Checkout sometimes shows $19.98 instead of $19.99 for three discounted items. Fix the total rounding, add a regression test, and run the checkout tests.';
 status(0.5, 'Fixing checkout rounding');
 outgoing(0.92, incoming(0.9, 'prompt.submit', { text: prompt, wait: false, origin: { kind: 'composer' } }), {});
@@ -222,6 +224,8 @@ frame(26, () => {
   op(spawn.id, main, 'Agent', 'agent', 'Review rounding regression cases', 24.2, 25);
   state.say = 'Working · 25s · step 2 · opus · 4.2k tok';
 });
+// A call that counts the tokens of a prompt: the Messages path, but no reply and no request it belongs to.
+fetchCall(28, { url: 'https://api.anthropic.com/v1/messages/count_tokens?beta=true', method: 'POST', model: 'claude-opus-5-5', status: 200, ok: true, after: 0.12, body: JSON.stringify({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'message 1' }] }) });
 fetchCall(30, { url: 'https://api.anthropic.com/api/oauth/usage', method: 'GET', cls: 'usage', status: 200, ok: true, after: 0.15 });
 toolMessages(31, main, 3, spawn, 'Background agent rounding-tests started; task bg-test-review.');
 step(32, main, 2, 5);
@@ -274,6 +278,8 @@ stop(65.1, main, 3, 'tool_use', 2850, 93);
 const badEvent = incoming(66, 'tool.call', callData(main, badTest), main);
 outgoing(67, badEvent, undefined, 'Error: spawn pnpm ENOENT; pnpm is not installed');
 shown(67.05, 'ui.notice', { tool_use_id: badTest.id, text: 'pnpm is not installed here; the project uses npm' });
+// The engine's own hook events: a tool call that was refused, and (below) notifications.
+shown(67.3, 'classic.PermissionDenied', { hook_event_name: 'PermissionDenied', permission_mode: 'auto', tool_name: 'Bash', tool_input: { command: 'npm install -g pnpm', description: 'Install pnpm' }, tool_use_id: 'call-install-pnpm', reason: 'Installing a global package was not asked for' });
 frame(68, () => {
   agent(main, 68, { phase: 'thinking', tokens: tokens(8420, 694), toolCalls: 5 });
   op(badTest.id, main, 'Bash', 'bash', 'pnpm test:checkout', 66, 67, 'error');
@@ -297,6 +303,7 @@ step(85, main, 4, 10);
 const test = tool('call-npm-test', 'Bash', { command: 'npm test -- --run tests/checkout.test.ts', description: 'Run checkout tests in background', run_in_background: true, timeout: 120000 });
 block(95, 85.1, main, 4, 0, 'tool', test);
 stop(95.1, main, 4, 'tool_use', 3260, 122);
+shown(95.5, 'classic.Notification', { hook_event_name: 'Notification', message: 'Claude needs your permission to use Bash', title: 'Claude', notification_type: 'permission_prompt' });
 const testEvent = incoming(96, 'tool.call', callData(main, test), main);
 outgoing(96.2, testEvent, { task_id: 'bg-checkout-tests', status: 'running', output_file: 'D:/projects/storefront/.tmp/checkout-tests.output' });
 frame(97, () => {
@@ -360,6 +367,8 @@ stop(177.1, main, 7, 'end_turn', 4020, 81);
 msg(178, main, 16, 'assistant', answer);
 outgoing(178.25, incoming(178.2, 'turn.complete', { answer, durationMs: 177170, reason: 'answer', turnId: turn }), {});
 shown(178.4, 'ui.notify', { text: 'Fixed checkout total rounding', title: 'Claude' });
+// The same alert as the engine's Notification hook logs it: the viewer shows the two as one marker.
+shown(178.45, 'classic.Notification', { hook_event_name: 'Notification', message: 'Fixed checkout total rounding', title: 'Claude', notification_type: 'plugin_notification' });
 frame(180, () => {
   state.turn = { ...state.turn, isRunning: false, endedAt: at(178), steps: 8 };
   agent(main, 178, { status: 'idle', phase: 'idle', step: 7, tokens: tokens(23190, 1101) });

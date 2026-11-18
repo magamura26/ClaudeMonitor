@@ -269,7 +269,7 @@ assert.ok(Math.abs((ax.x(10000)-ax.x(0))-(ax.x(3630000)-ax.x(3620000)))<1e-6,'eq
 let prev=-1; for(let t=0;t<=3630000;t+=9000){const v=ax.x(t);assert.ok(v>=prev,'monotonic at '+t);prev=v;}
 assert.equal(timeAxis([],0,1000,50,true).x(500),25,'no activity: linear');
 // Log version 3: http, git, head and stop fields; `same`; markers; logs with no frames.
-const { headAt, gitAt, httpCsv, csvCell } = context;
+const { headAt, gitAt, modelAt, httpCsv, csvCell } = context;
 assert.equal(parseLine('{"k":"in","seq":2,"t":1,"ev":"tool.describe","same":"x"}'),null,'same must be a seq or true');
 assert.equal(parseLine('{"k":"in","seq":2,"t":1,"ev":"tool.describe","same":0}'),null);
 assert.equal(parseLine('{"k":"out","seq":2,"t":1,"of":1,"ev":"prompt.compose","same":true}').same,true,'older logs: same true');
@@ -357,6 +357,44 @@ assert.equal(gitAt(v3,1000),null); assert.equal(gitAt(v3,1001).dirty,0); assert.
 assert.equal(headAt(v3,0).ver,'0.8.0','before the first head: the first run'); assert.equal(headAt(v3,5000).engine,'2.1.330');
 assert.equal(headAt(buildIndex([]),0),null);
 assert.deepEqual(plain(v3.notes.map(n=>[n.kind,n.text,n.t])),[['toast','Saved, "ok"',4600]],'a notice without text is not a marker');
+// Markers from the engine's own hook events: notifications, a refused tool call, a turn that ended in an
+// error. And the model in use: the head line's, then each model switch and each main request.
+const hooks = buildIndex([
+  {k:'head',seq:1,t:100,v:3,ver:'0.8.2',model:'claude-opus-5-5'},
+  {k:'in',seq:2,t:200,ev:'classic.PostModelSwitch',data:{from_model:'claude-opus-5-5',to_model:'claude-fable-5-2'}},
+  {k:'step',seq:3,t:300,agent:'sub1',turn:'s',step:0,model:'claude-haiku-5-5',msgs:1},
+  {k:'step',seq:4,t:400,agent:'main',turn:'t',step:0,model:'claude-fable-5-2',msgs:1},
+  {k:'in',seq:5,t:500,ev:'ui.notify',data:{text:'Done: fixed',title:'Claude'}},
+  {k:'in',seq:6,t:501,ev:'classic.Notification',data:{message:'Done: fixed',title:'Claude',notification_type:'plugin_notification'}},
+  {k:'in',seq:7,t:600,ev:'classic.Notification',data:{message:'Claude needs your permission to use Bash',title:'Claude',notification_type:'permission_prompt'}},
+  {k:'in',seq:8,t:700,ev:'classic.PermissionDenied',data:{tool_name:'Bash',tool_input:{command:'rm -rf build',description:'Clean'},reason:'Not allowed here'}},
+  {k:'in',seq:9,t:800,ev:'classic.StopFailure',data:{agent_id:'sub1',error:'invalid_request',last_assistant_message:'API Error: refused'}},
+  {k:'in',seq:10,t:900,ev:'classic.StopFailure',data:{error:'rate_limit'}},
+  {k:'in',seq:11,t:950,ev:'classic.Notification',data:{title:'Claude'}},
+  {k:'out',seq:12,t:951,of:11,ev:'classic.Notification',dur:1,data:{}},
+  {k:'in',seq:13,t:960,ev:'classic.Notification',data:{message:'Done: fixed',title:'Claude'}},
+  {k:'step',seq:14,t:1000,agent:'main',turn:'t',step:1,model:'claude-opus-5-5',msgs:3},
+  {k:'head',seq:1,t:2000,v:3,ver:'0.8.2',model:'claude-sonnet-5-5'}
+]);
+assert.deepEqual(plain(hooks.notes.map(n=>[n.kind,n.t,n.text,n.title,n.agent,n.type??''])),[
+  ['notify',500,'Done: fixed','Claude','main',''],
+  ['notify',600,'Claude needs your permission to use Bash','Claude','main','permission_prompt'],
+  ['denied',700,'Not allowed here\nrm -rf build','Bash','main',''],
+  ['fail',800,'API Error: refused','invalid_request','sub1',''],
+  ['fail',900,'rate_limit','','main',''],
+  ['notify',960,'Done: fixed','Claude','main','']
+],'an alert logged by ui.notify and by the Notification hook is one marker; the same text later is another; no message, no marker');
+assert.deepEqual(plain(hooks.models.map(m=>[m.t,m.model,m.from])),[[100,'claude-opus-5-5','head'],[200,'claude-fable-5-2','switch'],[1000,'claude-opus-5-5','request'],[2000,'claude-sonnet-5-5','head']],'a subagent\'s model is not the model in use');
+assert.equal(modelAt(hooks,0).model,'claude-opus-5-5','before the first: the first'); assert.equal(modelAt(hooks,999).model,'claude-fable-5-2');
+assert.equal(modelAt(hooks,1500).from,'request'); assert.equal(modelAt(hooks,9999).model,'claude-sonnet-5-5'); assert.equal(modelAt(buildIndex([]),0),null);
+// A call that counts tokens has the Messages path, but it is not a model request and never a request's retry.
+const counted = buildIndex([
+  {k:'step',seq:1,t:10,agent:'main',turn:'t',step:0,model:'claude-opus-5-5',msgs:1},
+  {k:'http',seq:2,t:20,of:90,url:'https://api.anthropic.com/v1/messages?beta=true',method:'POST',status:529,ok:false,retry:0,model:'claude-opus-5-5',dur:5,agent:'main',turn:'t',step:0},
+  {k:'http',seq:3,t:30,of:91,url:'https://api.anthropic.com/v1/messages/count_tokens?beta=true',method:'POST',status:200,ok:true,retry:0,model:'claude-opus-5-5',dur:4},
+  {k:'stop',seq:4,t:50,agent:'main',turn:'t',step:0,reason:'end_turn'}
+]);
+assert.deepEqual(plain(counted.http.map(h=>[h.isModel,h.isCount,Boolean(h.owner)])),[[true,false,true],[false,true,false]],'a token count after a refused request is not its retry');
 // No frames (a log written without the monitor itself): empty monitor state, everything else from the other lines.
 assert.equal(v3.frames.length,0); assert.equal(v3.writers.length,0);
 assert.deepEqual(plain(stateAt(v3,3000)),plain(stateAt(buildIndex([]),0)),'no frames: empty monitor state, no error');
@@ -395,7 +433,10 @@ assert.equal(at(204).data.text,'old writer');
 // The sample logs: with the monitor, the same session written without it, and as recorder 0.7 wrote it
 // (log version 2). Skipped when another log is given on the command line.
 if (!process.argv[2]) {
-assert.ok(sample.http.length>0 && sample.git.length===2 && sample.notes.length===3,'the sample has http, git and marker lines');
+assert.ok(sample.http.length>0 && sample.git.length===2,'the sample has http and git lines');
+assert.deepEqual(plain(sample.notes.map(n=>n.kind)),['notice','denied','notify','toast','notify'],'the sample\'s markers; its last alert is logged twice and marked once');
+assert.equal(sample.http.filter(h=>h.isCount).length,1,'one token count, which is not a model request');
+assert.deepEqual(plain(sample.models.map(m=>[m.model,m.from])),[['claude-sonnet-5-5','head'],['claude-opus-5-5','switch']],'the model was switched before the first request');
 assert.equal(sample.http.filter(h=>h.failed).length,2,'one refused request and one failed call');
 assert.ok(sample.http.filter(h=>h.isModel).every(h=>h.owner&&h.inOrder!==undefined),'every model request is filed under a request and has its http.fetch');
 assert.ok(sample.waterfall.turns.every(t=>t.steps.every(x=>x.http.length>=1&&x.stop.first>=0&&typeof x.stop.req==='string')));
@@ -467,4 +508,4 @@ if (!process.argv[2]) {
   assert.equal(searchJournal(written,'rounding "npm test"',0).length,1,'found by a word of the prompt and a command');
   assert.equal(searchJournal(written,'total.ts',0)[0].where.some(w=>w.field==='files'),true,'found by a changed file');
 }
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, log version 3 (http, git, same, no frames), journals and search, and ${sample.frames.length} sample frame boundaries.`);
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, log version 3 (http, git, same, no frames), markers and the model in use, journals and search, and ${sample.frames.length} sample frame boundaries.`);

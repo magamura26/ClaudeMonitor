@@ -49,7 +49,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label> <button data-find>Search a log folder</button><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
   <div class="layout" id="layout" hidden>
     <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
-    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button><button class="tab" role="tab" id="tabHttp" aria-selected="false" aria-controls="http">HTTP <small id="httpCount"></small></button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="hx-controls" id="httpControls" hidden><label class="sr-only" for="httpFilter">Calls to show</label><select id="httpFilter"><option value="">All calls</option><option value="model">Model requests</option><option value="bad">Failed or retried</option></select><button id="httpCsv" title="Every http line in the log as a CSV file, to set against a proxy's log">CSV</button><button id="httpJson" title="Every http line in the log as a JSON file, as logged">JSON</button><label title="Keep the newest call in view"><input type="checkbox" id="httpFollow" checked> Follow</label></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="http" role="tabpanel" tabindex="0" aria-label="HTTP calls up to the playhead" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
+    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button><button class="tab" role="tab" id="tabHttp" aria-selected="false" aria-controls="http">HTTP <small id="httpCount"></small></button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="hx-controls" id="httpControls" hidden><label class="sr-only" for="httpFilter">Calls to show</label><select id="httpFilter"><option value="">All calls</option><option value="model">Model requests</option><option value="count">Token counts</option><option value="bad">Failed or retried</option></select><button id="httpCsv" title="Every http line in the log as a CSV file, to set against a proxy's log">CSV</button><button id="httpJson" title="Every http line in the log as a JSON file, as logged">JSON</button><label title="Keep the newest call in view"><input type="checkbox" id="httpFollow" checked> Follow</label></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="http" role="tabpanel" tabindex="0" aria-label="HTTP calls up to the playhead" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
     <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
   </div>
 </main>
@@ -106,9 +106,30 @@ function upperBound(list, t, get = r => r.t) {
   while (lo < hi) { var mid = (lo + hi) >>> 1; if (get(list[mid]) <= t) lo = mid + 1; else hi = mid; }
   return lo;
 }
-// Toasts, notices and notifications the person was shown: markers on the timeline.
+// Markers on the timeline: toasts, notices and notifications the person was shown, turns that ended in
+// an error, and tool calls that were refused.
 var NOTE_EVENTS = new Set(['ui.toast','ui.notice','ui.notify']);
-var MODEL_URL = /\/v1\/(messages|complete)(\/|\?|$)/;
+// A call that counts tokens has the Messages path but asks for no reply: it is not a model request.
+var MODEL_URL = /\/v1\/(messages|complete)(\/|\?|$)/, COUNT_URL = /\/v1\/messages\/count_tokens(\/|\?|$)/;
+// The marker an in line makes, or null. A ui.* line has the `text` that was shown. The engine's own hook
+// events (classic.*) have what the hook was given: a notification's message, the error that ended a turn,
+// the tool call that was refused. They name a subagent in agent_id.
+function noteOf(r, order, agent) {
+  var d = r.data;
+  if (r.k !== 'in' || !isObject(d)) return null;
+  var str = v => typeof v === 'string' ? v.trim() : '', who = str(d.agent_id) || agent;
+  if (NOTE_EVENTS.has(r.ev)) return str(d.text) ? {t:r.t, kind:r.ev.slice(3), text:d.text, title:str(d.title), order, agent} : null;
+  if (r.ev === 'classic.Notification') return str(d.message) ? {t:r.t, kind:'notify', text:d.message, title:str(d.title), type:str(d.notification_type), order, agent:who} : null;
+  if (r.ev === 'classic.StopFailure') {
+    var said = str(d.last_assistant_message), error = str(d.error);
+    return said || error ? {t:r.t, kind:'fail', text:said || error, title:said ? error : '', order, agent:who} : null;
+  }
+  if (r.ev === 'classic.PermissionDenied') {
+    var name = str(d.tool_name), what = name ? classifyTool(name, d.tool_input).label : '';
+    return {t:r.t, kind:'denied', text:[str(d.reason) || 'No reason was logged.', what && what !== name ? what : ''].filter(Boolean).join('\n'), title:name, order, agent:who};
+  }
+  return null;
+}
 // `same` (v3): the line's data is that of an earlier line of the same side and event from the same writer.
 // Older logs have `same: true` on a prompt.compose out: the data of that event's previous out. The data is
 // set on the line, so it shows and is searched like any other; repeatOf says which line it came from.
@@ -133,7 +154,7 @@ function httpEntry(r, order, w, src) {
   return {r, order, w, t0, t1:r.t, dur, url, host, path, method:typeof r.method === 'string' ? r.method : 'GET',
     status:r.status, error:r.error, retry:Number.isFinite(r.retry) && r.retry > 0 ? r.retry : 0,
     failed:typeof r.error === 'string' || r.ok === false || (typeof r.status === 'number' && r.status >= 400),
-    isModel:MODEL_URL.test(url), inOrder:src ? src.order : undefined, agent:r.agent, owner:null};
+    isModel:MODEL_URL.test(url) && !COUNT_URL.test(url), isCount:COUNT_URL.test(url), inOrder:src ? src.order : undefined, agent:r.agent, owner:null};
 }
 function buildIndex(records) {
   var frames = [], keys = [], events = [], conversation = [], heads = [], boundaries = [];
@@ -143,7 +164,7 @@ function buildIndex(records) {
   // seq is the highest below its own; seq 1 starts a new writer.
   var writerLast = [], frameWriter = new Map(), responseOf = new Map();
   // Per writer: its in and out lines by seq (for `same` and an http line's `of`) and its latest out of each event.
-  var writerLines = [], writerOut = [], writerFirst = [], http = [], git = [], notes = [], httpStops = [];
+  var writerLines = [], writerOut = [], writerFirst = [], http = [], git = [], notes = [], models = [], httpStops = [];
   // Resolve response links in file order, before sorting: seq is scoped to a recorder run.
   records.forEach((r, order) => {
     // A recorder reload restarts seq; its first lines may come just before its head.
@@ -169,8 +190,11 @@ function buildIndex(records) {
     }
     if (r.k === 'frame') { frames.push(r); frameWriter.set(r, w); }
     if (['in','out','err'].includes(r.k)) { events.push({r,order,agent}); names.add(String(r.ev ?? '(unnamed)')); agentIds.add(agent); }
-    if (r.k === 'in' && NOTE_EVENTS.has(r.ev) && isObject(r.data) && typeof r.data.text === 'string' && r.data.text.trim())
-      notes.push({t:r.t, kind:r.ev.slice(3), text:r.data.text, title:typeof r.data.title === 'string' ? r.data.title : '', order, agent});
+    var note = noteOf(r, order, agent);
+    if (note) notes.push(note);
+    // The model in use: the run's own at its head line, then each model switch and each main request.
+    var using = r.k === 'head' ? r.model : r.k === 'step' && agent === 'main' ? r.model : r.k === 'in' && r.ev === 'classic.PostModelSwitch' && isObject(r.data) ? r.data.to_model : undefined;
+    if (typeof using === 'string' && using) models.push({t:r.t, model:using, from:r.k === 'head' ? 'head' : r.k === 'step' ? 'request' : 'switch', order});
     if (r.k === 'http') {
       var isFetch = x => Boolean(x) && x.r.k === 'in' && x.r.ev === 'http.fetch' && x.r.t <= r.t, src = Number.isSafeInteger(r.of) ? writerLines[w].get(r.of) : undefined, hw = w;
       for (var j = writerLines.length - 1; j >= 0 && !isFetch(src) && Number.isSafeInteger(r.of) && r.of >= writerFirst[w]; j--) if (j !== w && isFetch(writerLines[j].get(r.of))) { src = writerLines[j].get(r.of); hw = j; }
@@ -208,7 +232,11 @@ function buildIndex(records) {
   // A stop's http list: the calls of its own writer, else (a line filed under the wrong writer) the latest call with that seq before it.
   for (var hs of httpStops) httpByStop.set(hs.r, hs.r.http.map(q => httpBySeq.get(hs.w+'|'+q) || (httpByOf.get(q) || []).filter(x => x.t0 <= hs.r.t).pop()).filter(Boolean));
   git.sort((p,q) => p.t-q.t); notes.sort((p,q) => p.t-q.t || p.order-q.order);
-  var index = {frames,keys,writers,events,conversation,heads,headsByTime:heads.slice().sort((p,q) => p.t-q.t),boundaries,http,httpByStop,git,notes,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
+  // One alert can be logged twice, by the monitor's own ui.notify and by the engine's Notification hook: keep the first.
+  notes = notes.filter((n,i) => !(n.kind === 'notify' && notes.slice(Math.max(0, i-4), i).some(p => p.kind === 'notify' && p.text === n.text && n.t-p.t <= 2000)));
+  models.sort((p,q) => p.t-q.t || p.order-q.order);
+  models = models.filter((m,i) => !i || m.model !== models[i-1].model);
+  var index = {frames,keys,writers,events,conversation,heads,headsByTime:heads.slice().sort((p,q) => p.t-q.t),boundaries,http,httpByStop,git,notes,models,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
   index.timeline = buildTimeline(index, responseOf);
   index.graph = buildGraph(index.timeline);
   index.waterfall = buildWaterfall(index);
@@ -716,6 +744,8 @@ function journalIndexer(log) {
 // The run at t (its head line: plugin version, engine, model, options) and the working copy as of t.
 function headAt(index, t) { var list = index.headsByTime || index.heads || []; var i = upperBound(list, t) - 1; return list[Math.max(0, i)] || null; }
 function gitAt(index, t) { var list = index.git || []; var i = upperBound(list, t) - 1; return i >= 0 ? list[i] : null; }
+// The model in use at t: {t, model, from}, from 'head' (the run's start), 'switch' or 'request'. Before the first: the first.
+function modelAt(index, t) { var list = index.models || []; var i = upperBound(list, t) - 1; return list[Math.max(0, i)] || null; }
 // The http lines as CSV, for setting them against a proxy's own log: one row per call, in time order.
 var HTTP_CSV = [['start',h=>new Date(h.t0).toISOString()],['end',h=>new Date(h.t1).toISOString()],['dur_ms',h=>h.r.dur],['method',h=>h.method],['url',h=>h.url],['status',h=>h.r.status],['ok',h=>h.r.ok],['error',h=>h.r.error],['retry',h=>h.r.retry],['stream',h=>h.r.stream],['model',h=>h.r.model],['class',h=>h.r.cls],['request_id',h=>h.r.id],['client_request_id',h=>h.r.cid],['body_bytes',h=>h.r.bytes],['body_chars',h=>h.r.chars],['body_sha256',h=>h.r.sha256],['redacted',h=>h.r.redacted],['agent',h=>h.owner?.agent ?? h.r.agent],['turn',h=>h.r.turn],['step',h=>h.r.step],['seq',h=>h.r.seq],['of',h=>h.r.of]];
 function csvCell(v) {
@@ -1076,14 +1106,19 @@ function drawSwim() {
   const px=tx(now,g);
   if(px>=g.x0&&px<=g.x1){ctx.fillStyle='#e2e8f0';ctx.fillRect(Math.round(px)-1,AXIS_H-4,2,h);}
   ctx.restore();
-  // Toasts, notices and notifications: a small marker under the time axis, hover for the text.
+  // Notifications, failed turns and refused tool calls: a small marker under the time axis, hover for the text.
   if(index.notes.length){
     ctx.save();ctx.beginPath();ctx.rect(g.x0,0,g.x1-g.x0,AXIS_H);ctx.clip();
-    const from=upperBound(index.notes,view.t0,n=>n.t),to=upperBound(index.notes,view.t1,n=>n.t);let lastX=-9;
-    for(let i=from;i<to;i++){
-      const n=index.notes[i],x=Math.round(tx(n.t,g));if(x-lastX<3&&n!==swimHover?.note)continue;lastX=x;
-      ctx.globalAlpha=n.t>now?.35:1;ctx.fillStyle=NOTE_COLOR[n.kind]||'#94a3b8';ctx.beginPath();ctx.moveTo(x-4,AXIS_H-9);ctx.lineTo(x+4,AXIS_H-9);ctx.lineTo(x,AXIS_H-1);ctx.closePath();ctx.fill();
-      if(n===swimHover?.note){ctx.globalAlpha=1;ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.stroke();}
+    const from=upperBound(index.notes,view.t0,n=>n.t),to=upperBound(index.notes,view.t1,n=>n.t);
+    // Failures and refusals are drawn last and thinned only among themselves: a notification never hides one.
+    for(const alerts of [false,true]){
+      let lastX=-9;
+      for(let i=from;i<to;i++){
+        const n=index.notes[i];if(noteAlert(n)!==alerts)continue;
+        const x=Math.round(tx(n.t,g));if(x-lastX<3&&n!==swimHover?.note)continue;lastX=x;
+        ctx.globalAlpha=n.t>now?.35:1;ctx.fillStyle=NOTE_COLOR[n.kind]||'#94a3b8';ctx.beginPath();ctx.moveTo(x-4,AXIS_H-9);ctx.lineTo(x+4,AXIS_H-9);ctx.lineTo(x,AXIS_H-1);ctx.closePath();ctx.fill();
+        if(n===swimHover?.note){ctx.globalAlpha=1;ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.stroke();}
+      }
     }
     ctx.globalAlpha=1;ctx.restore();
   }
@@ -1099,7 +1134,9 @@ function swimHit(event) {
   const r=$('swimCanvas').getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top,g=swimGeom(),hit={x,y,g};
   if(x>=g.x0&&y<AXIS_H&&y>=AXIS_H-12&&index.notes.length){
     const at=xt(x,g),near=(view.t1-view.t0)/(g.x1-g.x0)*5;let best=null;
-    for(let n=upperBound(index.notes,at-near,v=>v.t);n<index.notes.length&&index.notes[n].t<=at+near;n++)if(!best||Math.abs(index.notes[n].t-at)<Math.abs(best.t-at))best=index.notes[n];
+    // Under the pointer a failure or refusal wins over a notification, as it does in the drawing.
+    const far=n=>Math.abs(n.t-at)+(noteAlert(n)?0:near*2);
+    for(let n=upperBound(index.notes,at-near,v=>v.t);n<index.notes.length&&index.notes[n].t<=at+near;n++)if(!best||far(index.notes[n])<far(best))best=index.notes[n];
     if(best)hit.note=best;
   }
   if(x<g.x0||y<AXIS_H)return hit;
@@ -1113,18 +1150,18 @@ function swimHit(event) {
 const barText=(b,sep)=>[b.name,b.label&&b.label!==b.name?b.label:'',`${b.agent} · ${fmtDur(b.t1-b.t0)} · ${b.status}`,`at ${clock(b.t0-index.start)}`,b.loop?`⟳ ${LOOP_KIND[b.loop.kind]} ×${b.loop.reps}`:''].filter(Boolean).join(sep);
 function showTip(event,hit) {
   const tip=$('swimTip');
-  const text=hit.note?`${NOTE_LABEL[hit.note.kind]||hit.note.kind}${hit.note.title?' · '+hit.note.title:''}\n${hit.note.text.length>400?hit.note.text.slice(0,399)+'…':hit.note.text}\n${hit.note.agent} · at ${clock(hit.note.t-index.start)}\nclick: jump to it`:hit.loop?loopText(hit.loop,'\n'):hit.bar?barText(hit.bar,'\n'):hit.phase?`${PHASE_LABEL[hit.phase.phase]||hit.phase.phase} · ${fmtDur(hit.phase.t1-hit.phase.t0)}\n${hit.lane.name}${hit.phase.derived?'\nfrom the model stream':''}`:'';
+  const text=hit.note?`${noteLabel(hit.note)}${hit.note.title?' · '+hit.note.title:''}\n${hit.note.text.length>400?hit.note.text.slice(0,399)+'…':hit.note.text}\n${laneName(hit.note.agent)} · at ${clock(hit.note.t-index.start)}\nclick: jump to it`:hit.loop?loopText(hit.loop,'\n'):hit.bar?barText(hit.bar,'\n'):hit.phase?`${PHASE_LABEL[hit.phase.phase]||hit.phase.phase} · ${fmtDur(hit.phase.t1-hit.phase.t0)}\n${hit.lane.name}${hit.phase.derived?'\nfrom the model stream':''}`:'';
   if(!text){tip.hidden=true;return;}
   tip.textContent=text;tip.hidden=false;
   const x=Math.min(window.innerWidth-tip.offsetWidth-8,event.clientX+14),y=Math.min(window.innerHeight-tip.offsetHeight-8,event.clientY+14);
   tip.style.left=`${Math.max(8,x)}px`;tip.style.top=`${Math.max(8,y)}px`;
 }
 function buildLegend() {
-  const kinds=new Set(index.timeline.lanes.flatMap(l=>l.tools.map(b=>b.kind)));
+  const kinds=new Set(index.timeline.lanes.flatMap(l=>l.tools.map(b=>b.kind))),noteKinds=new Set(index.notes.map(n=>n.kind));
   const item=(color,label)=>`<span><i style="background:${color}"></i>${esc(label)}</span>`;
   $('swimLegend').innerHTML=[item(PHASE_COLOR.thinking,'thinking'),item(PHASE_COLOR.writing,'writing'),item(PHASE_COLOR.waiting,'waiting'),item(PHASE_COLOR.tool,'tool run'),'<b></b>',
     ...Object.keys(KIND_COLOR).filter(k=>kinds.has(k)).map(k=>item(KIND_COLOR[k],{bash:'shell',search:'find',other:'tool'}[k]||k)),`<span><i style="background:none;border:2px solid #fda4af"></i>error</span>`,
-    ...(index.notes.length?[`<span title="Toasts, notices and notifications shown to the person"><i style="background:${NOTE_COLOR.toast};border-radius:0;clip-path:polygon(0 0,100% 0,50% 100%)"></i>toast, notice</span>`]:[])].join('');
+    ...Object.keys(NOTE_LABEL).filter(k=>noteKinds.has(k)).map(k=>`<span title="${esc(NOTE_HELP[k])}"><i style="background:${NOTE_COLOR[k]};border-radius:0;clip-path:polygon(0 0,100% 0,50% 100%)"></i>${esc(NOTE_LABEL[k].toLowerCase())}</span>`)].join('');
 }
 function followPlayhead() {
   if(!view||!$('swimFollow').checked||(now>=view.t0&&now<=view.t1))return false;
@@ -1149,7 +1186,7 @@ $('swimCanvas').addEventListener('pointerup',event=>{
   if(!swimDrag)return;
   const moved=swimDrag.moved;swimDrag=null;if(moved||!index)return;
   const hit=swimHit(event);setPlaying(false);
-  if(hit.note){$('swimDetail').textContent=`${NOTE_LABEL[hit.note.kind]||hit.note.kind}: ${hit.note.text.replace(/\s+/g,' ').slice(0,200)}`;seek(hit.note.t,hit.note.order);return;}
+  if(hit.note){$('swimDetail').textContent=`${noteLabel(hit.note)}: ${hit.note.text.replace(/\s+/g,' ').slice(0,200)}`;seek(hit.note.t,hit.note.order);return;}
   if(hit.loop){focusLoop(hit.loop);return;}
   if(hit.bar){$('swimDetail').textContent=barText(hit.bar,' · ');seek(hit.bar.t0,hit.bar.order);}
   else if(hit.x>=hit.g.x0)seek(xt(hit.x,hit.g));
@@ -1770,8 +1807,12 @@ $('s3Canvas').addEventListener('wheel',event=>{if(!index)return;event.preventDef
 // body hash, each with a copy button. Failed calls are red, retries amber. A click seeks to the call
 // and selects its http.fetch event. CSV and JSON export every http line in the log.
 let httpBuiltFor='', httpOpen=-1, httpLimit=300, httpView=[], httpViewFor=null, loadedName='recording', loadWarn=false, noticeTimer=0, runMetaText=null;
-const NOTE_COLOR={toast:'#60a5fa',notice:'#fbbf24',notify:'#34d399'};
-const NOTE_LABEL={toast:'Toast',notice:'Notice',notify:'Notification'};
+const NOTE_COLOR={toast:'#60a5fa',notice:'#fbbf24',notify:'#34d399',denied:'#fb923c',fail:'#f87171'};
+const NOTE_LABEL={toast:'Toast',notice:'Notice',notify:'Notification',denied:'Permission denied',fail:'Turn failed'};
+const NOTE_HELP={toast:'A toast shown to the person',notice:'A notice shown to the person',notify:'A notification sent to the person',denied:'A tool call that was refused',fail:'A turn that ended in an error'};
+const noteAlert=n=>n.kind==='fail'||n.kind==='denied';
+const noteLabel=n=>(NOTE_LABEL[n.kind]||n.kind)+(n.type&&n.type!=='plugin_notification'?` (${n.type.replace(/_/g,' ')})`:'');
+const laneName=id=>id==='main'?'main':index.timeline.lanes.find(l=>l.id===id)?.name||id;
 const fmtBytes=n=>!(n>=0)?'':n>=1048576?`${(n/1048576).toFixed(1)} MB`:n>=1024?`${(n/1024).toFixed(1)} KB`:`${n} B`;
 const shortId=(value,n=14)=>{const s=String(value??'');return s.length>n+1?s.slice(0,n)+'…':s;};
 const sameTitle=r=>r.repeatMissing?'The data repeats an earlier line that is not in this file':`The data is repeated from line #${r.repeatOf}, which has it`;
@@ -1782,12 +1823,12 @@ function httpOwnerText(h) {
 }
 function httpFiltered() {
   const f=$('httpFilter').value;
-  if(httpViewFor!==f){httpView=index.http.filter(h=>f==='model'?h.isModel:f==='bad'?(h.failed||h.retry>0):true);httpViewFor=f;}
+  if(httpViewFor!==f){httpView=index.http.filter(h=>f==='model'?h.isModel:f==='count'?h.isCount:f==='bad'?(h.failed||h.retry>0):true);httpViewFor=f;}
   return httpView;
 }
 function httpDetail(h) {
   const r=h.r,row=(k,v,copy)=>v===undefined||v===null||v===''?'':`<span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>${copy&&v!=='[redacted]'?`<button data-copy="${esc(v)}" title="Copy the ${esc(k.toLowerCase())}">Copy</button>`:'<span></span>'}`;
-  return `<div class="hx-detail">${row('URL',h.url,true)}${row('Status',r.error!==undefined?`failed: ${r.error}`:`${r.status??'not recorded'}${r.ok===false?' (not ok)':''}`)}${row('Started',wallTime(h.t0))}${row('Duration',fmtDur(h.dur))}${row('Request-id',r.id,true)}${row('Client request id',r.cid,true)}${row('Request class',r.cls)}${row('Model',r.model)}${row('Body',r.bytes!==undefined?`${r.bytes.toLocaleString()} bytes${r.chars!==undefined?` · ${r.chars.toLocaleString()} characters`:''}`:undefined)}${row('Body sha256',r.sha256,true)}${row('Retry',h.retry?`attempt ${h.retry+1} (retry ${h.retry}${h.retryByOrder?', by its place among this request\'s calls':''})`:undefined)}${row('Streamed',r.stream===undefined?undefined:r.stream?'yes':'no')}${row('Credentials',r.redacted?'fields of the body are [redacted] in the log; the hash and sizes are of what was sent':undefined)}${row('Belongs to',httpOwnerText(h)+(h.adopted?' (matched by the viewer: the log does not link it; it follows this request\'s failed call)':''))}${row('Log lines',`http #${r.seq}${r.of!==undefined?` · http.fetch #${r.of}`:''}${h.inOrder===undefined?' (its http.fetch line is not in this file)':''}`)}</div>`;
+  return `<div class="hx-detail">${row('URL',h.url,true)}${row('Status',r.error!==undefined?`failed: ${r.error}`:`${r.status??'not recorded'}${r.ok===false?' (not ok)':''}`)}${row('Started',wallTime(h.t0))}${row('Duration',fmtDur(h.dur))}${row('Request-id',r.id,true)}${row('Client request id',r.cid,true)}${row('Request class',r.cls)}${row('Kind',h.isCount?'token count: the tokens of a prompt are counted, no reply is generated':undefined)}${row('Model',r.model)}${row('Body',r.bytes!==undefined?`${r.bytes.toLocaleString()} bytes${r.chars!==undefined?` · ${r.chars.toLocaleString()} characters`:''}`:undefined)}${row('Body sha256',r.sha256,true)}${row('Retry',h.retry?`attempt ${h.retry+1} (retry ${h.retry}${h.retryByOrder?', by its place among this request\'s calls':''})`:undefined)}${row('Streamed',r.stream===undefined?undefined:r.stream?'yes':'no')}${row('Credentials',r.redacted?'fields of the body are [redacted] in the log; the hash and sizes are of what was sent':undefined)}${row('Belongs to',httpOwnerText(h)+(h.adopted?' (matched by the viewer: the log does not link it; it follows this request\'s failed call)':''))}${row('Log lines',`http #${r.seq}${r.of!==undefined?` · http.fetch #${r.of}`:''}${h.inOrder===undefined?' (its http.fetch line is not in this file)':''}`)}</div>`;
 }
 function renderHttp() {
   if(!index)return;
@@ -1799,13 +1840,13 @@ function renderHttp() {
   if(signature===httpBuiltFor)return;httpBuiltFor=signature;
   const panel=$('http'),oldTop=panel.scrollTop;
   if(!all.length){panel.innerHTML='<p class="empty-inline">No http lines in this recording. Claude-Monitor 0.8.0 and later (log version 3) write one after every HTTP call.</p>';return;}
-  let failed=0,retried=0,bytes=0,model=0;
-  for(let i=0;i<upto;i++){const h=all[i];if(h.failed)failed++;if(h.retry>0)retried++;if(h.r.bytes>0)bytes+=h.r.bytes;if(h.isModel)model++;}
-  let html=`<div class="hx-summary"><span><b>${upto.toLocaleString()}</b> of ${all.length.toLocaleString()} calls</span><span><b>${model.toLocaleString()}</b> model requests</span><span class="${failed?'bad':''}"><b>${failed.toLocaleString()}</b> failed</span><span class="${retried?'warn':''}"><b>${retried.toLocaleString()}</b> retries</span><span><b>${esc(fmtBytes(bytes))}</b> sent</span></div>`;
+  let failed=0,retried=0,bytes=0,model=0,counts=0;
+  for(let i=0;i<upto;i++){const h=all[i];if(h.failed)failed++;if(h.retry>0)retried++;if(h.r.bytes>0)bytes+=h.r.bytes;if(h.isModel)model++;if(h.isCount)counts++;}
+  let html=`<div class="hx-summary"><span><b>${upto.toLocaleString()}</b> of ${all.length.toLocaleString()} calls</span><span><b>${model.toLocaleString()}</b> model requests</span>${counts?`<span title="Calls that count the tokens of a prompt: no reply is generated"><b>${counts.toLocaleString()}</b> token count${counts===1?'':'s'}</span>`:''}<span class="${failed?'bad':''}"><b>${failed.toLocaleString()}</b> failed</span><span class="${retried?'warn':''}"><b>${retried.toLocaleString()}</b> retries</span><span><b>${esc(fmtBytes(bytes))}</b> sent</span></div>`;
   if(start)html+=`<button class="earlier" data-hmore="1">Show ${Math.min(300,start)} earlier calls (${start.toLocaleString()} hidden)</button>`;
   for(let i=start;i<stop;i++){
     const h=list[i],r=h.r,cls=['hx-row',h.failed?'bad':'',h.retry>0?'retry':'',h.inOrder!==undefined&&h.inOrder===selected?'sel':''].filter(Boolean).join(' ');
-    const meta=[shortModel(r.model),fmtBytes(r.bytes),r.id?shortId(r.id,22):'',httpOwnerText(h)].filter(Boolean).join(' · ');
+    const meta=[h.isCount?'token count':'',shortModel(r.model),fmtBytes(r.bytes),r.id?shortId(r.id,22):'',httpOwnerText(h)].filter(Boolean).join(' · ');
     html+=`<div class="${cls}"><button class="hx-main" data-h="${h.i}" aria-expanded="${h.i===httpOpen}" title="${esc(`${h.method} ${h.url}`)}"><time>${clock(h.t0-index.start)}</time><span>${esc(h.method)}</span><span class="hx-path">${h.host?`<small>${esc(h.host)}</small>`:''}${esc(h.path)}</span><span class="hx-st">${esc(httpStatusText(h))}${h.retry>0?`<span class="hx-retry">retry ${h.retry}</span>`:''}</span><span class="hx-dur">${esc(fmtDur(h.dur))}</span></button>${meta?`<div class="hx-sub">${esc(meta)}</div>`:''}${h.i===httpOpen?httpDetail(h):''}</div>`;
   }
   if(!stop)html+=`<p class="empty-inline">${list.length?'No calls yet at this time.':'No calls match this filter.'}</p>`;
@@ -1841,16 +1882,17 @@ $('http').addEventListener('click',event=>{
   const panel=$('http'),row=panel.querySelector('.hx-main[aria-expanded="true"]')?.parentElement;
   if(row){const top=row.offsetTop-panel.offsetTop,bottom=top+row.offsetHeight;if(bottom>panel.scrollTop+panel.clientHeight)panel.scrollTop=Math.min(top,bottom-panel.clientHeight);else if(top<panel.scrollTop)panel.scrollTop=top;}
 });
-// The run at the playhead: plugin version, engine and model from its head line, and the working copy.
+// The run at the playhead: plugin version and engine from its head line, the model in use (the head
+// line's, then that of the latest model switch or main request), and the working copy.
 function renderRunMeta() {
-  const h=headAt(index,now),g=gitAt(index,now),parts=[];
+  const h=headAt(index,now),g=gitAt(index,now),m=modelAt(index,now),model=m?.model||h?.model,parts=[];
   if(h?.ver)parts.push(`Claude-Monitor ${h.ver}`);
   if(h?.engine)parts.push(`engine ${h.engine}`);
-  if(h?.model)parts.push(shortModel(h.model));
+  if(model)parts.push(shortModel(model));
   if(g)parts.push(`⎇ ${g.branch||'no branch'}${g.commit?' @'+g.commit.slice(0,8):''} · ${g.dirty??0} changed`);
   const text=parts.join(' · ');if(text===runMetaText)return;runMetaText=text;
   const el=$('runMeta');el.hidden=!text;el.textContent=text;
-  el.title=[h?.ver?`Plugin version ${h.ver}`:'',h?.engine?`Engine ${h.engine}`:'',h?.model?`Model ${h.model}`:'',h?.os?`System ${h.os}`:'',h?.options?`The monitor itself was ${h.options.self===false?'not ':''}recorded`:'',g?`Git: ${g.branch||'no branch'}${g.commit?' at '+g.commit:''}, ${g.dirty??0} changed file${g.dirty===1?'':'s'} (as of ${clock(g.t-index.start)})`:''].filter(Boolean).join('\n');
+  el.title=[h?.ver?`Plugin version ${h.ver}`:'',h?.engine?`Engine ${h.engine}`:'',model?`Model ${model}${m&&m.from!=='head'?` (since the ${m.from==='switch'?'model switch':'main request'} at ${clock(m.t-index.start)}${h?.model&&h.model!==model?`; the run started with ${h.model}`:''})`:''}`:'',h?.os?`System ${h.os}`:'',h?.options?`The monitor itself was ${h.options.self===false?'not ':''}recorded`:'',g?`Git: ${g.branch||'no branch'}${g.commit?' at '+g.commit:''}, ${g.dirty??0} changed file${g.dirty===1?'':'s'} (as of ${clock(g.t-index.start)})`:''].filter(Boolean).join('\n');
 }
 // A log written without the monitor itself has no frames: say so, and show what the other lines tell.
 function renderNoMonitor() {
