@@ -41,3 +41,44 @@ test('Files pane lists touched files and filters to modified', async ($, on) => 
     await ui.unmount()
   }
 })
+
+const ran = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }) as never
+
+// Only the Files tab on: the scan must not lean on another feature's clock.
+const FILES_ONLY = { progress: false, agents: false, cctop: false, watchdog: false, notify: false, filetree: true, diff: true }
+
+test('a file a shell command changed shows in the Files tab with its diff', { options: FILES_ONLY }, async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 })
+  // old.ts was changed before the session began: not this session's.
+  let status = ' M old.ts\0'
+  on('tool.call', () => ({ result: {} }) as never)
+  on('session.cwd', () => ({ value: '/p' }) as never)
+  on('session.start', ($, e) => e)
+  on('command.register', ($, e) => ({ value: { command: e.name } }) as never)
+  on('process.run', ($, e) => {
+    const argv = (e as unknown as { argv: string[] }).argv.join(' ')
+    if (argv.includes('rev-parse --show-toplevel')) return ran('/p\n')
+    if (argv.includes(' status ')) return ran(status)
+    if (argv.includes('show HEAD:src/b.ts')) return ran('one\ntwo\n')
+    return ran('')
+  })
+  on('fs.exists', () => ({ value: true }) as never)
+  on('fs.stat', () => ({ value: { kind: 'file', size: 8, mtimeMs: 0, isLink: false } }) as never)
+  on('fs.read', () => ({ value: 'one\nTWO\n' }) as never)
+
+  await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
+  status = ' M old.ts\0 M src/b.ts\0?? notes.txt\0'
+  await $.tool.call({ tool: 'PowerShell', command: "(Get-Content src/b.ts) -replace 'two','TWO' | Set-Content src/b.ts" } as never)
+  await clock.advance(2_000)
+
+  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...PANE } as never)
+  await ui.press({ key: 'tab:files' })
+  expect(await ui.find({ type: 'Text', text: 'b.ts' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'notes.txt' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'old.ts' })).toBeUndefined()
+  await ui.press({ key: 'a:/p/src/b.ts' })
+  const code = JSON.stringify(await ui.find({ type: 'Code' }))
+  expect(code).toContain('-two')
+  expect(code).toContain('+TWO')
+  await ui.unmount()
+})

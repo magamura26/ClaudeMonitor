@@ -21,7 +21,7 @@ const SPARK = ' ▁▂▃▄▅▆▇█'
 let pid: number | undefined
 let isWindows = false
 let lastSampleAt = 0
-let lastCpu: { t: number; seconds: number } | undefined
+let lastCpu: { t: number; byPid: ReadonlyMap<number, number> } | undefined
 let isSampling = false
 
 export async function cctopStart($: EngineInterface) {
@@ -43,25 +43,59 @@ async function findPid($: EngineInterface): Promise<number | undefined> {
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
-type Measured = { cpuSeconds?: number; cpuPct?: number; memMb?: number; hostPct?: number }
+type Measured = { cpuByPid?: ReadonlyMap<number, number>; cpuPct?: number; memMb?: number; hostPct?: number }
 
 const finite = (n: number | undefined) => (n !== undefined && Number.isFinite(n) ? n : undefined)
+// A field of the sampler's output; an empty one (a figure Windows does not give out) is no figure, not 0.
+const field = (text: string | undefined) => (text === undefined || text.trim() === '' ? undefined : finite(Number(text)))
 
-// Windows: CPU seconds (process + children) to be turned into a % between samples, working set MB, host CPU %.
+// One Windows sample: CPU seconds per process, the working set in MB and the host's CPU %, the sampler itself left out.
+export type WinSample = { cpu: Map<number, number>; memMb?: number; hostPct?: number }
+
+// Reads the sampler's lines: `self <pid>`, then `p <pid> <cpu s> <bytes>` per process, then `load <pct>`.
+export function parseWinSample(stdout: string): WinSample {
+  let self: number | undefined
+  let hostPct: number | undefined
+  const rows: { pid: number; cpu?: number; mem?: number }[] = []
+  for (const line of stdout.split(/\r?\n/)) {
+    // Split on single spaces, so an empty field keeps its place.
+    const [tag, ...rest] = line.trim().split(' ')
+    if (tag === 'self') self = field(rest[0])
+    else if (tag === 'load') hostPct = field(rest[0])
+    else if (tag === 'p') {
+      const pid = field(rest[0])
+      if (pid !== undefined) rows.push({ pid, cpu: field(rest[1]), mem: field(rest[2]) })
+    }
+  }
+  const mine = rows.filter(r => r.pid !== self)
+  const cpu = new Map(mine.flatMap(r => (r.cpu === undefined ? [] : [[r.pid, r.cpu] as const])))
+  const mems = mine.flatMap(r => (r.mem === undefined ? [] : [r.mem]))
+  return { cpu, memMb: mems.length === 0 ? undefined : mems.reduce((n, m) => n + m, 0) / 1_048_576, hostPct }
+}
+
+// CPU % between two samples, from each process's own CPU seconds: one that exited takes nothing away,
+// one that started in between counts whole. No figure before the second sample.
+export function cpuPercent(prev: ReadonlyMap<number, number> | undefined, cur: ReadonlyMap<number, number>, dtMs: number): number | undefined {
+  if (prev === undefined || dtMs <= 0) return undefined
+  let seconds = 0
+  for (const [pid, s] of cur) seconds += Math.max(0, s - (prev.get(pid) ?? 0))
+  return (seconds / (dtMs / 1000)) * 100
+}
+
+// Windows: CPU seconds per process (Claude and its child shells) to be turned into a % between samples, working set MB, host CPU %.
+// The sampler is itself a child of Claude: it names its own pid so its figures stay out.
 // POSIX: ps gives the CPU % itself and resident KB.
 async function measure($: EngineInterface, id: number): Promise<Measured> {
   if (isWindows) {
     const script = [
       `$ids = @(${id}) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=${id}" | ForEach-Object { $_.ProcessId })`,
-      '$p = Get-Process -Id $ids -ErrorAction SilentlyContinue',
-      '$cpu = ($p | Measure-Object -Property CPU -Sum).Sum',
-      '$mem = ($p | Measure-Object -Property WorkingSet64 -Sum).Sum',
-      '$load = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average',
-      '"$cpu $mem $load"',
+      '"self $PID"',
+      'Get-Process -Id $ids -ErrorAction SilentlyContinue | ForEach-Object { "p $($_.Id) $($_.CPU) $($_.WorkingSet64)" }',
+      '"load $((Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average)"',
     ].join('; ')
     const ran = await $.process.run(['powershell', '-NoProfile', '-Command', script], { timeoutMs: 10_000, env: OWN_ENV })
-    const [cpu, mem, load] = ran.stdout.trim().split(/\s+/).map(Number)
-    return { cpuSeconds: finite(cpu), memMb: finite(mem === undefined ? undefined : mem / 1_048_576), hostPct: finite(load) }
+    const sample = parseWinSample(ran.stdout)
+    return { cpuByPid: sample.cpu, memMb: sample.memMb, hostPct: sample.hostPct }
   }
   const ran = await $.process.run(['ps', '-o', '%cpu=,rss=', '-p', String(id)], { timeoutMs: 10_000, env: OWN_ENV })
   const [cpu, rss] = ran.stdout.trim().split(/\s+/).map(Number)
@@ -79,9 +113,9 @@ export async function cctopTick($: EngineInterface, s: Switches, now: number) {
     const proc: Measured = pid === undefined ? {} : await measure($, pid)
 
     let cpuPct = proc.cpuPct
-    if (proc.cpuSeconds !== undefined) {
-      if (lastCpu !== undefined && now > lastCpu.t) cpuPct = ((proc.cpuSeconds - lastCpu.seconds) / ((now - lastCpu.t) / 1000)) * 100
-      lastCpu = { t: now, seconds: proc.cpuSeconds }
+    if (proc.cpuByPid !== undefined) {
+      cpuPct = cpuPercent(lastCpu?.byPid, proc.cpuByPid, now - (lastCpu?.t ?? now))
+      lastCpu = { t: now, byPid: proc.cpuByPid }
     }
 
     const sample: DeckSample = {

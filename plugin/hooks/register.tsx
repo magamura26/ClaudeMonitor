@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { DeckAgent, DeckOp, DeckTab, DeckTurn } from '../types'
 import { collect } from './core/collector'
+import { gitFilesStart, gitFilesTick } from './core/gitfiles'
 import { recorder, recordPath, recordTick } from './core/recorder'
 import { FEATURES, hasDeck, isFeature, readSwitches } from './core/switches'
 import type { Switches } from './core/switches'
@@ -32,6 +33,7 @@ async function tick($: EngineInterface, s: Switches) {
     await watchTick($, s, now)
   }
   if (s.cctop && (await isDeckOn($, 'top'))) await cctopTick($, s, now)
+  if (s.filetree) await gitFilesTick($, now).catch(() => undefined)
   if (s.record) await recordTick($, s, now).catch(() => undefined)
 }
 
@@ -90,13 +92,16 @@ export const register: Register = (on, options) => {
   if (s.progress) progressBand(on, s)
 
   on('session.start', async ($, e, next) => {
-    // The clock first: nothing below may keep the band, watchdog, Top and recorder from ticking.
-    if (s.progress || s.agents || s.watchdog || s.cctop || s.record) {
+    // The clock first: nothing below may keep the band, watchdog, Top, Files and recorder from ticking.
+    if (s.progress || s.agents || s.watchdog || s.cctop || s.filetree || s.record) {
       $.clock.every(1000, () => {
         void tick($, s).catch(() => undefined)
       })
     }
-    if (s.filetree) await fileTreeStart($).catch(() => undefined)
+    if (s.filetree) {
+      await fileTreeStart($).catch(() => undefined)
+      await gitFilesStart($).catch(() => undefined)
+    }
     if (s.cctop) await cctopStart($).catch(() => undefined)
     // One refused command (a name the app keeps for itself) must not stop the others or the session start.
     const refused: string[] = []

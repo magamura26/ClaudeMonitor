@@ -1,7 +1,7 @@
 {
   "name": "agentdeck",
   "displayName": "Definitive Claude Monitor",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Definitive Claude Monitor: an animated activity band above the prompt and a Definitive Claude Monitor pane with live work, agents, background processes, shell commands, files and a resource view, each switched on or off.",
   "types": "./types/index.d.ts",
   "userConfig": {

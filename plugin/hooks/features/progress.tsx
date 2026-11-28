@@ -19,6 +19,9 @@ const bandLayout = atom({ plugin: 'agentdeck', key: 'bandLayout' } as const, nul
 // Desktop code-font cell width, to size the drawing to the band.
 const PX_PER_CELL = 7.8
 
+// The layout toggle's icon names the layout it switches to: one wide row, or the stacked card.
+const LAYOUT_ICON = { wide: '⇔', compact: '☰' } as const
+
 // A plan bar of `width` cells: done, the step in progress, and what is left.
 export function planBar(done: number, total: number, width: number): { done: string; current: string; left: string } {
   if (total <= 0) return { done: '', current: '', left: '─'.repeat(width) }
@@ -53,7 +56,10 @@ export function progressBand(on: On, s: Switches) {
           <Box alignSelf="flex-start" backgroundColor={BACKDROP}>
             <Svg source={drawing.source} alt={alt} width={svgSize(drawing.source)?.width} height={svgSize(drawing.source)?.height} isInteractive />
           </Box>
+          {/* The layout icon leads the row and Hide is the desktop's own close control at the band's trailing edge:
+              a long status line in a narrow band (the sidebar open) can push neither out of view. */}
           <Box flexDirection="row" gap={1}>
+            <Button key="layout" label={drawing.compact ? LAYOUT_ICON.wide : LAYOUT_ICON.compact} plain dimColor onPress={flip} />
             <Button key="bar" plain onPress={open}>
               <Text color={color}>●</Text> {clip(hud.title, 60)}{' '}
               <Text dimColor>
@@ -61,8 +67,7 @@ export function progressBand(on: On, s: Switches) {
                 {current !== undefined ? ` · ${clip(current.content, 40)}` : ''} · open Definitive Claude Monitor
               </Text>
             </Button>
-            <Button key="layout" label={drawing.compact ? 'Wide' : 'Compact'} plain dimColor onPress={flip} />
-            <Button key="hide" label="Hide" plain dimColor onPress={hide} />
+            <Button key="hide" label="Hide band" role="dismiss" plain dimColor onPress={hide} />
           </Box>
         </Box>
       )

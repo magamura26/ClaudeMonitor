@@ -253,7 +253,7 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
           })),
         })}
       <Text dimColor size="footnote">
-        Tokens count every model reply this session, subagents included. Slowest and repeated calls cover the last 300 calls.
+        Tokens count every model reply this session, subagents included. Slowest and repeated calls cover the last 300 calls and 1,000 shell commands.
       </Text>
     </Box>
   )

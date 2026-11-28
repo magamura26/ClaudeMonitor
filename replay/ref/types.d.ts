@@ -84,6 +84,8 @@ declare module 'claude-code' {
   interface PluginState {
     agentdeck: {
       agents: Record<string, DeckAgent>
+      // Finished agents the person cleared from the Agents tab: kept off it until they run again.
+      hiddenAgents: string[]
       ops: DeckOp[]
       files: Record<string, DeckFile>
       usage: DeckUsage

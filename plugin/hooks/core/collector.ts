@@ -4,7 +4,9 @@ import type { EngineInterface, On } from 'claude-code'
 import type { DeckAgent, DeckBaseline, DeckFile, DeckOp, DeckPlan, DeckTask, DeckTurn, DeckUsage, Phase } from '../../types'
 import { notifyTasks, notifyTurn } from '../features/notify'
 import { watchCall } from '../features/watchdog'
-import { classify, planAfter } from './ops'
+import { BASELINE_MAX_FILE, hasBaseline, keepBaseline } from './baseline'
+import { markGitDirty } from './gitfiles'
+import { classify, isCommand, planAfter } from './ops'
 import { recordStep, recordTurnEnd } from './recorder'
 import { statsCall, statsStop, statsTurnEnd, statsTurnStart } from './stats'
 import { MAIN } from './state'
@@ -19,7 +21,6 @@ const files = atom({ plugin: 'agentdeck', key: 'files' } as const, {} as Record<
 const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
 const plan = atom({ plugin: 'agentdeck', key: 'plan' } as const, { items: [] } as DeckPlan)
 const turn = atom({ plugin: 'agentdeck', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as DeckTurn)
-const baselines = atom({ plugin: 'agentdeck', key: 'baselines' } as const, {} as Record<string, DeckBaseline>)
 const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
 const bandHidden = atom({ plugin: 'agentdeck', key: 'bandHidden' } as const, false)
 
@@ -32,11 +33,22 @@ const FILE_TOOLS: Record<string, { op: DeckFile['op']; field: string }> = {
   Grep: { op: 'search', field: 'path' },
 }
 
-const BASELINE_MAX_FILE = 512 * 1024
-const BASELINE_MAX_TOTAL = 20 * 1024 * 1024
 const KEEP_OPS = 300
+// Shell commands are kept apart from the other calls' cap, so a long session's commands stay in the Cmds tab.
+const KEEP_CMDS = 1_000
 const KEEP_SPANS = 80
 const SPAN_WINDOW_MS = 10 * 60_000
+// While a reply streams in one phase, its loop counts as active again at most this often (for the watchdog).
+const TOUCH_MS = 15_000
+
+// The newest KEEP_CMDS shell commands and KEEP_OPS other calls, in their order.
+export function keepOps(list: readonly DeckOp[]): DeckOp[] {
+  const cmds = list.filter(o => o.kind === 'bash').length
+  let dropCmds = Math.max(0, cmds - KEEP_CMDS)
+  let dropOthers = Math.max(0, list.length - cmds - KEEP_OPS)
+  if (dropCmds === 0 && dropOthers === 0) return [...list]
+  return list.filter(o => (o.kind === 'bash' ? dropCmds-- <= 0 : dropOthers-- <= 0))
+}
 
 export function fileOf(tool: string, input: Record<string, unknown>): FileHit | undefined {
   const spec = FILE_TOOLS[tool]
@@ -96,23 +108,12 @@ async function describeAgent($: EngineInterface, id: string) {
 
 // Keeps a file's text from before its first change this session, for the diff view.
 async function captureBaseline($: EngineInterface, path: string) {
-  if ((await read($, baselines))[path] !== undefined) return
+  if (await hasBaseline($, path)) return
   let row: DeckBaseline
   if (!(await $.fs.exists(path))) row = { isNew: true, isTooLarge: false }
   else if ((await $.fs.stat(path)).size > BASELINE_MAX_FILE) row = { isNew: false, isTooLarge: true }
   else row = { text: await $.fs.read(path), isNew: false, isTooLarge: false }
-
-  await update($, baselines, all => {
-    const kept = { ...all, [path]: row }
-    let total = Object.values(kept).reduce((n, b) => n + (b.text?.length ?? 0), 0)
-    // Oldest first: drop texts until the total fits.
-    for (const key of Object.keys(kept)) {
-      if (total <= BASELINE_MAX_TOTAL || key === path) break
-      total -= kept[key]?.text?.length ?? 0
-      delete kept[key]
-    }
-    return kept
-  })
+  await keepBaseline($, path, row)
 }
 
 // The background task a call left running: a Bash/PowerShell run in the background, or a Monitor.
@@ -156,7 +157,7 @@ export function collect(on: On, s: Switches) {
       }
       if (need.ops) {
         const op: DeckOp = { id: opId, agentId: id, tool, kind: what.kind, label: what.label, startedAt, status: 'running' }
-        await update($, ops, list => [...list.filter(o => o.id !== opId), op].slice(-KEEP_OPS))
+        await update($, ops, list => keepOps([...list.filter(o => o.id !== opId), op]))
       }
       if (need.agents) await setPhase($, id, 'tool', startedAt, { status: 'running', currentTool: what.label === tool ? tool : `${tool} · ${what.label}` })
       if (isSpawn) await update($, turn, t => ({ ...t, spawned: t.spawned + 1 }))
@@ -165,6 +166,8 @@ export function collect(on: On, s: Switches) {
       const endedAt = await $.clock.now()
       const status: DeckOp['status'] = ran.deny !== undefined ? 'denied' : ran.isError === true ? 'error' : 'ok'
       const bg = status === 'ok' ? backgroundOf(tool, ran.result) : undefined
+      // A shell command may have changed files no file tool saw: the next tick asks git.
+      if (need.files && isCommand(tool)) markGitDirty()
 
       if (need.files && hit !== undefined) {
         await update($, files, all => {
@@ -201,11 +204,18 @@ export function collect(on: On, s: Switches) {
       await setPhase($, id, 'waiting', begun, { status: 'running', model: e.model, step: e.index + 1 })
       if (e.agentId === undefined) await update($, turn, t => ({ ...t, steps: (t.steps ?? 0) + 1 }))
       let phase: Phase = 'waiting'
+      let touchedAt = begun
       for await (const chunk of s.record ? recordStep($, e, next(e)) : next(e)) {
         const now = chunk.kind === 'thinking' ? 'thinking' : chunk.kind === 'text' ? 'writing' : chunk.kind === 'tool' ? 'tool' : undefined
+        const at = await $.clock.now()
         if (now !== undefined && now !== phase) {
           phase = now
-          await setPhase($, id, now, await $.clock.now(), chunk.kind === 'tool' ? { currentTool: `${chunk.name} · composing` } : {})
+          touchedAt = at
+          await setPhase($, id, now, at, chunk.kind === 'tool' ? { currentTool: `${chunk.name} · composing` } : {})
+        } else if (at - touchedAt >= TOUCH_MS) {
+          // Still streaming in the same phase: the loop is active, not stalled.
+          touchedAt = at
+          await update($, agents, patchAgent(id, at, () => ({})))
         }
         if (chunk.kind === 'stop' && chunk.usage !== null) {
           const u = chunk.usage

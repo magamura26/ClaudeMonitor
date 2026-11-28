@@ -19,6 +19,7 @@ export const DECK_PANE = 'deck'
 
 const deckTab = atom({ plugin: 'agentdeck', key: 'deckTab' } as const, 'live' as DeckTab)
 const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
+const hiddenAgents = atom({ plugin: 'agentdeck', key: 'hiddenAgents' } as const, [] as string[])
 const ops = atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
 const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
 const alerts = atom({ plugin: 'agentdeck', key: 'alerts' } as const, {} as Record<string, string>)
@@ -31,6 +32,11 @@ const PX_PER_CELL = 7.8
 const STATUS_GLYPH: Record<AgentStatus, string> = { pending: '…', running: '●', waiting: '◐', idle: '○', completed: '✓', failed: '✗', killed: '■' }
 const STATUS_COLOR: Partial<Record<AgentStatus, string>> = { running: '#d97757', waiting: '#a78bfa', completed: '#34d399', failed: '#f87171', killed: '#94a3b8' }
 const TASK_GLYPH: Record<string, string> = { shell: '▶', monitor: '◎', subagent: '◆', workflow: '⧉', cron: '⏲' }
+// The most shell commands the Cmds tab draws at once, newest first.
+const CMDS_SHOWN = 80
+
+// The engine's statuses for an agent that has not finished.
+const isActive = (status: AgentStatus | undefined) => status === 'pending' || status === 'running' || status === 'waiting'
 
 export async function openDeck($: EngineInterface, tab?: DeckTab) {
   if (tab !== undefined) await update($, deckTab, () => tab)
@@ -59,10 +65,14 @@ export function deckPane(on: On, s: Switches) {
     // A failed list must not blank the pane: our own records still draw.
     const engineList = s.agents ? await $.agent.list().catch(() => [] as AgentInfo[]) : []
     const marks = await read($, alerts)
+    // An agent the person cleared stays off the tabs until it runs again.
+    const hidden = new Set(await read($, hiddenAgents))
+    const isRunning = (id: string) => known[id]?.status === 'running' || isActive(engineList.find(a => a.id === id)?.status)
+    const isShown = (id: string) => !hidden.has(id) || isRunning(id)
 
     const tabs: { id: DeckTab; label: string }[] = []
     if (s.agents) {
-      const ag = Object.keys(known).length + engineList.filter(a => known[a.id] === undefined).length
+      const ag = Object.keys(known).filter(isShown).length + engineList.filter(a => known[a.id] === undefined && isShown(a.id)).length
       const cmds = live.ops.filter(o => o.kind === 'bash').length
       tabs.push(
         { id: 'live', label: live.running.length > 0 ? `Live ${live.running.length}` : 'Live' },
@@ -217,7 +227,7 @@ export function deckPane(on: On, s: Switches) {
     if (tab === 'agents') {
       // The engine's list gives the tree and the status; ours adds phase, tokens and calls.
       const info = new Map<string, AgentInfo>(engineList.map(a => [a.id, a]))
-      const ids = [...new Set([...Object.keys(known).filter(id => id !== MAIN), ...engineList.map(a => a.id)])]
+      const ids = [...new Set([...Object.keys(known).filter(id => id !== MAIN), ...engineList.map(a => a.id)])].filter(isShown)
       const parentOf = (id: string) => {
         const p = info.get(id)?.parentId ?? known[id]?.parentId
         return p !== undefined && ids.includes(p) ? p : MAIN
@@ -235,7 +245,16 @@ export function deckPane(on: On, s: Switches) {
         <Box flexDirection="column" gap={1}>
           {header}
           {k.toolbar('agents', [
-            { key: 'clear', label: 'Clear finished', onPress: () => update($, agents, a => Object.fromEntries(Object.entries(a).filter(([id, x]) => id === MAIN || x.status === 'running'))) },
+            {
+              key: 'clear',
+              label: 'Clear finished',
+              onPress: async () => {
+                // The engine keeps listing finished agents: their ids are kept off the tab, not only our records of them.
+                const finished = ids.filter(id => !isRunning(id))
+                await update($, hiddenAgents, h => [...new Set([...h, ...finished])].slice(-500))
+                await update($, agents, a => Object.fromEntries(Object.entries(a).filter(([id, x]) => id === MAIN || x.status === 'running')))
+              },
+            },
           ])}
           {rows.length === 1 && k.notice('nosub', 'No subagents yet. Each one the model or a plugin starts appears under main.')}
           {rows.map(({ id, depth }) => {
@@ -353,7 +372,8 @@ export function deckPane(on: On, s: Switches) {
     const filter = await read($, cmdFilter)
     const all = live.ops.filter(o => o.kind === 'bash')
     const failed = all.filter(o => o.status === 'error' || o.status === 'denied')
-    const shown = (filter === 'failed' ? failed : all).slice(-80).reverse()
+    const pool = filter === 'failed' ? failed : all
+    const shown = pool.slice(-CMDS_SHOWN).reverse()
     const hasAgents = cols >= 80 && shown.some(o => o.agentId !== MAIN)
     return (
       <Box flexDirection="column" gap={1}>
@@ -365,7 +385,7 @@ export function deckPane(on: On, s: Switches) {
             { key: 'c:failed', label: `Failed ${failed.length}`, hotkey: 'f', isOn: filter === 'failed', onPress: () => update($, cmdFilter, () => 'failed') },
             wrapTool,
           ],
-          '⧉ copies a command',
+          `${pool.length > shown.length ? `newest ${shown.length} of ${pool.length} · ` : ''}⧉ copies a command`,
         )}
         {k.grid({
           key: 'cmds',

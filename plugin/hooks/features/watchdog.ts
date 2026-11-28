@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { DeckAgent } from '../../types'
+import { isCommand } from '../core/ops'
 import { MAIN } from '../core/state'
 import type { Switches } from '../core/switches'
 
@@ -41,7 +42,7 @@ async function clear($: EngineInterface, id: string) {
   })
 }
 
-// After each tool call: the same call repeatCount times in a row, or the same Bash command failing twice.
+// After each tool call: the same call repeatCount times in a row, or the same shell command failing twice.
 export async function watchCall($: EngineInterface, s: Switches, id: string, tool: string, input: Record<string, unknown>, isError: boolean) {
   stalled.delete(id)
   const sig = signature(tool, input)
@@ -55,7 +56,7 @@ export async function watchCall($: EngineInterface, s: Switches, id: string, too
     return
   }
 
-  const command = tool === 'Bash' && typeof input.command === 'string' ? input.command : undefined
+  const command = isCommand(tool) && typeof input.command === 'string' ? input.command : undefined
   if (command !== undefined && isError) {
     const fail = failures.get(id)
     const n = fail?.command === command ? fail.count + 1 : 1
@@ -64,21 +65,40 @@ export async function watchCall($: EngineInterface, s: Switches, id: string, too
       await raise($, s, id, `${name} ran the same failing command twice: ${command.slice(0, 60)}`)
       return
     }
-  } else if (tool === 'Bash') {
+  } else if (isCommand(tool)) {
     failures.delete(id)
   }
   if (count === 1) await clear($, id)
 }
 
-// On the clock: running agents with no activity for stallMinutes.
+// The longest a Bash or PowerShell call may run under its own timeout: a call past it is stuck, or waits on the person.
+const CALL_CAP_MS = 10 * 60_000
+// Calls that wait on work watched by itself or on the person: a subagent has its own row and checks; a question waits for its answer.
+const WAITS_ELSEWHERE = new Set(['Agent', 'Task', 'AskUserQuestion', 'ExitPlanMode'])
+
+// The tool a loop is waiting on; undefined while the model has the turn, a call's input being written included.
+function callOf(agent: DeckAgent): string | undefined {
+  if (agent.phase !== 'tool' || agent.currentTool === undefined || agent.currentTool.endsWith(' · composing')) return undefined
+  return agent.currentTool.split(' · ')[0]
+}
+
+// On the clock: a running agent whose model has been silent for stallMinutes, or whose tool call has run past
+// what any shell call may (and past stallMinutes). A loop waiting on its subagent or on the person is no stall.
 export async function watchTick($: EngineInterface, s: Switches, now: number) {
   const all = await read($, agents)
   for (const [id, agent] of Object.entries(all)) {
     if (agent.status !== 'running' || stalled.has(id)) continue
     const idleMs = now - agent.lastActivityAt
-    if (idleMs < s.stallMinutes * 60_000) continue
-    stalled.add(id)
-    const doing = agent.currentTool === undefined ? '' : ` (in ${agent.currentTool})`
-    await raise($, s, id, `${label(id, agent)} has shown no activity for ${Math.round(idleMs / 60_000)} min${doing}.`)
+    const minutes = Math.round(idleMs / 60_000)
+    const tool = callOf(agent)
+    if (tool === undefined) {
+      if (idleMs < s.stallMinutes * 60_000) continue
+      stalled.add(id)
+      await raise($, s, id, `${label(id, agent)} has shown no activity for ${minutes} min.`)
+    } else {
+      if (WAITS_ELSEWHERE.has(tool) || idleMs < Math.max(s.stallMinutes * 60_000, CALL_CAP_MS)) continue
+      stalled.add(id)
+      await raise($, s, id, `${label(id, agent)} has waited on ${agent.currentTool} for ${minutes} min.`)
+    }
   }
 }
