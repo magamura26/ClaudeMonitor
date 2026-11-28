@@ -80,31 +80,31 @@ test('the Cmds tab still lists a command after hundreds of other calls', { optio
   await ui.unmount()
 })
 
-test('a narrow desktop band leads with its layout and hide icons', { options: ALL_ON }, async ($, on) => {
+test('a narrow desktop band stays the wide row, led by only a hide icon', { options: ALL_ON }, async ($, on) => {
   stand(on)
   await $.turn.start({ text: 'go', turnId: 't1' } as never)
   const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...band(70) } as never)
+  // The wide row is 64 px tall; the compact card is the pane's alone.
+  expect((await ui.find({ type: 'Svg' }))?.props.height).toBe(64)
+  expect(await ui.find({ key: 'layout' })).toBeUndefined()
+  // Ahead of the status line, so a long one can't push it out of a narrow band.
   const keys = (await ui.findAll({ type: 'Button' })).map(b => b.key)
-  // Both ahead of the status line, so a long one can't push them out of a narrow band.
-  expect(keys.indexOf('layout')).toBeGreaterThanOrEqual(0)
-  expect(keys.indexOf('layout')).toBeLessThan(keys.indexOf('bar'))
+  expect(keys.indexOf('hide')).toBeGreaterThanOrEqual(0)
   expect(keys.indexOf('hide')).toBeLessThan(keys.indexOf('bar'))
-  expect(String((await ui.find({ key: 'layout' }))?.props.label).length).toBeLessThanOrEqual(2)
   expect(String((await ui.find({ key: 'hide' }))?.props.label).length).toBeLessThanOrEqual(2)
-  // No room beside the card: the status line goes under it.
-  expect(await ui.find({ key: 'side' })).toBeUndefined()
   await ui.press({ key: 'hide' })
   expect(await ui.find({ key: 'bar' })).toBeUndefined()
   await ui.unmount()
 })
 
-test('a wide desktop band puts the status line beside the compact card', { options: { ...ALL_ON, bandLayout: 'compact' } }, async ($, on) => {
+test('the pane still switches between the compact card and the wide row', { options: ALL_ON }, async ($, on) => {
   stand(on)
   await $.turn.start({ text: 'go', turnId: 't1' } as never)
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...band(160) } as never)
-  const side = await ui.find({ key: 'side' })
-  expect(side).toBeDefined()
-  expect(JSON.stringify(side)).toContain('"key":"bar"')
-  expect(JSON.stringify(side)).toContain('"key":"hide"')
+  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...pane() } as never)
+  const height = async () => Number((await ui.find({ type: 'Svg' }))?.props.height)
+  await ui.press({ key: 'lay:compact' })
+  const compact = await height()
+  await ui.press({ key: 'lay:wide' })
+  expect(await height()).toBeLessThan(compact)
   await ui.unmount()
 })

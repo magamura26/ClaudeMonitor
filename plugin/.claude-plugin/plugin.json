@@ -1,7 +1,7 @@
 {
   "name": "agentdeck",
   "displayName": "Definitive Claude Monitor",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "description": "Definitive Claude Monitor: an animated activity band above the prompt and a Definitive Claude Monitor pane with live work, agents, background processes, shell commands, files and a resource view, each switched on or off.",
   "types": "./types/index.d.ts",
   "userConfig": {
@@ -16,8 +16,7 @@
     "recordSelf": { "type": "boolean", "title": "Session log: include Definitive Claude Monitor", "description": "On: the log also keeps what Definitive Claude Monitor shows each second (frames, for replay of the monitor) and its own commands and alerts. Off: only the session itself.", "default": true },
     "watchdog": { "type": "boolean", "title": "Stuck / loop alert", "description": "Alerts when an agent stalls or repeats the same call.", "default": true },
     "notify": { "type": "boolean", "title": "Done notification", "description": "Native notification when long work finishes.", "default": true },
-    "bandLayout": { "type": "string", "title": "Band layout (chat)", "description": "The band above the prompt: wide (one row), compact (three stacked rows) or auto (by width).", "options": ["auto", "wide", "compact"], "default": "auto" },
-    "paneLayout": { "type": "string", "title": "Live layout (pane)", "description": "The drawing in the Live tab of the pane: wide, compact or auto (by width), apart from the band.", "options": ["auto", "wide", "compact"], "default": "auto" },
+    "paneLayout": { "type": "string", "title": "Live layout (pane)", "description": "The drawing in the Live tab of the pane: wide, compact or auto (by width). The band above the prompt is always wide.", "options": ["auto", "wide", "compact"], "default": "auto" },
     "tabStyle": { "type": "string", "title": "Tab style", "description": "pill (the app's buttons), underline (text tabs, the open one underlined in Claude orange) or boxed (square framed tabs).", "options": ["pill", "underline", "boxed"], "default": "pill" },
     "motion": { "type": "string", "title": "Animation", "description": "full (orbiting status, sparks on running calls, flashes, flowing delegation), subtle (pulses and slides only) or off (still drawings).", "options": ["full", "subtle", "off"], "default": "full" },
     "density": { "type": "string", "title": "Text density", "description": "compact or normal.", "options": ["compact", "normal"], "default": "compact" },

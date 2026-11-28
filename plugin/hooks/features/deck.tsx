@@ -146,7 +146,7 @@ export function deckPane(on: On, s: Switches) {
       const { done, total } = planCounts(live.plan)
       // The pane's width in pixels, from its columns; the drawing is made at it and given exactly that box.
       const width = Math.max(280, Math.min(1600, (cols - 1) * PX_PER_CELL))
-      const drawing = activitySvg(live, await layoutMode($, s, 'pane'), width, Math.min(140, 40 + live.lanes.length * 18), 120_000, true, s.motion, `pane:${e.surface}`)
+      const drawing = activitySvg(live, await layoutMode($, s), width, Math.min(140, 40 + live.lanes.length * 18), 120_000, true, s.motion, `pane:${e.surface}`)
       const size = svgSize(drawing.source)
       return (
         <Box key="live" flexDirection="column" gap={1}>

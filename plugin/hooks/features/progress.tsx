@@ -1,9 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { On } from 'claude-code'
 
-import type { BandLayout } from '../../types'
-
-import { activitySvg, layoutMode } from '../core/layout'
+import { activitySvg } from '../core/layout'
 import { snapshot } from '../core/live'
 import { planCounts } from '../core/ops'
 import { clip, PHASE_COLOR, spinner } from '../core/style'
@@ -14,16 +12,11 @@ import { openDeck } from './deck'
 import { svgSize } from './kit'
 
 const bandHidden = atom({ plugin: 'agentdeck', key: 'bandHidden' } as const, false)
-const bandLayout = atom({ plugin: 'agentdeck', key: 'bandLayout' } as const, null as BandLayout | null)
 
 // Desktop code-font cell width, to size the drawing to the band.
 const PX_PER_CELL = 7.8
 
-// The layout toggle's icon names the layout it switches to: one wide row, or the stacked card.
-const LAYOUT_ICON = { wide: '⇔', compact: '☰' } as const
 const HIDE_ICON = '✕'
-// The fewest columns beside the compact card worth putting the status line in.
-const SIDE_MIN_COLS = 28
 
 // A plan bar of `width` cells: done, the step in progress, and what is left.
 export function planBar(done: number, total: number, width: number): { done: string; current: string; left: string } {
@@ -52,48 +45,18 @@ export function progressBand(on: On, s: Switches) {
       const width = Math.max(320, Math.min(1600, e.props.bodyColumns * PX_PER_CELL))
       // The alt leaves the counting time out: it then changes only when the drawing does.
       const alt = `${hud.title}. ${hud.tail ?? hud.detail}.${total > 0 ? ` Plan ${done} of ${total}.` : ''}`
-      const drawing = activitySvg(live, await layoutMode($, s), width, 64, 60_000, false, s.motion, `band:${e.surface}`)
-      const flip = () => update($, bandLayout, () => (drawing.compact ? 'wide' : 'compact'))
+      // Always the wide row: the app draws the band's backdrop at full width, so a narrower card leaves it half empty.
+      const drawing = activitySvg(live, 'wide', width, 64, 60_000, false, s.motion, `band:${e.surface}`)
       const size = svgSize(drawing.source)
-      const card = (
-        <Box key="card" alignSelf="flex-start" backgroundColor={BACKDROP}>
-          <Svg source={drawing.source} alt={alt} width={size?.width} height={size?.height} isInteractive />
-        </Box>
-      )
-      // Icons only, ahead of the status line: a long line in a narrow band (the sidebar open) can push neither out of view.
-      const icons = (
-        <Box key="icons" flexDirection="row" gap={2}>
-          <Button key="layout" label={drawing.compact ? LAYOUT_ICON.wide : LAYOUT_ICON.compact} plain dimColor onPress={flip} />
-          <Button key="hide" label={HIDE_ICON} plain dimColor onPress={hide} />
-        </Box>
-      )
       const step = current !== undefined ? clip(current.content, 60) : undefined
-      // The compact card leaves the band's right side empty: with room there, the status line stands beside it.
-      const sideCols = Math.floor((width - (size?.width ?? width)) / PX_PER_CELL) - 3
-      if (drawing.compact && sideCols >= SIDE_MIN_COLS) {
-        return (
-          <Box flexDirection="row" gap={2}>
-            {card}
-            <Box key="side" flexDirection="column" gap={1} width={sideCols}>
-              {icons}
-              <Button key="bar" plain onPress={open}>
-                <Text color={color}>●</Text> {clip(hud.title, 60)}
-                {'\n'}
-                <Text dimColor>{hud.detail}</Text>
-                {step !== undefined ? '\n' : ''}
-                {step !== undefined ? <Text dimColor>{step}</Text> : ''}
-                {'\n'}
-                <Text dimColor>open Definitive Claude Monitor</Text>
-              </Button>
-            </Box>
-          </Box>
-        )
-      }
       return (
         <Box flexDirection="column">
-          {card}
+          <Box key="card" alignSelf="flex-start" backgroundColor={BACKDROP}>
+            <Svg source={drawing.source} alt={alt} width={size?.width} height={size?.height} isInteractive />
+          </Box>
           <Box flexDirection="row" gap={2}>
-            {icons}
+            {/* Ahead of the status line: a long line in a narrow band (the sidebar open) cannot push it out of view. */}
+            <Button key="hide" label={HIDE_ICON} plain dimColor onPress={hide} />
             <Button key="bar" plain onPress={open}>
               <Text color={color}>●</Text> {clip(hud.title, 60)}{' '}
               <Text dimColor>

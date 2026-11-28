@@ -7,9 +7,7 @@ import { activitySig, bandSvg, cardSvg, HOLD_MS, steady } from './timeline'
 import type { Motion } from './timeline'
 import type { Live } from './live'
 
-// The layout the person picked with the band's toggle; null follows the option.
-export const bandLayout = atom({ plugin: 'agentdeck', key: 'bandLayout' } as const, null as BandLayout | null)
-// The pane's own pick, apart from the band's: the chat can stay compact while the pane is wide.
+// The pane's layout pick; null follows the option. The band above the prompt is always the wide row.
 export const paneLayout = atom({ plugin: 'agentdeck', key: 'paneLayout' } as const, null as BandLayout | null)
 
 // Below this width the wide row gets cramped, so auto draws the card.
@@ -17,9 +15,8 @@ const COMPACT_BELOW = 640
 // The card stays square-ish: wider than this it only adds empty track.
 const CARD_MAX = 520
 
-export async function layoutMode($: EngineInterface, s: Switches, where: 'band' | 'pane' = 'band'): Promise<BandLayout> {
-  if (where === 'pane') return (await read($, paneLayout)) ?? s.paneLayout
-  return (await read($, bandLayout)) ?? s.bandLayout
+export async function layoutMode($: EngineInterface, s: Switches): Promise<BandLayout> {
+  return (await read($, paneLayout)) ?? s.paneLayout
 }
 
 export const isCompact = (mode: BandLayout, widthPx: number) => mode === 'compact' || (mode === 'auto' && widthPx < COMPACT_BELOW)

@@ -98,7 +98,6 @@ declare module 'claude-code' {
       deckTab: DeckTab
       cmdFilter: 'all' | 'failed'
       bandHidden: boolean
-      bandLayout: BandLayout | null
       paneLayout: BandLayout | null
       wrapRows: boolean
       stats: DeckStats
