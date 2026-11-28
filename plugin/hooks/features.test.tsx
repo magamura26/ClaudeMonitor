@@ -614,7 +614,10 @@ test('gauges sweep from where they stood, and shares draw as one bar', () => {
   // Long after, the same value stands still; a new one sweeps again, from the old one.
   expect(tilesSvg(tiles(40), 500, { now: 9_000, motion: 'full' })).not.toContain('<animate attributeName="width"')
   expect(tween('g:sweep test', 0.9, 10_000).from).toBe(0.4)
-  expect(tilesSvg(tiles(90), 500, { now: 10_100, motion: 'full' })).toContain('fill-opacity')
+  // Nearly full pulses where full is bad (context, a rate limit, errors)...
+  expect(tilesSvg([{ ...tiles(90)[0]!, alarm: true }], 500, { now: 10_100, motion: 'full' })).toContain('attributeName="fill-opacity"')
+  // ...and never where full is good: a 99% cache hit is no warning.
+  expect(tilesSvg([{ label: 'cache hit', value: '99%', values: [], color: '#34d399', gauge: 99 }], 500, { now: 20_000, motion: 'full' })).not.toContain('attributeName="fill-opacity"')
   expect(tilesSvg(tiles(40), 500)).not.toContain('<animate')
   const bar = sharesSvg([{ label: 'coding', value: 3, color: '#fbbf24' }, { label: 'testing', value: 1, color: '#34d399' }], 400)
   expect(bar).toContain('#fbbf24')

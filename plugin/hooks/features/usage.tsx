@@ -7,7 +7,7 @@ import { agentName } from '../core/live'
 import { MAIN } from '../core/state'
 import { fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, rowText, shortModel, totalTokens } from '../core/style'
 import type { Switches } from '../core/switches'
-import { tilesSvg, tween, TWEEN_S } from './cctop'
+import { gaugeStates, tilesSvg, tween, tweenState, TWEEN_S } from './cctop'
 import type { Fx, Tile } from './cctop'
 import { loopAt, steady } from '../core/timeline'
 import { kit, svgSize } from './kit'
@@ -95,18 +95,18 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
     { label: 'output', value: fmtTokens(out), values: [], color: '#a78bfa' },
     { label: 'cache hit', value: pct(cacheR, input), values: [], color: '#34d399', gauge: input === 0 ? 0 : (cacheR / input) * 100 },
     { label: 'tool calls', value: String(calls), values: [], color: '#60a5fa' },
-    { label: 'errors', value: pct(errors, calls), values: [], color: '#f87171', gauge: calls === 0 ? 0 : (errors / calls) * 100 },
+    { label: 'errors', value: pct(errors, calls), values: [], color: '#f87171', gauge: calls === 0 ? 0 : (errors / calls) * 100, alarm: true },
     { label: 'turns', value: String(st.turns), values: [], color: '#fbbf24' },
     { label: 'avg turn', value: st.turns === 0 ? '—' : fmtAge(turnMs / st.turns), values: [], color: '#22d3ee' },
-    { label: 'context', value: u.contextPct === undefined ? '—' : `${u.contextPct.toFixed(0)}%`, values: [], color: '#a78bfa', gauge: u.contextPct ?? 0 },
+    { label: 'context', value: u.contextPct === undefined ? '—' : `${u.contextPct.toFixed(0)}%`, values: [], color: '#a78bfa', gauge: u.contextPct ?? 0, alarm: true },
   ]
   const fx: Fx = { now: await $.clock.now(), motion: s.motion }
   const px = Math.max(280, Math.min(1600, (cols - 1) * 7.8))
   // Both drawings are kept string for string until their figures change, so a redraw with the same figures swaps nothing.
-  const tilesSrc = steady(`tiles:usage:${e.surface}`, JSON.stringify([tiles, px, s.motion]), fx.now, Number.POSITIVE_INFINITY, () => tilesSvg(tiles, px, fx))
+  const tilesSrc = steady(`tiles:usage:${e.surface}`, JSON.stringify([tiles, px, s.motion, gaugeStates(tiles, fx.now)]), fx.now, Number.POSITIVE_INFINITY, () => tilesSvg(tiles, px, fx))
   const size = svgSize(tilesSrc)
   const shares = acts.map(x => ({ label: x.a, value: x.tokens || x.turns, color: ACTIVITY_COLOR[x.a] ?? '#94a3b8' }))
-  const sharesSrc = steady(`shares:${e.surface}`, JSON.stringify([shares, px, s.motion]), fx.now, Number.POSITIVE_INFINITY, () => sharesSvg(shares, px, fx))
+  const sharesSrc = steady(`shares:${e.surface}`, JSON.stringify([shares, px, s.motion, tweenState('shares', fx.now)]), fx.now, Number.POSITIVE_INFINITY, () => sharesSvg(shares, px, fx))
 
   // The slowest finished calls and the calls made most often with the same input, from the recent list.
   const slow = list.filter(o => o.endedAt !== undefined).sort((a, b) => b.endedAt! - b.startedAt - (a.endedAt! - a.startedAt)).slice(0, 6)

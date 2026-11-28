@@ -144,7 +144,8 @@ function rates(list: readonly DeckSample[], pick: (s: DeckSample) => number): nu
   return out
 }
 
-export type Tile = { label: string; value: string; values: readonly number[]; color: string; gauge?: number }
+// `alarm`: a gauge where full is bad (context, a rate limit, errors), which pulses once nearly full.
+export type Tile = { label: string; value: string; values: readonly number[]; color: string; gauge?: number; alarm?: boolean }
 
 const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const r1 = (n: number) => Math.round(n * 10) / 10
@@ -168,6 +169,18 @@ export function tween(key: string, to: number, now: number): { from: number; beg
   tweens.set(key, cur)
   return { from: cur.from, begin: onceAt(now, cur.at, TWEEN_S) }
 }
+
+// Where a one-time sweep or reveal stands: not begun, playing, or done. A drawing kept for later redraws
+// carries this in its signature, so the one kept once it is done no longer holds the sweep: a surface that
+// reloads the drawing then shows it as it is, instead of playing the sweep again.
+export function tweenState(key: string, now: number): 'none' | 'playing' | 'done' {
+  const t = tweens.get(key)
+  if (t === undefined) return 'none'
+  return now >= t.at && now - t.at < TWEEN_S * 1000 ? 'playing' : 'done'
+}
+
+// The sweep states of a row of tiles' gauges.
+export const gaugeStates = (tiles: readonly Tile[], now: number) => tiles.flatMap(t => (t.gauge === undefined ? [] : [tweenState(`g:${t.label}`, now)]))
 
 // The Top tab's metric tiles: a value and an area sparkline each, or a gauge for a percentage of a whole.
 // With `fx`, a gauge sweeps to a new value and pulses when nearly full, and a sparkline's newest point glows.
@@ -198,7 +211,7 @@ export function tilesSvg(tiles: readonly Tile[], width: number, fx?: Fx): string
       const c = f > 0.85 ? '#f87171' : f > 0.65 ? '#fbbf24' : tile.color
       out.push(
         `<rect x="${r1(sx)}" y="${sy - 6}" width="${r1(sw)}" height="5" rx="2.5" fill="#ffffff" fill-opacity=".07"/>`,
-        `<rect x="${r1(sx)}" y="${sy - 6}" width="${r1(Math.max(2, sw * f))}" height="5" rx="2.5" fill="${c}">${gaugeMotion(tile.label, f, sw, fx)}</rect>`,
+        `<rect x="${r1(sx)}" y="${sy - 6}" width="${r1(Math.max(2, sw * f))}" height="5" rx="2.5" fill="${c}">${gaugeMotion(tile.label, f, sw, fx, tile.alarm === true)}</rect>`,
       )
     } else if (tile.values.length > 1) {
       const vals = tile.values.slice(-40)
@@ -230,11 +243,11 @@ export function tilesSvg(tiles: readonly Tile[], width: number, fx?: Fx): string
 }
 
 // A gauge's motion: a sweep from where it stood to its new value, and a pulse once it is nearly full.
-function gaugeMotion(label: string, f: number, sw: number, fx?: Fx): string {
+function gaugeMotion(label: string, f: number, sw: number, fx: Fx | undefined, alarm: boolean): string {
   if (fx === undefined || fx.motion === 'off') return ''
   const tw = tween(`g:${label}`, f, fx.now)
   const sweep = tw.begin === undefined ? '' : `<animate attributeName="width" from="${r1(Math.max(2, sw * tw.from))}" to="${r1(Math.max(2, sw * f))}" dur="${TWEEN_S}s" begin="${tw.begin}" fill="freeze"/>`
-  const pulse = f > 0.85 ? `<animate attributeName="fill-opacity" values="1;.4;1" dur="1.1s" begin="${loopAt(fx.now, 1.1)}" repeatCount="indefinite"/>` : ''
+  const pulse = alarm && f > 0.85 ? `<animate attributeName="fill-opacity" values="1;.4;1" dur="1.1s" begin="${loopAt(fx.now, 1.1)}" repeatCount="indefinite"/>` : ''
   return sweep + pulse
 }
 
@@ -257,11 +270,11 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
   const tiles: Tile[] = [
     { label: 'tokens / min', value: lastOf(tokRate), values: tokRate, color: '#d97757' },
     { label: 'calls / min', value: lastOf(callRate), values: callRate, color: '#34d399' },
-    { label: 'context', value: u.contextPct === undefined ? '-' : `${u.contextPct.toFixed(0)}%`, values: [], color: '#a78bfa', gauge: u.contextPct ?? 0 },
+    { label: 'context', value: u.contextPct === undefined ? '-' : `${u.contextPct.toFixed(0)}%`, values: [], color: '#a78bfa', gauge: u.contextPct ?? 0, alarm: true },
     { label: 'claude cpu', value: last?.cpuPct === undefined ? '-' : `${last.cpuPct.toFixed(0)}%`, values: list.map(x => x.cpuPct ?? 0), color: '#60a5fa' },
     { label: 'claude mem', value: last?.memMb === undefined ? '-' : `${last.memMb.toFixed(0)} MB`, values: list.map(x => x.memMb ?? 0), color: '#22d3ee' },
     { label: 'host cpu', value: last?.hostPct === undefined ? '-' : `${last.hostPct.toFixed(0)}%`, values: list.map(x => x.hostPct ?? 0), color: '#fbbf24' },
-    ...u.rateLimits.map(r => ({ label: r.kind, value: `${r.percentUsed.toFixed(0)}%`, values: [] as number[], color: '#f472b6', gauge: r.percentUsed })),
+    ...u.rateLimits.map(r => ({ label: r.kind, value: `${r.percentUsed.toFixed(0)}%`, values: [] as number[], color: '#f472b6', gauge: r.percentUsed, alarm: true })),
   ]
 
   const key = (a: DeckAgent) => (sort === 'calls' ? a.toolCalls : totalTokens(a.tokens))
@@ -300,7 +313,7 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
   // Kept string for string until a tile changes, so the surface swaps it once a sample, not at every redraw.
   const now = await $.clock.now()
   const px = Math.max(280, Math.min(1600, (cols - 1) * 7.8))
-  const tilesSrc = steady(`tiles:top:${e.surface}`, JSON.stringify([tiles, px, s.motion]), now, Number.POSITIVE_INFINITY, () => tilesSvg(tiles, px, { now, motion: s.motion }))
+  const tilesSrc = steady(`tiles:top:${e.surface}`, JSON.stringify([tiles, px, s.motion, gaugeStates(tiles, now)]), now, Number.POSITIVE_INFINITY, () => tilesSvg(tiles, px, { now, motion: s.motion }))
   return (
     <Box flexDirection="column" gap={1}>
       {Svg !== undefined ? (
