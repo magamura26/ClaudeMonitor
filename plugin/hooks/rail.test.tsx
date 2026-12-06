@@ -181,6 +181,33 @@ test('the status file sets each phase, and a group can run once what it needs is
   expect(railText(view).find(r => r.id === 'C')?.text).toContain('▶━━○━━○')
 })
 
+test('a phase the file leaves pending after the run went past it counts as done, marked not recorded', async () => {
+  const g = (id: string, needs: string[], ...phases: string[]) => ({ id, title: id, model: 'opus', effort: 'high', needs, phases: phases.map(p => ({ id: p, title: p })) })
+  const plan = { plan: 'guide', groups: [g('A', [], 'A1'), g('B', [], 'B1', 'B2', 'B3'), g('C', ['A'], 'C1', 'C2', 'C3'), g('D', [], 'D1', 'D2'), g('E', ['A', 'B', 'C', 'D'], 'E1', 'E2'), g('F', ['E'], 'F1')] }
+  const ids = plan.groups.flatMap(x => x.phases.map(p => p.id))
+  const view = (states: Record<string, string>) => railView(plan, parseStatus(JSON.stringify({ phases: Object.fromEntries(ids.map(id => [id, { state: states[id] ?? 'done', started: '', ended: '', commit: '' }])) })).status!)
+  // A finished plan whose executor never wrote E2: F waits for E and is done, so E2 was passed.
+  const finished = view({ E2: 'pending' })
+  expect(finished.counts).toMatchObject({ done: 12, pending: 0 })
+  expect(finished.unrecorded).toEqual(['E2'])
+  expect(finished.groups.find(x => x.group.id === 'E')).toMatchObject({ state: 'done', phases: [{ state: 'done' }, { state: 'done', isUnrecorded: true }] })
+  expect(railSvg('guide', finished, 420, 'off').source).toContain('not recorded')
+  // An earlier phase of a group whose later phase runs, and everything the group waits for.
+  const later = view({ A1: 'pending', C2: 'pending', E1: 'pending', E2: 'running', F1: 'pending' })
+  expect(later.unrecorded).toEqual(['A1', 'C2', 'E1'])
+  expect(later.counts).toMatchObject({ done: 10, running: 1, pending: 1 })
+  // The plan's last phase: nothing ran after it, so nothing says it was passed.
+  const last = view({ F1: 'pending' })
+  expect(last.counts).toMatchObject({ done: 11, pending: 1 })
+  expect(last.unrecorded).toEqual([])
+  // Running and failed are the file's own word: kept as written.
+  const kept = view({ E1: 'failed', E2: 'running' })
+  expect(kept.counts).toMatchObject({ done: 10, running: 1, failed: 1 })
+  expect(kept.unrecorded).toEqual([])
+  // Without a status file nothing ran: all pending.
+  expect(railView(plan).counts.pending).toBe(12)
+})
+
 test('an older plan gives the same graph from its prose, and anything unclear gives none', async () => {
   const made = deriveGraph(PROSE)
   expect(made.error).toBeUndefined()

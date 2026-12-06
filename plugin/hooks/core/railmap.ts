@@ -44,7 +44,7 @@ export function railAlt(plan: string, view: RailView): string {
   const running = view.groups.flatMap(g => g.phases.filter(p => p.state === 'running').map(p => p.phase.id))
   return [
     `Run graph of ${plan || 'the plan'}: ${view.groups.length} groups, ${view.total} phases.`,
-    `${c.done} done, ${c.running} running, ${c.failed} failed, ${c.skipped} skipped, ${c.pending} pending.`,
+    `${c.done} done${view.unrecorded.length > 0 ? ` (${view.unrecorded.length} not recorded in the status file)` : ''}, ${c.running} running, ${c.failed} failed, ${c.skipped} skipped, ${c.pending} pending.`,
     running.length > 0 ? `Running: phase ${running.join(', ')}.` : '',
     ready.length > 0 ? `Can run now: group ${ready.join(', ')}.` : '',
   ]
@@ -128,7 +128,7 @@ export function railSvg(plan: string, view: RailView, widthPx: number, motion: M
         const before = g.phases[i - 1]!
         lines.push(`<path d="M${r1(xOf(g, i - 1))} ${r1(y)}H${r1(x)}" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-opacity="${isOver(before.state) ? 1 : isDim ? 0.28 : 0.5}"/>`)
       }
-      const said = [`Phase ${p.phase.id}: ${p.phase.title}`, p.state, p.row?.commit !== undefined ? `commit ${p.row.commit}` : ''].filter(Boolean).join(' · ')
+      const said = [`Phase ${p.phase.id}: ${p.phase.title}`, p.isUnrecorded === true ? 'done, not recorded in the status file' : p.state, p.row?.commit !== undefined ? `commit ${p.row.commit}` : ''].filter(Boolean).join(' · ')
       marks.push(
         `<g><title>${esc(said)}</title>${station(x, y, p.state, color, isDim, motion)}` +
           `<text x="${r1(x)}" y="${r1(y + 19)}" text-anchor="middle" font-family="${MONO}" font-size="8.5" fill="${p.state === 'running' ? '#f1f5f9' : '#94a3b8'}"${p.state === 'running' ? ' font-weight="700"' : ''}>${esc(clip(p.phase.id, 5))}</text></g>`,

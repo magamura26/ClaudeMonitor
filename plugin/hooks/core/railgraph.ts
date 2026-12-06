@@ -539,15 +539,20 @@ export type GroupView = {
   waitsFor: string[]
   // Needs another need already implies (drawn thin).
   implied: string[]
-  phases: { phase: RailPhase; state: RailState; row?: RailStatusPhase }[]
+  // `isUnrecorded`: the file leaves it pending, the run went past it, and it is shown as done.
+  phases: { phase: RailPhase; state: RailState; row?: RailStatusPhase; isUnrecorded?: true }[]
 }
 
-export type RailView = { groups: GroupView[]; columns: number; layers: number; counts: Record<RailState, number>; total: number }
+// `unrecorded`: the ids of the phases counted as done that the status file does not record.
+export type RailView = { groups: GroupView[]; columns: number; layers: number; counts: Record<RailState, number>; total: number; unrecorded: string[] }
 
 const isOver = (s: RailState) => s === 'done' || s === 'skipped'
 
 // Groups in layers by their needs, each phase with its state, and which groups can run now.
 // Without a status every phase is pending: nothing is guessed.
+// One thing follows from the graph itself: a group starts only once what it needs is over, and a group's phases
+// run in their order. So a phase the file still calls pending, while a later phase of its group or a group that
+// waits for its group has started, was passed; the executor did not write it down. It counts as done.
 export function railView(graph: RailGraph, status?: RailStatus): RailView {
   const byId = new Map(graph.groups.map(g => [g.id, g]))
   const layer = new Map<string, number>()
@@ -573,10 +578,16 @@ export function railView(graph: RailGraph, status?: RailStatus): RailView {
   graph.groups.forEach(g => place(g.id))
 
   const counts: Record<RailState, number> = { pending: 0, running: 0, done: 0, failed: 0, skipped: 0 }
+  const written = (id: string): RailState => status?.phases[id]?.state ?? 'pending'
+  const started = new Set(graph.groups.filter(g => g.phases.some(p => written(p.id) !== 'pending')).map(g => g.id))
+  // The groups a started group waits for, however far up.
+  const passed = new Set(graph.groups.filter(g => started.has(g.id)).flatMap(g => [...above.get(g.id)!]))
   const phasesOf = (g: RailGroup) =>
-    g.phases.map(phase => {
+    g.phases.map((phase, i) => {
       const row = status?.phases[phase.id]
-      return { phase, state: row?.state ?? ('pending' as RailState), ...(row !== undefined ? { row } : {}) }
+      const state = written(phase.id)
+      const isUnrecorded = state === 'pending' && (passed.has(g.id) || g.phases.slice(i + 1).some(p => written(p.id) !== 'pending'))
+      return { phase, state: isUnrecorded ? ('done' as RailState) : state, ...(row !== undefined ? { row } : {}), ...(isUnrecorded ? { isUnrecorded: true as const } : {}) }
     })
   const isDone = (id: string) => phasesOf(byId.get(id)!).every(p => isOver(p.state))
 
@@ -603,6 +614,7 @@ export function railView(graph: RailGraph, status?: RailStatus): RailView {
     layers: Math.max(...groups.map(g => g.layer)) + 1,
     counts,
     total: groups.reduce((n, g) => n + g.phases.length, 0),
+    unrecorded: groups.flatMap(g => g.phases.filter(p => p.isUnrecorded === true).map(p => p.phase.id)),
   }
 }
 

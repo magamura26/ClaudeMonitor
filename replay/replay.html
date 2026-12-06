@@ -822,9 +822,17 @@ function railView(graph, status) {
   graph.groups.forEach(g => place(g.id));
   var counts = {pending:0,running:0,done:0,failed:0,skipped:0};
   var isOver = s => s === 'done' || s === 'skipped';
-  var phasesOf = g => g.phases.map(phase => {
-    var row = status && Object.hasOwn(status.phases, phase.id) ? status.phases[phase.id] : undefined;
-    return {phase, state:(row && row.state) || 'pending', row};
+  var rowOf = id => status && Object.hasOwn(status.phases, id) ? status.phases[id] : undefined;
+  var written = id => { var row = rowOf(id); return (row && row.state) || 'pending'; };
+  // A group starts only once what it needs is over, and its phases run in their order. So a phase the file still
+  // calls pending, while a later phase of its group or a group that waits for its group has started, was passed:
+  // the executor did not write it down. It counts as done, marked isUnrecorded.
+  var started = graph.groups.filter(g => g.phases.some(p => written(p.id) !== 'pending'));
+  var passed = new Set(started.flatMap(g => [...above.get(g.id)]));
+  var phasesOf = g => g.phases.map((phase, i) => {
+    var state = written(phase.id);
+    var isUnrecorded = state === 'pending' && (passed.has(g.id) || g.phases.slice(i + 1).some(p => written(p.id) !== 'pending'));
+    return {phase, state:isUnrecorded ? 'done' : state, row:rowOf(phase.id), isUnrecorded};
   });
   var isDone = id => phasesOf(byId.get(id)).every(p => isOver(p.state));
   var order = new Map(graph.groups.map((g,i) => [g.id, i]));
@@ -838,7 +846,7 @@ function railView(graph, status) {
     var implied = group.needs.filter(n => group.needs.some(o => o !== n && above.get(o).has(n)));
     return {group, layer:layer.get(group.id), row, column:column.get(group.id), state, waitsFor, implied, phases};
   });
-  return {groups, columns:Math.max(...groups.map(g => g.column + g.group.phases.length)), layers:Math.max(...groups.map(g => g.layer)) + 1, counts, total:groups.reduce((n,g) => n + g.phases.length, 0)};
+  return {groups, columns:Math.max(...groups.map(g => g.column + g.group.phases.length)), layers:Math.max(...groups.map(g => g.layer)) + 1, counts, total:groups.reduce((n,g) => n + g.phases.length, 0), unrecorded:groups.flatMap(g => g.phases.filter(p => p.isUnrecorded).map(p => p.phase.id))};
 }
 function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
 function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
@@ -1511,7 +1519,7 @@ function railStation(x,y,state,color,isDim,motion) {
 }
 function railAlt(plan,rv) {
   const c=rv.counts,ready=rv.groups.filter(g=>g.state==='ready').map(g=>g.group.id),running=rv.groups.flatMap(g=>g.phases.filter(p=>p.state==='running').map(p=>p.phase.id));
-  return [`Run graph of ${plan||'the plan'}: ${rv.groups.length} groups, ${rv.total} phases.`,`${c.done} done, ${c.running} running, ${c.failed} failed, ${c.skipped} skipped, ${c.pending} pending.`,running.length?`Running: phase ${running.join(', ')}.`:'',ready.length?`Can run now: group ${ready.join(', ')}.`:''].filter(Boolean).join(' ');
+  return [`Run graph of ${plan||'the plan'}: ${rv.groups.length} groups, ${rv.total} phases.`,`${c.done} done${rv.unrecorded.length?` (${rv.unrecorded.length} not recorded in the status file)`:''}, ${c.running} running, ${c.failed} failed, ${c.skipped} skipped, ${c.pending} pending.`,running.length?`Running: phase ${running.join(', ')}.`:'',ready.length?`Can run now: group ${ready.join(', ')}.`:''].filter(Boolean).join(' ');
 }
 // The map at the panel's width; a graph too wide for it keeps its size and the panel scrolls sideways.
 function railSvg(plan,rv,widthPx,motion) {
@@ -1535,7 +1543,7 @@ function railSvg(plan,rv,widthPx,motion) {
     g.phases.forEach((p,i)=>{
       const x=xOf(g,i);
       if(i>0)lines.push(`<path d="M${r1(xOf(g,i-1))} ${r1(y)}H${r1(x)}" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-opacity="${railOver(g.phases[i-1].state)?1:isDim?0.28:0.5}"/>`);
-      const said=[`Phase ${p.phase.id}: ${p.phase.title||''}`,p.state,p.row?.commit?`commit ${p.row.commit}`:''].filter(Boolean).join(' · ');
+      const said=[`Phase ${p.phase.id}: ${p.phase.title||''}`,p.isUnrecorded?'done, not recorded in the status file':p.state,p.row?.commit?`commit ${p.row.commit}`:''].filter(Boolean).join(' · ');
       marks.push(`<g><title>${esc(said)}</title>${railStation(x,y,p.state,color,isDim,motion)}<text x="${r1(x)}" y="${r1(y+19)}" text-anchor="middle" font-family="${MONO}" font-size="8.5" fill="${p.state==='running'?'#f1f5f9':'#94a3b8'}"${p.state==='running'?' font-weight="700"':''}>${esc(railClip(p.phase.id,5))}</text></g>`);
     });
     // The line's name over it: id, title, model and effort, and the state in a word.
@@ -1550,6 +1558,7 @@ const railTime=text=>{const t=Date.parse(text??'');return Number.isFinite(t)?t:u
 // and for a running phase how long it had been running at the playhead.
 function railTail(p) {
   const row=p.row||{},t0=railTime(row.started),t1=railTime(row.ended);
+  if(p.isUnrecorded)return 'done · not recorded';
   if(p.state==='running')return t0===undefined||now<t0?'running':`running ${fmtAge(now-t0)}`;
   const took=t0!==undefined&&t1!==undefined&&t1>=t0?fmtAge(t1-t0):'';
   return [p.state,p.state==='done'&&row.commit?`commit ${railClip(row.commit,12)}`:'',railOver(p.state)||p.state==='failed'?took:''].filter(Boolean).join(' · ');
@@ -1562,7 +1571,7 @@ function renderRail(state) {
   if(!rail){setHtml($('railHead'),'<p class="empty-inline">No plan at this time. The map shows from the moment the session ran or read a plan.</p>');setHtml($('railMap'),'');setHtml($('railList'),'');return;}
   const c=rv.counts,name=rail.path.replace(/\\/g,'/').replace(/^.*\//,''),plan=rail.graph.plan||name,updated=railTime(rail.status?.updated);
   const counts=[`<b>${c.done}</b> done`,`<b>${c.running}</b> running`,c.failed?`<b>${c.failed}</b> failed`:'',c.skipped?`<b>${c.skipped}</b> skipped`:'',`<b>${c.pending}</b> pending`].filter(Boolean).join(' · ');
-  setHtml($('railHead'),`<div class="rm-title">${esc(plan)}</div><div class="rm-sub" title="${esc(rail.path)}"><span class="mono">${esc(name)}</span> · ${rv.groups.length} groups · ${rv.total} phases · ${counts}${updated!==undefined?` · status file written ${esc(new Date(updated).toLocaleTimeString())}`:''}</div>${rail.status?'':'<div class="rm-note">The executor had written no status yet: every phase is shown as pending.</div>'}`);
+  setHtml($('railHead'),`<div class="rm-title">${esc(plan)}</div><div class="rm-sub" title="${esc(rail.path)}"><span class="mono">${esc(name)}</span> · ${rv.groups.length} groups · ${rv.total} phases · ${counts}${updated!==undefined?` · status file written ${esc(new Date(updated).toLocaleTimeString())}`:''}</div>${rail.status?'':'<div class="rm-note">The executor had written no status yet: every phase is shown as pending.</div>'}${rv.unrecorded.length?`<div class="rm-note">The status file leaves ${rv.unrecorded.length===1?'phase':'phases'} ${esc(rv.unrecorded.slice(0,8).join(', '))}${rv.unrecorded.length>8?'…':''} pending, but the run went past ${rv.unrecorded.length===1?'it':'them'}: counted as done.</div>`:''}`);
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   setHtml($('railMap'),railSvg(plan,rv,Math.max(320,$('rail').clientWidth-36),reduced?'off':'full'));
   const ready=rv.groups.filter(g=>g.state==='ready').map(g=>g.group.id);

@@ -89,11 +89,14 @@ export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Sw
   // Nothing in the drawing counts time: it is the same string until the graph or a state changes, so the surface keeps it.
   const map = Svg === undefined ? undefined : railSvg(r.graph.plan, view, width, s.motion)
   const updated = at(r.status?.updated)
-  const summary = [`${c.done + c.skipped}/${view.total} done`, c.running > 0 ? `${c.running} running` : '', c.failed > 0 ? `${c.failed} failed` : '', c.skipped > 0 ? `${c.skipped} skipped` : ''].filter(Boolean).join(' · ')
+  const lost = view.unrecorded
+  const summary = [`${c.done + c.skipped}/${view.total} done`, c.running > 0 ? `${c.running} running` : '', c.failed > 0 ? `${c.failed} failed` : '', c.skipped > 0 ? `${c.skipped} skipped` : '', lost.length > 0 ? `${lost.length} not recorded` : '']
+    .filter(Boolean)
+    .join(' · ')
 
   const phaseRow = (g: GroupView, i: number) => {
     const p = g.phases[i]!
-    const note = phaseNote(p.row, now)
+    const note = p.isUnrecorded === true ? 'not recorded' : phaseNote(p.row, now)
     const room = Math.max(12, cols - 12 - p.phase.id.length - note.length)
     return (
       <Text key={`rp:${p.phase.id}`} {...t}>
@@ -118,6 +121,8 @@ export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Sw
       {k.label(r.graph.plan || baseName(r.path), summary)}
       {r.status === undefined && k.notice('rail:nostatus', `The executor has written no status yet (${baseName(statusPathOf(r.path))}): every phase is shown as pending.`)}
       {r.statusNote !== undefined && k.notice('rail:status', r.statusNote, 'warn')}
+      {lost.length > 0 &&
+        k.notice('rail:lost', `The status file leaves ${lost.length === 1 ? 'phase' : 'phases'} ${lost.slice(0, 8).join(', ')}${lost.length > 8 ? '…' : ''} pending, but the run went past ${lost.length === 1 ? 'it' : 'them'}: counted as done.`)}
       {r.derived === 'added' && k.notice('rail:added', 'This plan had no run-graph block: one was made from its group headers and added at its end.')}
       {r.derived === 'shown' && k.notice('rail:shown', 'This plan has no run-graph block. The map is read from its group headers; the block is added when you run the plan with a do command or name it with /railmap.')}
       {map !== undefined && Svg !== undefined && (

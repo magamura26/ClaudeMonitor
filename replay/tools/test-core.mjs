@@ -566,6 +566,15 @@ if (!process.argv[2]) {
   assert.deepEqual(of(railView({ groups:[g('A',[],1), g('B',['A'],2), g('C',['A','B'],3)] }),'C').implied,['A'],'a need another need brings with it is marked');
   const odd = { groups:[g('A',[],'constructor','__proto__')] };
   assert.deepEqual(railView(odd, { phases:{} }).groups[0].phases.map(p => p.state),['pending','pending'],'a phase id is never looked up on the prototype');
+  // A phase the file leaves pending after the run went past it: counted as done, marked.
+  const chain = { groups:[g('A',[],'a1','a2'), g('B',['A'],'b1'), g('C',['B'],'c1')] };
+  const gone = railView(chain, { phases:{ a1:row('pending'), a2:row('done'), b1:row('pending'), c1:row('done') } });
+  assert.deepEqual(plain(gone.counts),{ pending:0, running:0, done:4, failed:0, skipped:0 },'a group that waits for it has run: passed');
+  assert.deepEqual(plain(gone.unrecorded),['a1','b1']);
+  assert.deepEqual(gone.groups.map(x => x.state),['done','done','done']);
+  const tail = railView(chain, { phases:{ a1:row('done'), a2:row('done'), b1:row('done'), c1:row('pending') } });
+  assert.deepEqual([tail.counts.done, tail.counts.pending, tail.unrecorded.length],[3,1,0],'the last phase of the plan is not guessed');
+  assert.equal(railView(chain, { phases:{ a1:row('running'), b1:row('done') } }).groups[0].phases[0].state,'running','running is the file\'s own word');
 
   const folded = buildIndex([
     { k:'head', seq:1, t:100, v:3 },
