@@ -390,6 +390,60 @@ function withoutMonitor(list) {
     return x;
   });
 }
+// The same session again as one that runs a plan (plugin 0.9.0): its frames carry the Railmap's plan in
+// `set.rail`, a keyframe always, another frame when the plan's status changed. The plan is read at 9 s, the
+// executor's status file follows: two groups run side by side, a phase fails and is run again, one is skipped.
+const railGraph = {
+  plan: 'Checkout total rounding',
+  groups: [
+    { id: 'A', title: 'Reproduce and pin', model: 'opus', effort: 'high', needs: [], phases: [{ id: '1', title: 'Failing test for half-cent totals' }, { id: '2', title: 'Find where the total is rounded' }] },
+    { id: 'B', title: 'Fix rounding', model: 'sonnet', effort: 'medium', needs: ['A'], phases: [{ id: '3', title: 'Round once, in cents, at the end' }] },
+    { id: 'C', title: 'Rounding tests', model: 'haiku', effort: 'low', needs: ['A'], phases: [{ id: '4', title: 'Table tests for tax and discounts' }, { id: '5', title: 'Property test: lines add up to the total' }] },
+    { id: 'D', title: 'Docs', model: 'haiku', effort: 'low', needs: ['A'], phases: [{ id: '6', title: 'Note the rounding rule in the checkout README' }] },
+    { id: 'E', title: 'Ship', model: 'opus', effort: 'medium', needs: ['A', 'B', 'C', 'D'], phases: [{ id: '7', title: 'Full suite and type check' }, { id: '8', title: 'Changelog and version' }] },
+  ],
+};
+// [from this second on, phase id, its row in the status file: state, started and ended in seconds, commit]
+const railSteps = [
+  [26, '1', { group: 'A', state: 'running', started: 12 }],
+  [42, '1', { group: 'A', state: 'done', started: 12, ended: 38, commit: '4c1e9a7' }],
+  [42, '2', { group: 'A', state: 'running', started: 38 }],
+  [60, '2', { group: 'A', state: 'done', started: 38, ended: 57, commit: 'b82f0d3' }],
+  [60, '3', { group: 'B', state: 'running', started: 57 }],
+  [60, '4', { group: 'C', state: 'running', started: 57 }],
+  [77, '3', { group: 'B', state: 'done', started: 57, ended: 74, commit: '9d3a6e1' }],
+  [97, '4', { group: 'C', state: 'done', started: 57, ended: 90, commit: '0f7c2b5' }],
+  [97, '5', { group: 'C', state: 'running', started: 90 }],
+  [97, '6', { group: 'D', state: 'skipped' }],
+  [120, '5', { group: 'C', state: 'failed', started: 90, ended: 116 }],
+  [132, '5', { group: 'C', state: 'running', started: 124 }],
+  [148, '5', { group: 'C', state: 'done', started: 124, ended: 145, commit: 'e61d4aa' }],
+  [148, '7', { group: 'E', state: 'running', started: 145 }],
+  [180, '7', { group: 'E', state: 'done', started: 145, ended: 171, commit: '27ab5c9' }],
+  [180, '8', { group: 'E', state: 'running', started: 171 }],
+];
+function railAt(seconds) {
+  if (seconds < 9) return undefined;
+  const iso = s => new Date(at(s)).toISOString();
+  const steps = railSteps.filter(([from]) => from <= seconds);
+  const rail = { path: 'D:/projects/storefront/plans/checkout-rounding.md', graph: railGraph };
+  if (!steps.length) return rail;
+  const phases = {};
+  for (const [, id, row] of steps) phases[id] = { ...row, ...(row.started !== undefined ? { started: iso(row.started) } : {}), ...(row.ended !== undefined ? { ended: iso(row.ended) } : {}) };
+  return { ...rail, status: { plan: 'checkout-rounding.md', updated: iso(steps.at(-1)[0] - 1), phases } };
+}
+function withRail(list) {
+  let before;
+  return list.map(record => {
+    if (record.k === 'head') return { ...copy(record), ver: '0.9.0' };
+    if (record.k !== 'frame') return record;
+    const rail = railAt((record.t - start) / 1000), text = JSON.stringify(rail);
+    const x = copy(record);
+    if (rail !== undefined && (x.key || text !== before)) x.set = { ...x.set, rail };
+    before = text;
+    return x;
+  });
+}
 // The journal that goes with a log (one line per finished turn), as the recorder writes it: made here by
 // the viewer's own reader of logs, so the two cannot drift apart.
 const viewer = vm.createContext({ URL });
@@ -400,7 +454,7 @@ function journalOf(name, list) {
   return indexer.entries.map(({ journal, ...e }) => JSON.stringify({ v: 1, ...e })).join('\n') + '\n';
 }
 await mkdir(new URL('../samples/', import.meta.url), { recursive: true });
-for (const [name, list] of [['session_sample.log', rows], ['session_sample_nomonitor.log', withoutMonitor(rows)]]) {
+for (const [name, list] of [['session_sample.log', rows], ['session_sample_nomonitor.log', withoutMonitor(rows)], ['session_sample_railmap.log', withRail(rows)]]) {
   const destination = new URL(`../samples/${name}`, import.meta.url);
   await writeFile(destination, list.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8');
   await writeFile(new URL(`../samples/${name.replace(/\.log$/, '.journal.jsonl')}`, import.meta.url), journalOf(name, list), 'utf8');

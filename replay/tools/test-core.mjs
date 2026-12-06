@@ -508,4 +508,95 @@ if (!process.argv[2]) {
   assert.equal(searchJournal(written,'rounding "npm test"',0).length,1,'found by a word of the prompt and a command');
   assert.equal(searchJournal(written,'total.ts',0)[0].where.some(w=>w.field==='files'),true,'found by a changed file');
 }
-console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, log version 3 (http, git, same, no frames), markers and the model in use, journals and search, and ${sample.frames.length} sample frame boundaries.`);
+// The Railmap's plan in frames (`set.rail`, plugin 0.9.0): its shape is checked, it folds like the other `set`
+// values, and the layout says which groups wait and which can run.
+{
+  const { railError, railView } = context;
+  const g = (id, needs, ...phases) => ({ id, title:`Group ${id}`, model:'opus', effort:'high', needs, phases:phases.map(p => ({ id:String(p), title:`Phase ${p}` })) });
+  const graph = { plan:'Build', groups:[g('A',[],1,2), g('B',['A'],3), g('C',['A'],4,5), g('D',['B'],6), g('E',['B'],7,8), g('F',['C','D','E'],9,10), g('G',['F'],11,12)] };
+  const rail = { path:'/p/plans/build.md', graph };
+  const row = (state, more = {}) => ({ group:'A', state, ...more });
+  const withStatus = phases => ({ ...rail, status:{ plan:'build.md', updated:'2026-12-05T10:00:00.000Z', phases } });
+  const frameLine = set => JSON.stringify({ k:'frame', seq:2, t:10, key:true, set });
+  assert.equal(railError(rail),'');
+  assert.equal(railError(withStatus({ '1':row('done',{ commit:'a1b2c3d' }), '99':row('running') })),'','a status row for a phase the graph lacks is no error');
+  assert.ok(parseLine(frameLine({ rail })),'a frame with a plan is read');
+  assert.ok(parseLine(frameLine({ turn:{ isRunning:false } })),'a frame without a plan is read as before');
+  const edit = change => { const copy = plain(rail); change(copy); return copy; };
+  const bad = {
+    'no graph': { path:'/p/x.md' },
+    'no path': { graph },
+    'not an object': 'plans/build.md',
+    'no groups': edit(r => { r.graph.groups = []; }),
+    'a group id twice': edit(r => { r.graph.groups[1].id = 'A'; }),
+    'a phase id twice': edit(r => { r.graph.groups[1].phases[0].id = '1'; }),
+    'a group without phases': edit(r => { r.graph.groups[2].phases = []; }),
+    'an unknown need': edit(r => { r.graph.groups[1].needs = ['Z']; }),
+    'a need on itself': edit(r => { r.graph.groups[1].needs = ['B']; }),
+    'needs in a circle': edit(r => { r.graph.groups[0].needs = ['G']; }),
+    'needs that are no list': edit(r => { r.graph.groups[1].needs = 'A'; }),
+    'a title that is no text': edit(r => { r.graph.groups[0].title = { toString:null }; }),
+    'a status without phases': { ...rail, status:{ updated:'now' } },
+    'a state nobody knows': withStatus({ '1':row('exploded') }),
+    'a status row that is no object': withStatus({ '1':'done' }),
+    'too many groups': edit(r => { r.graph.groups = Array.from({ length:201 }, (_, i) => g(`G${i}`, [], `p${i}`)); }),
+  };
+  for (const [what, value] of Object.entries(bad)) {
+    assert.notEqual(railError(value),'',`${what} is refused`);
+    assert.equal(parseLine(frameLine({ rail:value })),null,`a frame with ${what} is skipped`);
+  }
+
+  const v0 = railView(graph);
+  const of = (view, id) => view.groups.find(x => x.group.id === id);
+  assert.deepEqual([v0.groups.length, v0.total, v0.layers, v0.columns],[7,12,5,9],'seven groups, twelve phases, five layers, nine columns');
+  assert.deepEqual(plain(v0.counts),{ pending:12, running:0, done:0, failed:0, skipped:0 },'without a status every phase is pending');
+  assert.deepEqual(v0.groups.map(x => [x.group.id, x.layer, x.column]),[['A',0,0],['B',1,2],['C',1,2],['D',2,3],['E',2,3],['F',3,5],['G',4,7]],'groups in layers by their needs');
+  assert.deepEqual(v0.groups.map(x => x.state),['ready','waiting','waiting','waiting','waiting','waiting','waiting'],'only the group that needs nothing can run');
+  assert.deepEqual(of(v0,'F').waitsFor,['C','D','E'],'F waits for C, D and E');
+  const v1 = railView(graph, { phases:{ '1':row('done'), '2':row('done'), '3':row('running'), '4':row('done'), '5':row('done') } });
+  assert.deepEqual(v1.groups.map(x => x.state),['done','running','done','waiting','waiting','waiting','waiting']);
+  assert.deepEqual(of(v1,'F').waitsFor,['D','E'],'a done group is no longer waited for');
+  assert.deepEqual(plain(v1.counts),{ pending:7, running:1, done:4, failed:0, skipped:0 });
+  const over = Object.fromEntries(['1','2','3','4','5','7','8'].map(id => [id, row('done')]));
+  const vSkip = railView(graph, { phases:{ ...over, '6':row('skipped') } });
+  assert.equal(of(vSkip,'F').state,'ready','a skipped phase does not hold up what needs it');
+  assert.equal(of(vSkip,'G').state,'waiting');
+  assert.equal(of(railView(graph, { phases:{ ...over, '6':row('failed') } }),'D').state,'failed');
+  assert.equal(of(railView(graph, { phases:{ ...over, '6':row('failed') } }),'F').state,'waiting','a failed phase holds up what needs it');
+  assert.deepEqual(of(railView({ groups:[g('A',[],1), g('B',['A'],2), g('C',['A','B'],3)] }),'C').implied,['A'],'a need another need brings with it is marked');
+  const odd = { groups:[g('A',[],'constructor','__proto__')] };
+  assert.deepEqual(railView(odd, { phases:{} }).groups[0].phases.map(p => p.state),['pending','pending'],'a phase id is never looked up on the prototype');
+
+  const folded = buildIndex([
+    { k:'head', seq:1, t:100, v:3 },
+    { k:'frame', seq:2, t:100, key:true, set:{ rail }, agents:{}, ops:[], say:'' },
+    { k:'frame', seq:3, t:120, set:{ rail:withStatus({ '1':row('running',{ started:'2026-12-05T10:00:00.000Z' }) }) } },
+    { k:'frame', seq:4, t:130, say:'still' },
+    { k:'frame', seq:5, t:140, key:true, set:{ turn:{ isRunning:false, startedAt:0 } }, agents:{}, ops:[], say:'' },
+  ].map(r => parseLine(JSON.stringify(r))));
+  assert.equal(folded.hasRail,true);
+  assert.equal(stateAt(folded,99).rail,undefined,'no plan before the first frame');
+  assert.equal(stateAt(folded,100).rail.status,undefined,'the plan before the executor wrote a status');
+  assert.equal(stateAt(folded,120).rail.status.phases['1'].state,'running','a later frame replaces the plan and its status');
+  assert.equal(stateAt(folded,130).rail.status.phases['1'].state,'running','a frame that does not name the plan keeps it');
+  assert.equal(stateAt(folded,140).rail,undefined,'a keyframe without a plan drops it');
+  stateAt(folded,120).rail.graph.groups.length = 0;
+  assert.equal(stateAt(folded,120).rail.graph.groups.length,7,'a seek result cannot change the recording');
+  const older = buildIndex((await readFile(new URL('../samples/session_sample_v2.log',import.meta.url),'utf8')).split(/\r?\n/).filter(Boolean).map(parseLine));
+  assert.equal(older.hasRail,false,'a log without a plan has none');
+  assert.equal('rail' in stateAt(older,older.end),false,'and its monitor state is what it was');
+
+  const lines = (await readFile(new URL('../samples/session_sample_railmap.log',import.meta.url),'utf8')).split(/\r?\n/).filter(Boolean);
+  const parsed = lines.map(parseLine);
+  assert.equal(parsed.includes(null),false,'every line of the Railmap sample is read');
+  const railed = buildIndex(parsed), at = s => stateAt(railed,railed.start+s*1000).rail, states = s => railView(at(s).graph,at(s).status).groups.map(x => `${x.group.id}:${x.state}`).join(' ');
+  assert.equal(railed.hasRail,true);
+  assert.equal(at(5),undefined,'the sample has no plan before it reads one');
+  assert.equal(at(10).status,undefined);
+  assert.equal(states(10),'A:ready B:waiting C:waiting D:waiting E:waiting');
+  assert.equal(states(61),'A:done B:running C:running D:ready E:waiting','two groups run side by side, a third can run');
+  assert.equal(states(121),'A:done B:done C:failed D:done E:waiting','a failed phase, and a skipped one that counts as over');
+  assert.equal(states(180),'A:done B:done C:done D:done E:running');
+  assert.deepEqual(plain(railView(at(180).graph,at(180).status).counts),{ pending:0, running:1, done:6, failed:0, skipped:1 });
+}
+console.log(`Core checks passed: parsing, response attribution, reloads, isolated seeks, keyframe resets, timeline lanes, graph, waterfall, tokens, loops, time, overview axis, log version 3 (http, git, same, no frames), markers and the model in use, journals and search, the Railmap's plan (shape, fold, layout), and ${sample.frames.length} sample frame boundaries.`);

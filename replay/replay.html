@@ -25,6 +25,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
 @media(max-width:1100px){.run-meta{width:100%;margin:3px 0 0;white-space:normal}.run-meta:not([hidden])+.wall{margin-left:0}}@media(max-width:680px){.hx-main{grid-template-columns:44px 36px minmax(0,1fr) auto 46px;gap:6px}.hx-sub,.hx-detail{padding-left:8px}}
 .find{width:min(900px,94vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 20px 60px #000c}.find[open]{display:flex;flex-direction:column}.find::backdrop{background:#000a}.find-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}.find-head h2{flex:1}.find-bar{display:flex;gap:8px;padding:12px 16px 8px}.find-bar input{flex:1;min-width:0}.find-status{padding:0 16px 10px;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:28px}.find-status button{padding:2px 9px;font-size:12px}.find-results{overflow:auto;padding:0 16px 12px;min-height:0;overscroll-behavior:contain}
 .find-hit{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:11px 6px;font-size:13px;line-height:1.55}.find-hit:hover,.find-hit:focus-visible{background:var(--raised)}.find-hit:disabled{opacity:.6}.find-hit .meta{display:block;font:11px var(--mono);color:var(--muted);overflow-wrap:anywhere}.find-hit .meta b{color:var(--text);font:600 13px Segoe UI,system-ui,sans-serif}.find-hit .asked{display:block;overflow-wrap:anywhere;margin:2px 0}.find-hit .where{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.find-hit .where>i,.find-hit .asked>i{font-style:normal;font:11px var(--mono);color:#7f8da3;margin-right:4px}.find-hit mark{background:#fbbf2447;color:var(--text);border-radius:2px;padding:0 1px}.find-foot{font-size:12px;color:var(--muted);padding:10px 6px 0;border-top:1px solid var(--line)}.find-foot button{padding:2px 9px;font-size:12px;margin-left:6px}
+#rail{scrollbar-gutter:stable}.rm-title{font-size:14px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}.rm-sub{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.6;overflow-wrap:anywhere}.rm-sub b{color:var(--text);font-weight:600}.rm-note{font-size:12px;color:#fbd38d;margin-top:8px;line-height:1.6}.rm-map{margin:12px 0 8px;overflow-x:auto;scrollbar-color:#38465a var(--bg)}.rm-map svg{display:block}.rm-legend{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--line)}.rm-legend b{font-family:var(--mono);font-weight:600;margin-right:4px}.rm-ready{font-size:12px;margin-top:12px;line-height:1.6}.rm-ready b{color:var(--green);font-weight:600}.rm-group{margin-top:16px}.rm-group h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding-left:9px;border-left:3px solid var(--rm-line,var(--muted));line-height:1.5}.rm-group h3 small{font-family:var(--mono);font-weight:400;color:var(--muted);font-size:11px}.rm-group h3 em{font-style:normal;font-weight:600;font-size:11px;margin-left:auto;white-space:nowrap}.rm-phase{display:grid;grid-template-columns:16px minmax(24px,max-content) minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:12px;line-height:1.5;padding:4px 0 4px 12px;border-top:1px solid #1b212a;margin-top:6px}.rm-phase+.rm-phase{margin-top:0}.rm-phase .mark,.rm-phase .id{font-family:var(--mono)}.rm-phase .id{color:var(--muted)}.rm-phase .what{overflow-wrap:anywhere}.rm-phase .tail{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}.rm-phase.pending .what,.rm-phase.skipped .what{color:var(--muted)}.rm-phase.running .what{font-weight:600}.rm-phase.failed .what{color:#fda4af}
 @media(max-width:680px){.identity [data-find]{margin-left:auto;padding:7px 9px}.identity [data-find]+.file-button{margin-left:0}.find-bar{flex-wrap:wrap}.find-bar select{width:100%}}
 @media(min-width:1700px){.layout{grid-template-columns:420px minmax(500px,1fr) 440px}}@media(max-width:1100px){body{height:auto;min-height:100dvh}main{flex:initial}.layout{grid-template-columns:minmax(280px,.8fr) minmax(350px,1.2fr);height:auto;min-height:0;flex:initial}.panel{height:650px}.panel:last-child{grid-column:1/-1;height:450px;border-top:1px solid var(--line)}.wall{width:100%;margin:3px 0 0}.session-meta{display:none}}@media(max-width:680px){.tm-row{grid-template-columns:minmax(0,1fr) 34px 54px 54px}.tm-row span:nth-child(4),.tm-row span:nth-child(6){display:none}.tm-agent{grid-template-columns:80px 1fr 52px}.loops-list{position:fixed;left:16px;right:16px;top:auto;min-width:0;max-width:none}.wf-grid{--wf-label:46%}.wf-controls select{max-width:150px}.graph-wrap{flex:none;height:500px}.panel-head{flex-wrap:wrap}.swim-head,.swim-scroll{padding-left:16px;padding-right:16px}.swim-legend{display:none}.top{padding:16px}.identity{gap:10px}.identity h1{font-size:17px}.identity .file-button{margin-left:auto}.transport{gap:6px}.clock{margin-left:4px}.layout{display:flex;flex-direction:column}.panel{height:auto;max-height:750px;border-right:0;border-bottom:1px solid var(--line)}.panel .scroll{max-height:600px}.panel:last-child{height:500px}.welcome{margin:30px 16px;padding:32px 20px}.notice{padding:9px 16px}.stats{gap:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
@@ -49,7 +50,7 @@ body{height:100dvh;display:flex;flex-direction:column}.top,.notice{flex-shrink:0
   <section class="welcome" id="welcome"><h2>Open a Claude-Monitor recording</h2><p>Scrub through the monitor, model replies, and engine events together. Drop a session log here to begin.</p><label class="file-button">Choose a log file<input class="file-input" type="file" accept=".log,.jsonl,.ndjson,.txt,application/json"></label> <button data-find>Search a log folder</button><p class="hint">Try the included samples/session_sample.log<br>No installation or internet connection needed.</p></section>
   <div class="layout" id="layout" hidden>
     <section class="panel" aria-labelledby="monitorHeading"><div class="panel-head"><h2 id="monitorHeading">Claude-Monitor</h2><span class="status" id="turnStatus">Idle</span></div><div class="scroll" id="monitor"></div></section>
-    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button><button class="tab" role="tab" id="tabHttp" aria-selected="false" aria-controls="http">HTTP <small id="httpCount"></small></button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="hx-controls" id="httpControls" hidden><label class="sr-only" for="httpFilter">Calls to show</label><select id="httpFilter"><option value="">All calls</option><option value="model">Model requests</option><option value="count">Token counts</option><option value="bad">Failed or retried</option></select><button id="httpCsv" title="Every http line in the log as a CSV file, to set against a proxy's log">CSV</button><button id="httpJson" title="Every http line in the log as a JSON file, as logged">JSON</button><label title="Keep the newest call in view"><input type="checkbox" id="httpFollow" checked> Follow</label></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="http" role="tabpanel" tabindex="0" aria-label="HTTP calls up to the playhead" hidden></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
+    <section class="panel" aria-label="Conversation and graph"><div class="panel-head"><div class="tabs" role="tablist" aria-label="Middle panel view"><button class="tab" role="tab" id="tabConversation" aria-selected="true" aria-controls="conversation">Conversation <small id="conversationCount"></small></button><button class="tab" role="tab" id="tabGraph" aria-selected="false" aria-controls="graphWrap">Graph</button><button class="tab" role="tab" id="tabWaterfall" aria-selected="false" aria-controls="waterfall">Waterfall</button><button class="tab" role="tab" id="tabTokens" aria-selected="false" aria-controls="tokens">Tokens</button><button class="tab" role="tab" id="tabTime" aria-selected="false" aria-controls="time">Time</button><button class="tab" role="tab" id="tab3d" aria-selected="false" aria-controls="s3Wrap">3D</button><button class="tab" role="tab" id="tabHttp" aria-selected="false" aria-controls="http">HTTP <small id="httpCount"></small></button><button class="tab" role="tab" id="tabRail" aria-selected="false" aria-controls="rail" hidden>Railmap <small id="railCount"></small></button></div><label id="followLabel"><input id="follow" type="checkbox" checked> Follow</label><span class="graph-controls" id="graphControls" hidden><label class="sr-only" for="graphWindow">Highlight window</label><select id="graphWindow" title="Edges used in this window are bright, older ones dim"><option value="all">All so far</option><option value="600000">Last 10 min</option><option value="60000">Last 1 min</option></select><button id="graphOut" title="Zoom out (Ctrl+wheel)" aria-label="Zoom out">−</button><button id="graphIn" title="Zoom in (Ctrl+wheel)" aria-label="Zoom in">+</button><button id="graphFit" title="Fit the width (double-click)">Fit</button></span><span class="s3-controls" id="s3Controls" hidden><label title="Turn the view slowly"><input type="checkbox" id="s3Auto"> Rotate</label><label title="Shrink idle gaps longer than 30 seconds"><input type="checkbox" id="s3Compress" checked> Compress idle</label><button id="s3Reset" title="Back to the starting view (double-click)">Reset view</button></span><span class="hx-controls" id="httpControls" hidden><label class="sr-only" for="httpFilter">Calls to show</label><select id="httpFilter"><option value="">All calls</option><option value="model">Model requests</option><option value="count">Token counts</option><option value="bad">Failed or retried</option></select><button id="httpCsv" title="Every http line in the log as a CSV file, to set against a proxy's log">CSV</button><button id="httpJson" title="Every http line in the log as a JSON file, as logged">JSON</button><label title="Keep the newest call in view"><input type="checkbox" id="httpFollow" checked> Follow</label></span><span class="wf-controls" id="wfControls" hidden><button id="wfPrev" title="Previous turn" aria-label="Previous turn">‹</button><label class="sr-only" for="wfTurn">Turn</label><select id="wfTurn"></select><button id="wfNext" title="Next turn" aria-label="Next turn">›</button><label title="Show the turn at the playhead"><input type="checkbox" id="wfFollow" checked> Follow</label></span></div><div class="scroll" id="conversation" role="tabpanel" tabindex="0" aria-label="Conversation at selected time"></div><div class="scroll" id="waterfall" role="tabpanel" tabindex="0" aria-label="Turn waterfall" hidden></div><div class="scroll" id="time" role="tabpanel" tabindex="0" aria-label="Where time went" hidden></div><div class="scroll" id="http" role="tabpanel" tabindex="0" aria-label="HTTP calls up to the playhead" hidden></div><div class="scroll" id="rail" role="tabpanel" tabindex="0" aria-label="Run graph of the plan at the selected time" hidden><div id="railHead"></div><div class="rm-map" id="railMap"></div><div id="railList"></div></div><div class="scroll" id="tokens" role="tabpanel" aria-label="Context and token use over time" hidden><div class="tok-summary" id="tokSummary"></div><canvas id="tokCanvas" aria-label="Charts: context per request, output tokens per request, context and rate limits used"></canvas><p class="tok-note">Charts show the timeline's time window: zoom or pan the timeline to zoom them. Context is what a request sent: new input plus cache reads and writes. Dashed orange lines are compactions; dashed agent lines are subagents.</p></div><div class="graph-wrap" id="s3Wrap" role="tabpanel" hidden><canvas id="s3Canvas" aria-label="3D overview: agents as lanes, tool calls as boxes, time from left to right"></canvas></div><div class="graph-wrap" id="graphWrap" role="tabpanel" hidden><canvas id="graphCanvas" title="Wheel scrolls, Ctrl+wheel zooms, drag pans. Hover for details, click a file or program to jump to its last call, click an agent to filter the engine events." aria-label="Agents and the files, programs and services they used, as of the playhead"></canvas></div></section>
     <section class="panel" aria-labelledby="eventsHeading"><div class="panel-head"><h2 id="eventsHeading">Engine events <small id="eventCount"></small></h2><span class="muted mono" style="font-size:11px" id="selection"></span></div><div class="filters"><label class="sr-only" for="eventFilter">Event name</label><select id="eventFilter"><option value="">All event names</option></select><label class="sr-only" for="agentFilter">Agent</label><select id="agentFilter"><option value="">All agents</option></select><label class="sr-only" for="search">Search event data</label><input id="search" type="search" placeholder="Search event names and data…"></div><div class="scroll events-list" id="events" tabindex="0" aria-label="Engine events at selected time"></div></section>
   </div>
 </main>
@@ -95,6 +96,7 @@ function parseLine(line) {
         if ('plan' in r.set && (!isObject(r.set.plan) || !Array.isArray(r.set.plan.items) || r.set.plan.items.some(p => !isObject(p) || !fieldsMatch(p,{id:'string',content:'string',status:'string'})))) return null;
         if ('tasks' in r.set && (!Array.isArray(r.set.tasks) || r.set.tasks.some(t => !isObject(t) || !fieldsMatch(t,{id:'string',type:'string',status:'string',description:'string',command:'string',startedAt:'number',endedAt:'number'})))) return null;
         if ('sample' in r.set && !isObject(r.set.sample)) delete r.set.sample;
+        if ('rail' in r.set && railError(r.set.rail)) return null;
       if ('usage' in r.set && (!isObject(r.set.usage) || !fieldsMatch(r.set.usage,{contextPct:'number'}) || !Array.isArray(r.set.usage.rateLimits) || r.set.usage.rateLimits.some(l => !isObject(l) || !fieldsMatch(l,{kind:'string',percentUsed:'number'})))) return null;
       }
     }
@@ -236,7 +238,7 @@ function buildIndex(records) {
   notes = notes.filter((n,i) => !(n.kind === 'notify' && notes.slice(Math.max(0, i-4), i).some(p => p.kind === 'notify' && p.text === n.text && n.t-p.t <= 2000)));
   models.sort((p,q) => p.t-q.t || p.order-q.order);
   models = models.filter((m,i) => !i || m.model !== models[i-1].model);
-  var index = {frames,keys,writers,events,conversation,heads,headsByTime:heads.slice().sort((p,q) => p.t-q.t),boundaries,http,httpByStop,git,notes,models,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
+  var index = {frames,keys,writers,hasRail:frames.some(f => isObject(f.set) && Object.hasOwn(f.set,'rail')),events,conversation,heads,headsByTime:heads.slice().sort((p,q) => p.t-q.t),boundaries,http,httpByStop,git,notes,models,names:[...names].sort(),agentIds:[...agentIds].sort(),start:records.length?start:0,end:records.length?end:0,count:records.length};
   index.timeline = buildTimeline(index, responseOf);
   index.graph = buildGraph(index.timeline);
   index.waterfall = buildWaterfall(index);
@@ -755,6 +757,89 @@ function csvCell(v) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function httpCsv(list) { return [HTTP_CSV.map(c => c[0]).join(','), ...list.map(h => HTTP_CSV.map(c => csvCell(c[1](h))).join(','))].join('\r\n') + '\r\n'; }
+// The Railmap's plan in a frame (`set.rail`, plugin 0.9.0): {path, graph, status?}. The graph is the plan's run
+// graph (groups with the groups they need and their phases), the status what the executor's status file said per
+// phase. railError says why a value cannot be drawn, '' when it can: every need a known group, no group needing
+// itself through others, every phase id once. (ref: plugin hooks/core/railgraph.ts graphError, parseStatus.)
+var RAIL_STATES = ['pending','running','done','failed','skipped'];
+var RAIL_MAX_GROUPS = 200, RAIL_MAX_PHASES = 2000;
+function railError(rail) {
+  if (!isObject(rail) || typeof rail.path !== 'string' || !isObject(rail.graph)) return 'not a plan with a graph';
+  var graph = rail.graph;
+  if (!fieldsMatch(graph,{plan:'string'}) || !Array.isArray(graph.groups) || !graph.groups.length) return 'no groups';
+  if (graph.groups.length > RAIL_MAX_GROUPS) return 'too many groups';
+  var byId = new Map(), phaseIds = new Set();
+  for (var g of graph.groups) {
+    if (!isObject(g) || typeof g.id !== 'string' || !g.id || byId.has(g.id) || !fieldsMatch(g,{title:'string',model:'string',effort:'string'})) return 'a group without an id of its own';
+    if (!Array.isArray(g.needs) || g.needs.some(n => typeof n !== 'string')) return 'needs that are not a list of ids';
+    if (!Array.isArray(g.phases) || !g.phases.length) return 'a group without phases';
+    for (var p of g.phases) {
+      if (!isObject(p) || typeof p.id !== 'string' || !p.id || phaseIds.has(p.id) || !fieldsMatch(p,{title:'string'})) return 'a phase without an id of its own';
+      phaseIds.add(p.id);
+    }
+    byId.set(g.id, g);
+  }
+  if (phaseIds.size > RAIL_MAX_PHASES) return 'too many phases';
+  // 1: being walked, 2: done. A need met again while it is being walked is a circle.
+  var seen = new Map();
+  function circles(id) {
+    if (seen.get(id) === 2) return false;
+    if (seen.get(id) === 1) return true;
+    seen.set(id, 1);
+    for (var n of byId.get(id).needs) if (!byId.has(n) || circles(n)) return true;
+    seen.set(id, 2);
+    return false;
+  }
+  for (var id of byId.keys()) if (circles(id)) return 'a need that is unknown or runs in a circle';
+  if (rail.status !== undefined) {
+    var status = rail.status;
+    if (!isObject(status) || !fieldsMatch(status,{plan:'string',updated:'string'}) || !isObject(status.phases)) return 'a status without phases';
+    for (var row of Object.values(status.phases)) {
+      if (!isObject(row) || !fieldsMatch(row,{group:'string',state:'string',started:'string',ended:'string',commit:'string'})) return 'a phase status that is not one';
+      if (row.state !== undefined && !RAIL_STATES.includes(row.state)) return 'an unknown phase state';
+    }
+  }
+  return '';
+}
+// The graph and the status together, as the monitor's Railmap tab lays them out: groups in layers by their needs
+// (0 needs nothing), a row per group, the column of its first phase, each phase's state, and each group's state:
+// done, running, failed, ready (everything it needs is done) or waiting. Without a status every phase is pending.
+// Takes a value railError passed. (ref: plugin hooks/core/railgraph.ts railView.)
+function railView(graph, status) {
+  var byId = new Map(graph.groups.map(g => [g.id, g])), layer = new Map(), column = new Map(), above = new Map();
+  function place(id) {
+    if (layer.has(id)) return;
+    var g = byId.get(id), depth = 0, col = 0, all = new Set();
+    for (var n of g.needs) {
+      place(n);
+      depth = Math.max(depth, layer.get(n) + 1);
+      col = Math.max(col, column.get(n) + byId.get(n).phases.length);
+      all.add(n);
+      for (var a of above.get(n)) all.add(a);
+    }
+    layer.set(id, depth); column.set(id, col); above.set(id, all);
+  }
+  graph.groups.forEach(g => place(g.id));
+  var counts = {pending:0,running:0,done:0,failed:0,skipped:0};
+  var isOver = s => s === 'done' || s === 'skipped';
+  var phasesOf = g => g.phases.map(phase => {
+    var row = status && Object.hasOwn(status.phases, phase.id) ? status.phases[phase.id] : undefined;
+    return {phase, state:(row && row.state) || 'pending', row};
+  });
+  var isDone = id => phasesOf(byId.get(id)).every(p => isOver(p.state));
+  var order = new Map(graph.groups.map((g,i) => [g.id, i]));
+  var ordered = graph.groups.slice().sort((a,b) => layer.get(a.id) - layer.get(b.id) || order.get(a.id) - order.get(b.id));
+  var groups = ordered.map((group,row) => {
+    var phases = phasesOf(group);
+    for (var p of phases) counts[p.state]++;
+    var waitsFor = group.needs.filter(n => !isDone(n));
+    var state = phases.some(p => p.state === 'failed') ? 'failed' : phases.some(p => p.state === 'running') ? 'running' : phases.every(p => isOver(p.state)) ? 'done' : waitsFor.length ? 'waiting' : 'ready';
+    // A need that another need already brings with it.
+    var implied = group.needs.filter(n => group.needs.some(o => o !== n && above.get(o).has(n)));
+    return {group, layer:layer.get(group.id), row, column:column.get(group.id), state, waitsFor, implied, phases};
+  });
+  return {groups, columns:Math.max(...groups.map(g => g.column + g.group.phases.length)), layers:Math.max(...groups.map(g => g.layer)) + 1, counts, total:groups.reduce((n,g) => n + g.phases.length, 0)};
+}
 function emptyState() { return {turn:{isRunning:false,startedAt:0,spawned:0,finished:0},plan:{items:[]},tasks:[],usage:{rateLimits:[]},agents:Object.create(null),ops:[],say:''}; }
 function copyValue(value) { return JSON.parse(JSON.stringify(value)); }
 // The writer whose frames show at t: the one that wrote the most frames in the minute before t,
@@ -777,7 +862,7 @@ function stateAt(index, t) {
   for(var i=from;i<stop;i++) {
     var f=c.frames[i];
     if(f.key) {state=emptyState();ops.clear();}
-    for(var field of ['turn','plan','tasks','usage','sample']) if(f.set && Object.hasOwn(f.set,field)) state[field]=copyValue(f.set[field]);
+    for(var field of ['turn','plan','tasks','usage','sample','rail']) if(f.set && Object.hasOwn(f.set,field)) state[field]=copyValue(f.set[field]);
     for(var [id,agent] of Object.entries(f.agents||{})) { if(agent===null) delete state.agents[id]; else state.agents[id]=copyValue(agent); }
     for(var op of f.ops||[]) ops.set(op.id,copyValue(op));
     if(Object.hasOwn(f,'say')) state.say=f.say;
@@ -869,6 +954,9 @@ async function loadFile(file) {
     $('startTime').textContent=wallTime(index.start);$('endTime').textContent=clock(index.end-index.start);$('duration').textContent=clock(index.end-index.start);
     fillSelect('eventFilter',index.names,'All event names');fillSelect('agentFilter',index.agentIds,'All agents');$('search').value='';
     updateMatches();$('welcome').hidden=true;$('layout').hidden=false;disableTransport(false);
+    // The Railmap tab is there only for a log that holds a plan's run graph; the saved choice of tab is kept.
+    $('tabRail').hidden=!index.hasRail;
+    if(graphTab==='rail'&&!index.hasRail){setGraphTab('conversation',false);railWanted=true;}else if(railWanted&&index.hasRail)setGraphTab('rail');
     graphLayout=null;gview=null;graphHover=null;wfTurn=null;wfBuiltFor='';timeBuiltFor='';s3scene=null;s3hover=null;httpBuiltFor='';httpOpen=-1;httpLimit=300;httpViewFor=null;runMetaText=null;loadedName=file.name;loadedFile=file;$('httpFollow').checked=true;fillTurnSelect();fitView();setFollow(true);buildLegend();buildLoops();$('swim').hidden=false;$('swimDetail').textContent='Wheel zooms, drag or shift+wheel pans, click a bar to jump to that tool call.';
     let warnings=[];
     if(bad)warnings.push(`${bad.toLocaleString()} malformed line${bad===1?'':'s'} skipped (first: ${firstBad.join(', ')})`);
@@ -979,7 +1067,7 @@ function render() {
   if(!index)return;
   $('scrub').value=now-index.start;$('scrub').setAttribute('aria-valuetext',`${clock(now-index.start)} of ${clock(index.end-index.start)}`);
   $('elapsed').textContent=clock(now-index.start);$('wall').textContent=wallTime(now);$('wall').dateTime=new Date(now).toISOString();
-  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();renderTime();draw3d();renderHttp();renderRunMeta();
+  const state=stateAt(index,now);renderMonitor(state);renderConversation();renderEvents();drawGraph(state);renderWaterfall();renderTokens();renderTime();draw3d();renderHttp();renderRail(state);renderRunMeta();
   if(followPlayhead())drawTicks();
   drawSwim();
 }
@@ -1010,7 +1098,7 @@ document.addEventListener('dragenter',event=>{if([...event.dataTransfer.types].i
 document.addEventListener('dragover',event=>{event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';});
 document.addEventListener('dragleave',event=>{event.preventDefault();if(--dragDepth<=0){dragDepth=0;document.body.classList.remove('dragging');}});
 document.addEventListener('drop',event=>{event.preventDefault();dragDepth=0;document.body.classList.remove('dragging');loadFile(event.dataTransfer.files[0]);});
-window.addEventListener('resize',()=>{if(index){if(graphAuto)gview=null;drawTicks();drawSwim();drawGraph(stateAt(index,now));drawTokens();draw3d();}});
+window.addEventListener('resize',()=>{if(index){if(graphAuto)gview=null;drawTicks();drawSwim();drawGraph(stateAt(index,now));drawTokens();draw3d();renderRail(stateAt(index,now));}});
 // Swimlane timeline: one lane per agent, model phases above, tool calls below. Wheel zooms around the
 // pointer, shift+wheel or drag pans, a click on a bar jumps to that tool call, a click elsewhere seeks.
 const LANE_H=40, AXIS_H=22, GUTTER=156, PHASE_Y=6, PHASE_H=9, TOOL_Y=18, TOOL_H=16;
@@ -1336,11 +1424,13 @@ function graphTipText(hit) {
   if(!st)return [r.path||r.label,`first used at ${clock(r.first-index.start)} (after the playhead)`,'click: jump to its first call'].join('\n');
   return [r.path||r.label,r.type==='file'||r.type==='dir'?`${st.reads} reads · ${st.edits} edits · ${st.n} calls so far`:`${st.n} calls so far`,`by ${who}`,`last: ${st.last.label} at ${clock(st.last.t0-index.start)}`,'click: jump to its last call'].join('\n');
 }
-function setGraphTab(tab) {
+function setGraphTab(tab,keep=true) {
   graphTab=tab;
+  $('tabRail').setAttribute('aria-selected',String(tab==='rail'));$('rail').hidden=tab!=='rail';
   $('tabConversation').setAttribute('aria-selected',String(tab==='conversation'));$('tabGraph').setAttribute('aria-selected',String(tab==='graph'));$('tabWaterfall').setAttribute('aria-selected',String(tab==='waterfall'));$('tabTokens').setAttribute('aria-selected',String(tab==='tokens'));$('tabTime').setAttribute('aria-selected',String(tab==='time'));$('tab3d').setAttribute('aria-selected',String(tab==='3d'));$('tabHttp').setAttribute('aria-selected',String(tab==='http'));
   $('conversation').hidden=tab!=='conversation';$('graphWrap').hidden=tab!=='graph';$('waterfall').hidden=tab!=='waterfall';$('tokens').hidden=tab!=='tokens';$('time').hidden=tab!=='time';$('s3Wrap').hidden=tab!=='3d';$('s3Controls').hidden=tab!=='3d';$('http').hidden=tab!=='http';$('httpControls').hidden=tab!=='http';$('followLabel').hidden=tab!=='conversation';$('graphControls').hidden=tab!=='graph';$('wfControls').hidden=tab!=='waterfall';
-  try{localStorage.setItem('replay.tab',tab);}catch{}
+  railWanted=false;
+  if(keep)try{localStorage.setItem('replay.tab',tab);}catch{}
   if(index)render();
   if(tab==='3d'&&typeof start3dLoop==='function')start3dLoop();
 }
@@ -1351,6 +1441,7 @@ $('tabTokens').addEventListener('click',()=>setGraphTab('tokens'));
 $('tabTime').addEventListener('click',()=>setGraphTab('time'));
 $('tab3d').addEventListener('click',()=>setGraphTab('3d'));
 $('tabHttp').addEventListener('click',()=>setGraphTab('http'));
+$('tabRail').addEventListener('click',()=>setGraphTab('rail'));
 $('graphFit').addEventListener('click',()=>{fitGraph();drawGraph(index&&stateAt(index,now));});
 $('graphIn').addEventListener('click',()=>{zoomGraph(1.25);if(index)drawGraph(stateAt(index,now));});
 $('graphOut').addEventListener('click',()=>{zoomGraph(0.8);if(index)drawGraph(stateAt(index,now));});
@@ -1389,6 +1480,99 @@ $('graphCanvas').addEventListener('wheel',event=>{
   else{graphAuto=false;gview.y-=event.deltaY;}
   $('graphTip').hidden=true;drawGraph(stateAt(index,now));
 },{passive:false});
+// Railmap tab: the run graph of the plan the session ran, at the playhead, as the monitor's Railmap tab draws it
+// (ref: plugin hooks/core/railmap.ts). A line per group in its own colour, a station per phase, the lines a group
+// needs running into its first station (several meet in a junction), a train on the running phase. A phase's state
+// is its station's shape and mark, never its colour alone. Times are measured against the playhead.
+const RAIL_LINES=['#60a5fa','#fbbf24','#34d399','#c084fc','#f472b6','#22d3ee','#fb923c','#a3e635'];
+const RAIL_MARK={pending:'○',running:'▶',done:'✓',failed:'✗',skipped:'–'};
+const RAIL_COLOR={pending:'#94a3b8',running:'#d97757',done:'#34d399',failed:'#f87171',skipped:'#64748b'};
+const RAIL_GROUP_MARK={done:'✓',running:'●',failed:'✗',ready:'▸',waiting:'…'};
+const RAIL_GROUP_COLOR={done:'#94a3b8',running:'#d97757',failed:'#f87171',ready:'#34d399',waiting:'#64748b'};
+const RAIL_BG='#10141c', RAIL_INK='#0b0e14', RAIL_R=7.5, RAIL_PAD=14, RAIL_ROW=48, RAIL_TOP=6, RAIL_GAP=20;
+// The Railmap tab was the one chosen when a log without a plan was opened: the next log with a plan shows it again.
+let railWanted=false;
+const railLine=row=>RAIL_LINES[row%RAIL_LINES.length];
+const railClip=(text,max)=>{const one=safeText(text).replace(/\s+/g,' ').trim();return one.length<=max?one:`${one.slice(0,Math.max(1,max-1))}…`;};
+const railWord=g=>g.state==='ready'?'can run now':g.state==='waiting'?`waits for ${g.waitsFor.join(', ')}`:g.state;
+const railOver=s=>s==='done'||s==='skipped';
+const r1=n=>Math.round(n*10)/10;
+function railStation(x,y,state,color,isDim,motion) {
+  const cx=r1(x),cy=r1(y),R=RAIL_R;
+  if(state==='done')return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${color}" stroke="${RAIL_INK}" stroke-width="1"/><path d="M${r1(x-3.6)} ${r1(y+0.3)}l2.5 2.7l4.7-5.6" fill="none" stroke="${RAIL_INK}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(state==='failed')return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#f87171" stroke="#fff" stroke-width="1.5"/><path d="M${r1(x-3)} ${r1(y-3)}l6 6m0-6l-6 6" fill="none" stroke="#2a0a0a" stroke-width="2.1" stroke-linecap="round"/>`;
+  if(state==='skipped')return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${RAIL_BG}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="2.6 2.6"/><path d="M${r1(x-3.2)} ${cy}h6.4" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>`;
+  if(state==='running') {
+    const halo=motion==='off'?`<circle cx="${cx}" cy="${cy}" r="13" fill="${color}" fill-opacity=".22"/>`:`<circle cx="${cx}" cy="${cy}" r="10" fill="${color}" fill-opacity=".3"><animate attributeName="r" values="10;16;10" dur="1.8s" repeatCount="indefinite"/><animate attributeName="fill-opacity" values=".34;.06;.34" dur="1.8s" repeatCount="indefinite"/></circle>`;
+    // The train: a car with two windows, on its wheels.
+    return halo+`<rect x="${r1(x-11)}" y="${r1(y-7.5)}" width="22" height="14" rx="4.5" fill="${color}" stroke="#fff" stroke-width="1.5"/><rect x="${r1(x-7.5)}" y="${r1(y-4.5)}" width="6" height="5" rx="1" fill="${RAIL_INK}"/><rect x="${r1(x+1.5)}" y="${r1(y-4.5)}" width="6" height="5" rx="1" fill="${RAIL_INK}"/><circle cx="${r1(x-5.5)}" cy="${r1(y+7.2)}" r="1.8" fill="#fff"/><circle cx="${r1(x+5.5)}" cy="${r1(y+7.2)}" r="1.8" fill="#fff"/>`;
+  }
+  return `<circle cx="${cx}" cy="${cy}" r="${R-1}" fill="${RAIL_BG}" stroke="${color}" stroke-width="2.5" stroke-opacity="${isDim?0.45:0.9}"/>`;
+}
+function railAlt(plan,rv) {
+  const c=rv.counts,ready=rv.groups.filter(g=>g.state==='ready').map(g=>g.group.id),running=rv.groups.flatMap(g=>g.phases.filter(p=>p.state==='running').map(p=>p.phase.id));
+  return [`Run graph of ${plan||'the plan'}: ${rv.groups.length} groups, ${rv.total} phases.`,`${c.done} done, ${c.running} running, ${c.failed} failed, ${c.skipped} skipped, ${c.pending} pending.`,running.length?`Running: phase ${running.join(', ')}.`:'',ready.length?`Can run now: group ${ready.join(', ')}.`:''].filter(Boolean).join(' ');
+}
+// The map at the panel's width; a graph too wide for it keeps its size and the panel scrolls sideways.
+function railSvg(plan,rv,widthPx,motion) {
+  const R=RAIL_R,PAD=RAIL_PAD,spare=widthPx-PAD*2-R*2-(rv.layers-1)*RAIL_GAP;
+  const unit=rv.columns>1?Math.max(26,Math.min(64,spare/(rv.columns-1))):0;
+  const W=Math.max(widthPx,PAD*2+R*2+(rv.columns-1)*unit+(rv.layers-1)*RAIL_GAP),H=RAIL_TOP+rv.groups.length*RAIL_ROW+4;
+  const xOf=(g,i)=>PAD+R+(g.column+i)*unit+g.layer*RAIL_GAP,yOf=g=>RAIL_TOP+g.row*RAIL_ROW+26;
+  const byId=new Map(rv.groups.map(g=>[g.group.id,g]));
+  const edges=[],lines=[],marks=[],labels=[];
+  for(const g of rv.groups) {
+    const color=railLine(g.row),y=yOf(g),x0=xOf(g,0),isDim=g.state==='waiting';
+    // The lines it needs run into its first station down one shared drop: the junction. Groups that start at
+    // the same place get drops of their own, side by side.
+    const beside=rv.groups.filter(o=>o.row<g.row&&o.group.needs.length>0&&Math.abs(xOf(o,0)-x0)<1).length;
+    const drop=x0-R-9-beside*5,c=7;
+    for(const id of g.group.needs) {
+      const from=byId.get(id),fx=xOf(from,from.group.phases.length-1),fy=yOf(from),dir=y>fy?1:-1,isThin=g.implied.includes(id);
+      edges.push(`<path d="M${r1(fx)} ${r1(fy)}H${r1(drop-c)}Q${r1(drop)} ${r1(fy)} ${r1(drop)} ${r1(fy+dir*c)}V${r1(y-dir*c)}Q${r1(drop)} ${r1(y)} ${r1(drop+c)} ${r1(y)}H${r1(x0)}" fill="none" stroke="${railLine(from.row)}" stroke-width="${isThin?1.4:3.5}" stroke-opacity="${from.state==='done'?0.95:0.4}" stroke-linecap="round"${isThin?' stroke-dasharray="2 4"':''}><title>${esc(`${g.group.id} needs ${id}${isThin?' (already implied by its other needs)':''}`)}</title></path>`);
+    }
+    if(g.group.needs.length>1)marks.push(`<circle cx="${r1(drop)}" cy="${r1(y)}" r="4.6" fill="${RAIL_BG}" stroke="#e2e8f0" stroke-width="2"><title>${esc(`Junction: ${g.group.id} needs ${g.group.needs.join(', ')}`)}</title></circle>`);
+    g.phases.forEach((p,i)=>{
+      const x=xOf(g,i);
+      if(i>0)lines.push(`<path d="M${r1(xOf(g,i-1))} ${r1(y)}H${r1(x)}" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-opacity="${railOver(g.phases[i-1].state)?1:isDim?0.28:0.5}"/>`);
+      const said=[`Phase ${p.phase.id}: ${p.phase.title||''}`,p.state,p.row?.commit?`commit ${p.row.commit}`:''].filter(Boolean).join(' · ');
+      marks.push(`<g><title>${esc(said)}</title>${railStation(x,y,p.state,color,isDim,motion)}<text x="${r1(x)}" y="${r1(y+19)}" text-anchor="middle" font-family="${MONO}" font-size="8.5" fill="${p.state==='running'?'#f1f5f9':'#94a3b8'}"${p.state==='running'?' font-weight="700"':''}>${esc(railClip(p.phase.id,5))}</text></g>`);
+    });
+    // The line's name over it: id, title, model and effort, and the state in a word.
+    const word=g.state==='waiting'?`waits ${g.waitsFor.join(', ')}`:g.state==='ready'?'can run':g.state,tail=`${g.group.model||'?'}/${g.group.effort||'?'}`;
+    const isRight=W-x0<200,room=isRight?W-PAD*2:W-x0-PAD,fixed=(g.group.id.length+tail.length+word.length+8)*5.9;
+    labels.push(`<text x="${r1(isRight?W-PAD:x0-R)}" y="${r1(y-15)}"${isRight?' text-anchor="end"':''} font-family="${SANS}" font-size="10.5" paint-order="stroke" stroke="${RAIL_BG}" stroke-width="3" stroke-linejoin="round"><tspan font-weight="700" fill="${color}">${esc(g.group.id)}</tspan><tspan fill="#cbd5e1"${isDim?' fill-opacity=".7"':''}> ${esc(railClip(g.group.title||'',Math.max(4,Math.floor((room-fixed)/5.6))))}</tspan><tspan fill="#8b97ab" font-family="${MONO}" font-size="9"> ${esc(tail)}</tspan><tspan fill="${RAIL_GROUP_COLOR[g.state]}" font-weight="600" font-size="9.5"> ${RAIL_GROUP_MARK[g.state]} ${esc(word)}</tspan></text>`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(railAlt(plan,rv))}" width="${Math.round(W)}" height="${H}" viewBox="0 0 ${r1(W)} ${H}"><rect width="${r1(W)}" height="${H}" rx="8" fill="${RAIL_BG}"/>${edges.join('')}${lines.join('')}${marks.join('')}${labels.join('')}</svg>`;
+}
+const railTime=text=>{const t=Date.parse(text??'');return Number.isFinite(t)?t:undefined;};
+// What a phase's row says after its title: its state in a word, the commit of a done phase, how long it took,
+// and for a running phase how long it had been running at the playhead.
+function railTail(p) {
+  const row=p.row||{},t0=railTime(row.started),t1=railTime(row.ended);
+  if(p.state==='running')return t0===undefined||now<t0?'running':`running ${fmtAge(now-t0)}`;
+  const took=t0!==undefined&&t1!==undefined&&t1>=t0?fmtAge(t1-t0):'';
+  return [p.state,p.state==='done'&&row.commit?`commit ${railClip(row.commit,12)}`:'',railOver(p.state)||p.state==='failed'?took:''].filter(Boolean).join(' · ');
+}
+function renderRail(state) {
+  if(!index)return;
+  const rail=state.rail,rv=rail?railView(rail.graph,rail.status):null;
+  $('railCount').textContent=rv?`${rv.counts.done+rv.counts.skipped}/${rv.total}`:'';
+  if(graphTab!=='rail')return;
+  if(!rail){setHtml($('railHead'),'<p class="empty-inline">No plan at this time. The map shows from the moment the session ran or read a plan.</p>');setHtml($('railMap'),'');setHtml($('railList'),'');return;}
+  const c=rv.counts,name=rail.path.replace(/\\/g,'/').replace(/^.*\//,''),plan=rail.graph.plan||name,updated=railTime(rail.status?.updated);
+  const counts=[`<b>${c.done}</b> done`,`<b>${c.running}</b> running`,c.failed?`<b>${c.failed}</b> failed`:'',c.skipped?`<b>${c.skipped}</b> skipped`:'',`<b>${c.pending}</b> pending`].filter(Boolean).join(' · ');
+  setHtml($('railHead'),`<div class="rm-title">${esc(plan)}</div><div class="rm-sub" title="${esc(rail.path)}"><span class="mono">${esc(name)}</span> · ${rv.groups.length} groups · ${rv.total} phases · ${counts}${updated!==undefined?` · status file written ${esc(new Date(updated).toLocaleTimeString())}`:''}</div>${rail.status?'':'<div class="rm-note">The executor had written no status yet: every phase is shown as pending.</div>'}`);
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  setHtml($('railMap'),railSvg(plan,rv,Math.max(320,$('rail').clientWidth-36),reduced?'off':'full'));
+  const ready=rv.groups.filter(g=>g.state==='ready').map(g=>g.group.id);
+  const legend=`<div class="rm-legend">${RAIL_STATES.map(s=>`<span><b style="color:${RAIL_COLOR[s]}">${RAIL_MARK[s]}</b>${s}</span>`).join('')}<span><b>◯</b>junction: a group that needs several others</span><span><b>┄</b>a need its other needs already bring</span></div>`;
+  const groups=rv.groups.map(g=>{
+    const rows=g.phases.map(p=>`<div class="rm-phase ${p.state}"><span class="mark" style="color:${RAIL_COLOR[p.state]}" aria-hidden="true">${RAIL_MARK[p.state]}</span><span class="id">${esc(p.phase.id)}</span><span class="what">${esc(p.phase.title||'')}</span><span class="tail">${esc(railTail(p))}</span></div>`).join('');
+    return `<section class="rm-group" style="--rm-line:${railLine(g.row)}"><h3><span>${esc(g.group.id)} · ${esc(g.group.title||'')}</span><small>${esc(`${g.group.model||'?'}/${g.group.effort||'?'}`)}</small>${g.group.needs.length?`<small>needs ${esc(g.group.needs.join(', '))}</small>`:''}<em style="color:${RAIL_GROUP_COLOR[g.state]}">${RAIL_GROUP_MARK[g.state]} ${esc(railWord(g))}</em></h3>${rows}</section>`;
+  }).join('');
+  setHtml($('railList'),`${legend}${ready.length?`<div class="rm-ready">Can run now: <b>${esc(ready.join(', '))}</b></div>`:''}${groups}`);
+}
 // Waterfall tab: one turn at a time. A summary of where its time went, then each model request as a
 // bar (waiting, thinking, writing, tool input), the tool calls it asked for under it, and under an
 // Agent call the subagent's own turns. Follow keeps the turn at the playhead.
@@ -2012,7 +2196,7 @@ document.addEventListener('keydown',event=>{
   if(event.key!=='/'||event.ctrlKey||event.metaKey||event.altKey||$('find').open||event.target.closest?.('input,select,textarea,[contenteditable]'))return;
   event.preventDefault();openFind();
 });
-try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time','3d','http'].includes(saved))setGraphTab(saved);}catch{}
+try{const saved=localStorage.getItem('replay.tab');if(['graph','waterfall','tokens','time','3d','http','rail'].includes(saved))setGraphTab(saved);}catch{}
 </script>
 </body>
 </html>

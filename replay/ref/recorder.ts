@@ -24,7 +24,8 @@
 //                                                              and answers), each logged once
 //   git    {k,seq,t,branch?,commit?,dirty}                     the working copy, when it changed
 //   frame  {k,seq,t,key?,set?,agents?,ops?,say?}               what Definitive Claude Monitor shows: a keyframe every
-//                                                              minute, else what changed that second
+//                                                              minute, else what changed that second. `set.rail`
+//                                                              is the Railmap's plan: {path, graph, status?}
 //
 // Strings over STRING_MAX characters are cut, with the cut length noted in place; an HTTP request body never is.
 // Credentials are kept out: the values of headers, URL parameters, environment variables and settings named like
@@ -35,7 +36,7 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface, On, TurnCompleteInput, TurnStepChunk, TurnStepInput } from 'claude-code'
 
-import type { DeckAgent, DeckOp, DeckPlan, DeckSample, DeckTask, DeckTurn, DeckUsage } from '../../types'
+import type { DeckAgent, DeckOp, DeckPlan, DeckRail, DeckSample, DeckTask, DeckTurn, DeckUsage, RailGraph, RailStatus } from '../../types'
 import type { DeckState } from './live'
 import { buildLive } from './live'
 import { MAIN, OWN_ENV, PLUGIN_VERSION } from './state'
@@ -48,6 +49,7 @@ const turn = atom({ plugin: 'agentdeck', key: 'turn' } as const, { isRunning: fa
 const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
 const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
 const samples = atom({ plugin: 'agentdeck', key: 'samples' } as const, [] as DeckSample[])
+const rail = atom({ plugin: 'agentdeck', key: 'rail' } as const, {} as DeckRail)
 
 export const LOG_VERSION = 3
 export const JOURNAL_VERSION = 1
@@ -69,7 +71,7 @@ const ONCE_OUT = new Set(['prompt.compose', 'tool.describe', 'agent.offer', 'com
 const ONCE_MAX = 5_000
 
 // What is Definitive Claude Monitor's own doing rather than the session's: left out when the log excludes the monitor.
-const OWN_COMMANDS = new Set(['deck', 'crew', 'flow', 'procs', 'cmds', 'files', 'cctop', 'deckusage'])
+const OWN_COMMANDS = new Set(['deck', 'crew', 'flow', 'procs', 'cmds', 'files', 'cctop', 'deckusage', 'railmap'])
 const OWN_TOAST = /^(agentdeck:|Definitive Claude Monitor|Claude-Monitor|Session log:|Command copied$)/
 const OWN_NOTIFY = /^(Done: |Agent done: |Background )/
 
@@ -168,7 +170,10 @@ export function isOwnEvent(ev: string, e: unknown): boolean {
   return false
 }
 
-export type Recorded = DeckState & { usage: DeckUsage; sample?: DeckSample }
+// The Railmap's plan as the log keeps it: the file, its run graph, and the executor's status once there is one.
+export type RecordedRail = { path: string; graph: RailGraph; status?: RailStatus }
+
+export type Recorded = DeckState & { usage: DeckUsage; sample?: DeckSample; rail?: RecordedRail }
 
 // JSON that never throws: long strings cut, cycles and functions dropped, bigints as text.
 export function toJson(value: unknown, max = STRING_MAX): string {
@@ -224,7 +229,7 @@ export class FrameDiff {
 
   frame(st: Recorded, now: number, say: string): Record<string, unknown> | undefined {
     const set: Record<string, unknown> = {}
-    for (const k of ['turn', 'plan', 'tasks', 'usage', 'sample'] as const) {
+    for (const k of ['turn', 'plan', 'tasks', 'usage', 'sample', 'rail'] as const) {
       if (st[k] === undefined) continue
       const j = JSON.stringify(st[k])
       if (j !== this.last[k]) {
@@ -258,7 +263,7 @@ export class FrameDiff {
     if (now - this.keyAt >= KEY_EVERY_MS) {
       this.keyAt = now
       this.opJson = new Map(st.ops.map(o => [o.id, JSON.stringify(o)]))
-      return { key: true, set: { turn: st.turn, plan: st.plan, tasks: st.tasks, usage: st.usage, ...(st.sample !== undefined ? { sample: st.sample } : {}) }, agents: st.agents, ops: st.ops, say }
+      return { key: true, set: { turn: st.turn, plan: st.plan, tasks: st.tasks, usage: st.usage, ...(st.sample !== undefined ? { sample: st.sample } : {}), ...(st.rail !== undefined ? { rail: st.rail } : {}) }, agents: st.agents, ops: st.ops, say }
     }
     return {
       ...(Object.keys(set).length > 0 ? { set } : {}),
@@ -361,11 +366,13 @@ async function openFile($: EngineInterface, s: Switches): Promise<string> {
   return file
 }
 
-async function append($: EngineInterface, file: string, text: string) {
+// Adds text at the end of a file; what the file holds already is never rewritten. A log is kept to its owner
+// (`isPrivate`); a file of the user's keeps the access it has.
+export async function append($: EngineInterface, file: string, text: string, isPrivate = true) {
   isWindows ??= (await $.env.get('OS')) === 'Windows_NT'
   const argv = isWindows
     ? ['powershell', '-NoProfile', '-NonInteractive', '-Command', "$i=[Console]::OpenStandardInput(); $f=[IO.File]::Open($env:CM_LOG,'Append','Write','ReadWrite'); $i.CopyTo($f); $f.Close()"]
-    : ['sh', '-c', 'umask 077; chmod 600 "$CM_LOG" 2>/dev/null; cat >> "$CM_LOG"']
+    : ['sh', '-c', isPrivate ? 'umask 077; chmod 600 "$CM_LOG" 2>/dev/null; cat >> "$CM_LOG"' : 'cat >> "$CM_LOG"']
   const ran = await $.process.run(argv, { stdin: text, env: { ...OWN_ENV, CM_LOG: file }, timeoutMs: 60_000 })
   if (ran.exitCode !== 0) throw new Error(`append exited ${ran.exitCode}`)
 }
@@ -407,7 +414,9 @@ export async function recordFlush($: EngineInterface, s: Switches) {
 
 async function recorded($: EngineInterface): Promise<Recorded> {
   const list = await read($, samples)
-  return { turn: await read($, turn), agents: await read($, agents), ops: await read($, ops), plan: await read($, plan), tasks: await read($, tasks), usage: await read($, usage), sample: list[list.length - 1] }
+  const r = await read($, rail)
+  const railNow: RecordedRail | undefined = r.path !== undefined && r.graph !== undefined ? { path: r.path, graph: r.graph, ...(r.status !== undefined ? { status: r.status } : {}) } : undefined
+  return { turn: await read($, turn), agents: await read($, agents), ops: await read($, ops), plan: await read($, plan), tasks: await read($, tasks), usage: await read($, usage), sample: list[list.length - 1], ...(railNow !== undefined ? { rail: railNow } : {}) }
 }
 
 // The monitor's frame, then a flush when due. Called by register's clock every second and,
