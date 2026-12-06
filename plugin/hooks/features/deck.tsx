@@ -14,6 +14,7 @@ import { cctopBody } from './cctop'
 import { kit, svgSize } from './kit'
 import { usageBody } from './usage'
 import { filesBody } from './filetree'
+import { railBody, railLabel } from './railmap'
 
 export const DECK_PANE = 'deck'
 
@@ -84,6 +85,8 @@ export function deckPane(on: On, s: Switches) {
     if (s.filetree) tabs.push({ id: 'files', label: 'Files' })
     if (s.cctop) tabs.push({ id: 'top', label: 'Top' })
     if (s.agents) tabs.push({ id: 'usage', label: 'Usage' })
+    // Last, so the tabs before it keep their number keys.
+    if (s.railmap) tabs.push({ id: 'rail', label: await railLabel($) })
     const want = await read($, deckTab)
     const tab = tabs.some(x => x.id === want) ? want : (tabs[0]?.id ?? 'live')
 
@@ -136,6 +139,7 @@ export function deckPane(on: On, s: Switches) {
     if (tab === 'files') return (<Box flexDirection="column" gap={1}>{header}{await filesBody($, e, s.density, s.diff)}</Box>)
     if (tab === 'usage') return (<Box flexDirection="column" gap={1}>{header}{await usageBody($, e, s)}</Box>)
     if (tab === 'top') return (<Box flexDirection="column" gap={1}>{header}{await cctopBody($, e, s)}</Box>)
+    if (tab === 'rail') return (<Box flexDirection="column" gap={1}>{header}{await railBody($, e, s)}</Box>)
 
     // The Live view: the drawing, what runs now, the plan and the recent calls.
     const liveBody = async (live: Live) => {

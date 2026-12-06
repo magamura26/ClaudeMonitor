@@ -1,8 +1,8 @@
 {
   "name": "agentdeck",
   "displayName": "Definitive Claude Monitor",
-  "version": "0.8.5",
-  "description": "Definitive Claude Monitor: an animated activity band above the prompt and a Definitive Claude Monitor pane with live work, agents, background processes, shell commands, files and a resource view, each switched on or off.",
+  "version": "0.9.0",
+  "description": "Definitive Claude Monitor: an animated activity band above the prompt and a Definitive Claude Monitor pane with live work, agents, background processes, shell commands, files, a resource view and the run graph of the plan being executed, each switched on or off.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "progress": { "type": "boolean", "title": "Activity band", "description": "Live activity band above the prompt while work runs.", "default": true },
@@ -24,6 +24,9 @@
     "repeatCount": { "type": "number", "title": "Watchdog: repeat count", "description": "Alert when an agent makes the same call this many times in a row.", "default": 3 },
     "watchdogNotify": { "type": "boolean", "title": "Watchdog: native notification", "description": "Also send watchdog alerts as native notifications.", "default": false },
     "notifyAfterSeconds": { "type": "number", "title": "Notify: minimum seconds", "description": "Only notify for work that ran at least this long.", "default": 60 },
-    "cctopSampleMs": { "type": "number", "title": "Top: sample ms", "description": "Sampling interval while the Top tab is open (min 1000).", "default": 2000 }
+    "cctopSampleMs": { "type": "number", "title": "Top: sample ms", "description": "Sampling interval while the Top tab is open (min 1000).", "default": 2000 },
+    "railmap": { "type": "boolean", "title": "Railmap tab", "description": "The run graph of the implementation plan being executed, drawn as a metro map with live progress from its status file; /railmap.", "default": true },
+    "railPlan": { "type": "string", "title": "Railmap: plan file", "description": "The plan to show when the session has not run or read one. Empty: only the session's own plan. /railmap <plan.md> names one for the session.", "default": "" },
+    "railGenerate": { "type": "boolean", "title": "Railmap: add a missing run graph", "description": "A plan without a run-graph block gets one made from its group headers and added at its end; nothing else in the plan changes, and nothing is written when the headers are unclear. Off: such a plan is only reported.", "default": true }
   }
 }

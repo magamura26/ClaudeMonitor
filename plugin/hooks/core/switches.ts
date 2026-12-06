@@ -1,7 +1,7 @@
 import type { PluginOptions } from 'claude-code'
 
 // `agents` is the Deck pane (live activity, agents, processes, commands).
-export const FEATURES = ['progress', 'agents', 'filetree', 'diff', 'cctop', 'watchdog', 'notify', 'record'] as const
+export const FEATURES = ['progress', 'agents', 'filetree', 'diff', 'cctop', 'watchdog', 'notify', 'record', 'railmap'] as const
 export type Feature = (typeof FEATURES)[number]
 
 export type Switches = Record<Feature, boolean> & {
@@ -18,6 +18,10 @@ export type Switches = Record<Feature, boolean> & {
   // Whether the session log also keeps what Definitive Claude Monitor itself shows and does.
   recordSelf: boolean
   motion: 'off' | 'subtle' | 'full'
+  // The plan the Railmap tab shows when the session has not pointed at one.
+  railPlan: string
+  // Whether a plan without a run-graph block gets one made from its group headers.
+  railGenerate: boolean
 }
 
 const num = (v: unknown, fallback: number, min = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, v) : fallback)
@@ -41,6 +45,8 @@ export function readSwitches(options: PluginOptions): Switches {
     recordName: typeof options.recordName === 'string' ? options.recordName.trim() : '',
     recordSelf: options.recordSelf !== false,
     motion: options.motion === 'off' || options.motion === 'subtle' ? options.motion : 'full',
+    railPlan: typeof options.railPlan === 'string' ? options.railPlan.trim() : '',
+    railGenerate: options.railGenerate !== false,
   }
 }
 
@@ -49,7 +55,7 @@ export function isFeature(name: string): name is Feature {
 }
 
 // The Deck pane is opened by the band and the panes' commands whenever any of these is on.
-export const hasDeck = (s: Switches) => s.agents || s.filetree || s.cctop
+export const hasDeck = (s: Switches) => s.agents || s.filetree || s.cctop || s.railmap
 
 // What the shared collector has to watch for the enabled features.
 export function needs(s: Switches) {

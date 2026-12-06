@@ -4,7 +4,7 @@ Claude-Monitor for the Claude app, and a standalone replay viewer for its sessio
 
 | Folder | What |
 |---|---|
-| `plugin/` | The Claude-Monitor mod (plugin name `agentdeck`): activity band above the prompt and the Claude-Monitor pane (Live, Agents, Procs, Cmds, Files, Top). Optional session recorder (`record` option) writes `session_<name>.log`. |
+| `plugin/` | The Claude-Monitor mod (plugin name `agentdeck`): activity band above the prompt and the Claude-Monitor pane (Live, Agents, Procs, Cmds, Files, Top, Usage, Railmap). Optional session recorder (`record` option) writes `session_<name>.log`. |
 | `replay/` | `replay.html`: a single-file viewer that replays a session log. Open it in a browser and drop the log on it. See `replay/README.md`. |
 
 ## Install the mod
@@ -22,3 +22,13 @@ Options are set under `agentdeck@inline.options` in the same file, or in the app
 1. Turn on recording: set the `record` option, or run `/deck record on` in a session.
 2. Logs go to `%USERPROFILE%\.claude\claude-monitor\session_<name>.log` (`~/.claude/claude-monitor/` elsewhere). The `recordDir` and `recordName` options change the folder and name.
 3. Open `replay/replay.html` and drop the log on it.
+
+## Railmap
+
+The Railmap tab draws the run graph of the implementation plan being executed as a metro map: a line per group, a station per phase, the lines a group waits for running into it (several meet in a junction), a train on the running phase.
+
+- The graph is the fenced `yaml` block at the end of the plan whose first line is `# run-graph v1` (`plan`, `groups[]` with `id`, `title`, `model`, `effort`, `needs[]`, `phases[]` of `{id, title}`). Groups whose `needs` are all done can run now.
+- Progress is read from `<plan name>.status.json` beside the plan, every two seconds: `{"plan", "updated", "phases": {"<id>": {"group", "state", "started", "ended", "commit"}}}`, `state` one of `pending`, `running`, `done`, `failed`, `skipped`. Without the file every phase is pending; state is never guessed from commits.
+- The plan is the one a `do` command names, the one whose status file the session writes, or a plan the session reads. `/railmap <plan.md>` names one for the session, `/railmap auto` goes back to finding it, and the `railPlan` option names a fallback file.
+- A plan without the block (`railGenerate`, on by default): the graph is derived from the `Group X` headings and their `Target subagent`, `Dependencies` and `Phases` lines, and the block is added at the end of the plan. Nothing else in the file changes. A plan the session only read is drawn but not written. When the prose is unclear nothing is written and the tab says why.
+- `railmap` switches the tab off. With `record` on, the session log keeps the graph and status in its frames (`set.rail`).

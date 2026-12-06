@@ -7,6 +7,7 @@ import { watchCall } from '../features/watchdog'
 import { BASELINE_MAX_FILE, hasBaseline, keepBaseline } from './baseline'
 import { markGitDirty } from './gitfiles'
 import { classify, isCommand, planAfter } from './ops'
+import { railCall, railCares } from './rail'
 import { recordStep, recordTurnEnd } from './recorder'
 import { statsCall, statsStop, statsTurnEnd, statsTurnStart } from './stats'
 import { MAIN } from './state'
@@ -128,7 +129,7 @@ function backgroundOf(tool: string, result: unknown): { id: string; type: string
 export function collect(on: On, s: Switches) {
   const need = needs(s)
 
-  if (need.files || need.agents || need.ops || need.plan || need.baselines || need.tasks || s.watchdog) {
+  if (need.files || need.agents || need.ops || need.plan || need.baselines || need.tasks || s.watchdog || s.railmap) {
     on('tool.call', async ($, e, next) => {
       const tool = String(e.tool)
       const id = e.agentId ?? MAIN
@@ -191,6 +192,8 @@ export function collect(on: On, s: Switches) {
         await update($, tasks, list => list.map(t => (t.id === stopped ? { ...t, status: 'killed', endedAt } : t)))
       }
       if (s.watchdog) await watchCall($, s, id, tool, input, status === 'error')
+      // The plan the session runs or reads is the Railmap's.
+      if (s.railmap && status === 'ok' && railCares(tool, input)) await railCall($, s, tool, input).catch(() => undefined)
       if (need.ops) await statsCall($, tool, what.kind, what.label, endedAt - startedAt, status !== 'ok', e.agentId === undefined)
       return ran
     }).catch(($, e, next) => next(e))

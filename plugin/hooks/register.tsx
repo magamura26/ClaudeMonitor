@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { DeckAgent, DeckOp, DeckTab, DeckTurn } from '../types'
 import { collect } from './core/collector'
 import { gitFilesStart, gitFilesTick } from './core/gitfiles'
+import { railIsRunning, railPin, railTick, railWatch } from './core/rail'
 import { recorder, recordPath, recordTick } from './core/recorder'
 import { FEATURES, hasDeck, isFeature, readSwitches } from './core/switches'
 import type { Switches } from './core/switches'
@@ -27,13 +28,16 @@ async function tick($: EngineInterface, s: Switches) {
   const isAgentRunning = Object.values(await read($, agents)).some(a => a.status === 'running')
   const isOpRunning = (await read($, ops)).some(o => o.status === 'running')
   // Spinners, ages and the timeline move with the clock while anything works.
-  if (isTurnRunning || isAgentRunning || isOpRunning) $.ui.invalidate('ui.render')
+  // And a running phase's elapsed time on the Railmap, while that tab is the one shown.
+  const isRailRunning = s.railmap && railIsRunning() && (await isDeckOn($, 'rail'))
+  if (isTurnRunning || isAgentRunning || isOpRunning || isRailRunning) $.ui.invalidate('ui.render')
   if (s.watchdog && now - lastWatchAt >= WATCH_EVERY_MS) {
     lastWatchAt = now
     await watchTick($, s, now)
   }
   if (s.cctop && (await isDeckOn($, 'top'))) await cctopTick($, s, now)
   if (s.filetree) await gitFilesTick($, now).catch(() => undefined)
+  if (s.railmap) await railTick($, s, now).catch(() => undefined)
   if (s.record) await recordTick($, s, now).catch(() => undefined)
 }
 
@@ -52,7 +56,7 @@ function deckStatus(s: Switches, options: Readonly<Record<string, unknown>>): st
     `  animation: ${s.motion}`,
     '',
     'Change one: /deck <feature> on|off',
-    'Open the deck: /deck (Live), /crew or /flow (Agents), /procs, /cmds, /files, /cctop, /deckusage',
+    'Open the deck: /deck (Live), /crew or /flow (Agents), /procs, /cmds, /files, /cctop, /deckusage, /railmap [plan.md | auto]',
     'Session log: /deck record on|off (session_[name].log in the log folder, with a .journal.jsonl of one line per turn)',
   ].join('\n')
 }
@@ -65,8 +69,8 @@ async function flip($: EngineInterface, feature: string, value: string): Promise
 }
 
 // Slash commands that open the Deck pane on one tab, each only while its feature is on.
-function tabCommands(s: Switches): { name: string; tab: DeckTab; description: string }[] {
-  const out: { name: string; tab: DeckTab; description: string }[] = []
+function tabCommands(s: Switches): { name: string; tab: DeckTab; description: string; argumentHint?: string }[] {
+  const out: { name: string; tab: DeckTab; description: string; argumentHint?: string }[] = []
   if (s.agents) {
     out.push(
       { name: 'crew', tab: 'agents', description: 'Definitive Claude Monitor: agents with their phase, model, tokens and calls' },
@@ -79,6 +83,7 @@ function tabCommands(s: Switches): { name: string; tab: DeckTab; description: st
   if (s.cctop) out.push({ name: 'cctop', tab: 'top', description: 'Definitive Claude Monitor: btop-style dashboard of tokens, calls, CPU and memory' })
   // Not "usage": the app has a built-in /usage and refuses the name.
   if (s.agents) out.push({ name: 'deckusage', tab: 'usage', description: 'Definitive Claude Monitor: tokens, calls and time this session, by activity, model, tool and agent' })
+  if (s.railmap) out.push({ name: 'railmap', tab: 'rail', description: 'Definitive Claude Monitor: the run graph of the plan being executed, as a metro map with live progress', argumentHint: '[plan.md | auto]' })
   return out
 }
 
@@ -90,10 +95,11 @@ export const register: Register = (on, options) => {
   if (s.record) recorder(on, s)
   if (hasDeck(s)) deckPane(on, s)
   if (s.progress) progressBand(on, s)
+  if (s.railmap) railWatch(on, s)
 
   on('session.start', async ($, e, next) => {
     // The clock first: nothing below may keep the band, watchdog, Top, Files and recorder from ticking.
-    if (s.progress || s.agents || s.watchdog || s.cctop || s.filetree || s.record) {
+    if (s.progress || s.agents || s.watchdog || s.cctop || s.filetree || s.record || s.railmap) {
       $.clock.every(1000, () => {
         void tick($, s).catch(() => undefined)
       })
@@ -113,15 +119,18 @@ export const register: Register = (on, options) => {
       description: 'Definitive Claude Monitor: open Definitive Claude Monitor, or /deck status, or /deck <feature> on|off',
       argumentHint: '[status | <feature> on|off]',
     })
-    for (const c of commands) await add({ name: c.name, description: c.description })
+    for (const c of commands) await add({ name: c.name, description: c.description, ...(c.argumentHint !== undefined ? { argumentHint: c.argumentHint } : {}) })
     if (refused.length > 0) $.ui.toast(`Definitive Claude Monitor: the app refused ${refused.join(', ')}.`)
     return next(e)
   })
 
   for (const c of commands) {
-    on('command.run', { command: c.name }, async $ => {
+    on('command.run', { command: c.name }, async ($, e) => {
+      // /railmap <plan.md> names the plan to show; /railmap auto goes back to the session's own.
+      const arg = c.tab === 'rail' ? (e.args ?? '').trim() : ''
+      const said = arg === '' ? undefined : await railPin($, s, arg)
       await openDeck($, c.tab)
-      return { text: `Definitive Claude Monitor opened (${c.tab}).` }
+      return { text: said ?? `Definitive Claude Monitor opened (${c.tab}).` }
     })
   }
 

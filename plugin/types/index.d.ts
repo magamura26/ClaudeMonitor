@@ -67,7 +67,35 @@ export type DeckTask = { id: string; type: string; status: string; description: 
 
 export type DeckSample = { t: number; cpuPct?: number; memMb?: number; hostPct?: number; tokens: number; tools: number }
 
-export type DeckTab = 'live' | 'agents' | 'procs' | 'cmds' | 'files' | 'top' | 'usage'
+export type DeckTab = 'live' | 'agents' | 'procs' | 'cmds' | 'files' | 'top' | 'usage' | 'rail'
+
+// The run graph of an implementation plan: the `# run-graph v1` block at its end.
+export type RailPhase = { id: string; title: string }
+export type RailGroup = { id: string; title: string; model: string; effort: string; needs: string[]; phases: RailPhase[] }
+export type RailGraph = { plan: string; groups: RailGroup[] }
+
+// What the plan's executor writes beside it, in <plan name>.status.json.
+export type RailState = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+export type RailStatusPhase = { group?: string; state: RailState; started?: string; ended?: string; commit?: string }
+export type RailStatus = { plan?: string; updated?: string; phases: Record<string, RailStatusPhase> }
+
+// The Railmap tab's plan: where it is, how it was found, its graph and the executor's status.
+export type DeckRail = {
+  path?: string
+  // command: named with /railmap; do: the plan of a do command; status: its status file was touched;
+  // read: a plan the session read; option: the railPlan option.
+  source?: 'command' | 'do' | 'status' | 'read' | 'option'
+  graph?: RailGraph
+  // Why there is no graph.
+  error?: string
+  // The plan had no block and its graph was derived from its prose: `added` to the plan as a block,
+  // or only `shown` (a plan the session merely read is not written to).
+  derived?: 'added' | 'shown'
+  // Absent while the executor has written no status file.
+  status?: RailStatus
+  // Something off about the status file, said in the tab.
+  statusNote?: string
+}
 
 // Cumulative usage for the Usage tab: per tool, per model, per kind of turn.
 export type DeckStats = {
@@ -104,6 +132,7 @@ declare module 'claude-code' {
       alerts: Record<string, string>
       samples: DeckSample[]
       cctopSort: 'tokens' | 'calls'
+      rail: DeckRail
     }
   }
 }
