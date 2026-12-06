@@ -3,7 +3,7 @@ import type { On } from 'claude-code'
 
 import { planInText, doArgs } from './core/rail'
 import { FrameDiff } from './core/recorder'
-import { blockTail, deriveGraph, findBlock, graphOf, parseStatus, railView } from './core/railgraph'
+import { blockLines, blockTail, deriveGraph, findBlock, graphOf, parseStatus, railView } from './core/railgraph'
 import { railSvg, railText } from './core/railmap'
 
 const ALL_ON = { progress: true, agents: true, filetree: true, diff: true, cctop: true, watchdog: true, notify: true }
@@ -145,6 +145,25 @@ test('a block that cannot be right is refused with the reason', async () => {
   expect(bad('  - id: A\n    phases:\n      - {id: "1", title: t}\n      - {id: "1", title: u}')).toContain('phase 1 is listed twice')
   // An example of the block inside the plan's prose is not the plan's block: the last one counts.
   expect(findBlock(`\`\`\`yaml\n# run-graph v1\nplan: old\n\`\`\`\ntext\n\`\`\`yaml\n# run-graph v1\nplan: new\n\`\`\`\n`)).toContain('plan: new')
+})
+
+test('a comma or an apostrophe in a title does not cost the phase its id', async () => {
+  const read = (phases: string) => graphOf(`\`\`\`yaml\n# run-graph v1\nplan: x\ngroups:\n  - id: A\n    title: Parse, then draw\n    phases:\n${phases}\n\`\`\``)
+  const phases = (text: string) => read(text).graph?.groups[0]!.phases
+  // The title runs to the next `key:` of the line, commas and all.
+  expect(phases('      - {id: "1", title: Read the block, the status file, and the plan}')).toEqual([{ id: '1', title: 'Read the block, the status file, and the plan' }])
+  expect(phases('      - {title: Draw lines, stations, id: "2"}')).toEqual([{ id: '2', title: 'Draw lines, stations' }])
+  expect(phases('      - {id: "3", title: Step 2: wire it, part 2: test it}')).toEqual([{ id: '3', title: 'Step 2: wire it, part 2: test it' }])
+  // An apostrophe inside a word opens no quote: the id after it is still read.
+  expect(phases(`      - {title: Don't guess, id: "4"}`)).toEqual([{ id: '4', title: "Don't guess" }])
+  // Quoted titles and several phases on one line read as before.
+  expect(phases('      - {id: "5", title: "Quoted, with a comma"}')).toEqual([{ id: '5', title: 'Quoted, with a comma' }])
+  const flow = graphOf('```yaml\n# run-graph v1\nplan: x\ngroups:\n  - id: A\n    phases: [{id: "1", title: One, two}, {id: "2", title: Three}]\n```').graph
+  expect(flow?.groups[0]!.phases).toEqual([{ id: '1', title: 'One, two' }, { id: '2', title: 'Three' }])
+  expect(read('      - {id: "1", title: Read, then draw}').graph?.groups[0]!.title).toBe('Parse, then draw')
+  // What the tab writes for a title with a comma reads back the same.
+  const made = { plan: 'x', groups: [{ id: 'A', title: 'a, b', model: 'opus', effort: 'high', needs: [], phases: [{ id: '1', title: 'c, d: e' }] }] }
+  expect(graphOf(['```yaml', ...blockLines(made), '```'].join('\n')).graph).toEqual(made)
 })
 
 test('the status file sets each phase, and a group can run once what it needs is done', async () => {

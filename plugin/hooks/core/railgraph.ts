@@ -83,28 +83,38 @@ function scalar(raw: string): string {
   return s
 }
 
-// The parts of a flow collection's inside, cut at the commas that are not in quotes or brackets.
-function flowParts(inner: string): string[] {
-  const parts: string[] = []
+// A flow collection's inside as it stands between the commas that are not in quotes or brackets.
+// A quote mark opens a quoted scalar only where a value starts: the one in "Don't" opens none.
+function flowCuts(inner: string): string[] {
+  const cuts: string[] = []
   let depth = 0
   let quote = ''
   let from = 0
+  // The last character that was not a space.
+  let before = ''
   for (let i = 0; i < inner.length; i++) {
     const c = inner[i]!
     if (quote !== '') {
       if (c === '\\' && quote === '"') i++
       else if (c === quote) quote = ''
-    } else if (c === '"' || c === "'") quote = c
+    } else if ((c === '"' || c === "'") && (before === '' || ',[{:'.includes(before))) quote = c
     else if (c === '[' || c === '{') depth++
-    else if (c === ']' || c === '}') depth--
+    else if (c === ']' || c === '}') depth = Math.max(0, depth - 1)
     else if (c === ',' && depth === 0) {
-      parts.push(inner.slice(from, i))
+      cuts.push(inner.slice(from, i))
       from = i + 1
     }
+    if (!/\s/.test(c)) before = c
   }
-  parts.push(inner.slice(from))
-  return parts.map(p => p.trim()).filter(p => p !== '')
+  cuts.push(inner.slice(from))
+  return cuts
 }
+
+// The parts of a flow collection's inside.
+const flowParts = (inner: string): string[] =>
+  flowCuts(inner)
+    .map(p => p.trim())
+    .filter(p => p !== '')
 
 const inside = (s: string, open: string, close: string) => (s.startsWith(open) && s.endsWith(close) ? s.slice(1, -1) : undefined)
 
@@ -114,15 +124,30 @@ function keyValue(s: string): [string, string] | undefined {
   return m === null ? undefined : [scalar(m[1]!), (m[2] ?? '').trim()]
 }
 
+// Where a key of a one-line phase starts: one word (or a quoted one), a colon, then a space or the end.
+const FLOW_KEY = /^\s*(?:"[^"]*"|'[^']*'|[A-Za-z_][\w-]*)\s*:(?:\s|$)/
+
+// A phase on one line: `{id: "1", title: Read the block, then draw}`. A title is often written plain with
+// commas in it, so a value runs to the next `key:` of the line: a comma alone does not end it.
 function flowPhase(s: string): RailPhase | undefined {
   const inner = inside(s.trim(), '{', '}')
   if (inner === undefined) return undefined
+  const pairs: [string, string][] = []
+  for (const cut of flowCuts(inner)) {
+    if (FLOW_KEY.test(cut)) {
+      const kv = keyValue(cut)
+      if (kv === undefined) return undefined
+      pairs.push(kv)
+    } else if (cut.trim() !== '') {
+      const last = pairs[pairs.length - 1]
+      if (last === undefined) return undefined
+      last[1] += `,${cut}`
+    }
+  }
   const phase: RailPhase = { id: '', title: '' }
-  for (const part of flowParts(inner)) {
-    const kv = keyValue(part)
-    if (kv === undefined) return undefined
-    if (kv[0] === 'id') phase.id = scalar(kv[1])
-    else if (kv[0] === 'title') phase.title = scalar(kv[1])
+  for (const [key, value] of pairs) {
+    if (key === 'id') phase.id = scalar(value)
+    else if (key === 'title') phase.title = scalar(value)
   }
   return phase
 }
@@ -235,7 +260,7 @@ export function parseRunGraph(block: string): Parsed {
         phase = undefined
         continue
       }
-      const kv = keyValue(rest)
+      const kv = rest.startsWith('{') ? undefined : keyValue(rest)
       if (kv === undefined) return { error: `line ${n}: cannot read a phase` }
       phase = { id: '', title: '' }
       phaseIndent = indent
