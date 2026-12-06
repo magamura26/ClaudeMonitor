@@ -82,9 +82,9 @@ export type RailStatus = { plan?: string; updated?: string; phases: Record<strin
 // The Railmap tab's plan: where it is, how it was found, its graph and the executor's status.
 export type DeckRail = {
   path?: string
-  // command: named with /railmap; do: the plan of a do command; status: its status file was touched;
-  // read: a plan the session read; option: the railPlan option.
-  source?: 'command' | 'do' | 'status' | 'read' | 'option'
+  // command: named with /railmap; do: the plan of a do command the user typed; skill: the plan of a do skill
+  // the model called; status: its status file was touched; read: a plan the session read; option: the railPlan option.
+  source?: 'command' | 'do' | 'skill' | 'status' | 'read' | 'option'
   graph?: RailGraph
   // Why there is no graph.
   error?: string

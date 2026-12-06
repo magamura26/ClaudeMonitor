@@ -17,6 +17,7 @@ const PX_PER_CELL = 7.8
 const HOW_FOUND: Record<NonNullable<DeckRail['source']>, string> = {
   command: 'named with /railmap',
   do: 'the plan of the do command',
+  skill: 'the plan of the do skill',
   status: 'its status file was written',
   read: 'read by the session',
   option: 'the railPlan option',
@@ -118,7 +119,7 @@ export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Sw
       {r.status === undefined && k.notice('rail:nostatus', `The executor has written no status yet (${baseName(statusPathOf(r.path))}): every phase is shown as pending.`)}
       {r.statusNote !== undefined && k.notice('rail:status', r.statusNote, 'warn')}
       {r.derived === 'added' && k.notice('rail:added', 'This plan had no run-graph block: one was made from its group headers and added at its end.')}
-      {r.derived === 'shown' && k.notice('rail:shown', 'This plan has no run-graph block. The map is read from its group headers; the block is added when the plan is run or named with /railmap.')}
+      {r.derived === 'shown' && k.notice('rail:shown', 'This plan has no run-graph block. The map is read from its group headers; the block is added when you run the plan with a do command or name it with /railmap.')}
       {map !== undefined && Svg !== undefined && (
         <Box alignSelf="flex-start" backgroundColor={BACKDROP}>
           <Svg source={map.source} alt={map.alt} width={map.width} height={map.height} isInteractive />

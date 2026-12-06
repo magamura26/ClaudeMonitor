@@ -13,7 +13,10 @@ const rail = atom({ plugin: 'agentdeck', key: 'rail' } as const, {} as DeckRail)
 
 type Source = NonNullable<DeckRail['source']>
 // A plan found a stronger way replaces one found a weaker way; equal ways, the newer one.
-const RANK: Record<Source, number> = { option: 0, read: 1, status: 2, do: 3, command: 4 }
+const RANK: Record<Source, number> = { option: 0, read: 1, status: 2, skill: 3, do: 4, command: 5 }
+// The ways the user names a plan. Only such a plan is ever written to: one that the model's tool calls
+// point at is drawn and left alone.
+const NAMED_BY_USER: ReadonlySet<Source> = new Set<Source>(['option', 'do', 'command'])
 const CHECK_EVERY_MS = 2_000
 
 // What the files looked like when last read ("mtime:size"), so an unchanged file is not read again.
@@ -29,6 +32,8 @@ export const railIsRunning = () => hasRunning
 
 const slashes = (p: string) => p.replace(/\\/g, '/')
 const isAbsolute = (p: string) => /^(?:[A-Za-z]:)?\//.test(p)
+// A network path (//host/share/x.md): looking at one signs in to its host.
+const isNetwork = (p: string) => p.startsWith('//')
 
 async function absolute($: EngineInterface, path: string): Promise<string> {
   const p = slashes(path.trim().replace(/^@/, ''))
@@ -59,6 +64,8 @@ async function fileSeen($: EngineInterface, path: string): Promise<string | unde
 // A plan the session points at: taken when it is a file and no stronger find stands.
 async function offer($: EngineInterface, s: Switches, path: string, source: Source) {
   const full = await absolute($, path)
+  // A network path is followed only under the session's own folder; any other is named with /railmap or the option.
+  if (isNetwork(full) && !full.startsWith(`${slashes(await $.session.cwd()).replace(/\/+$/, '')}/`)) return
   const cur = await read($, rail)
   if (cur.path !== undefined && cur.source !== undefined && RANK[cur.source] > RANK[source]) return
   if (cur.path === full) {
@@ -75,7 +82,7 @@ async function offer($: EngineInterface, s: Switches, path: string, source: Sour
   await railCheck($, s, true)
 }
 
-// A prompt was sent: a do command names the plan it runs.
+// A prompt was sent: a do command the user typed names the plan it runs.
 export async function railPrompt($: EngineInterface, s: Switches, text: string) {
   const args = doArgs(text)
   const plan = args === undefined ? undefined : planInText(args)
@@ -94,7 +101,7 @@ export async function railCall($: EngineInterface, s: Switches, tool: string, in
   if (tool === 'Skill') {
     if (!/(?:^|:)do$/.test(String(input.skill ?? ''))) return
     const plan = planInText(String(input.args ?? ''))
-    if (plan !== undefined) await offer($, s, plan, 'do')
+    if (plan !== undefined) await offer($, s, plan, 'skill')
     return
   }
   if (tool !== 'Read' && tool !== 'Write' && tool !== 'Edit') return
@@ -168,8 +175,8 @@ export async function railCheck($: EngineInterface, s: Switches, force = false) 
       else {
         const made = deriveGraph(text, path.replace(/^.*\//, '').replace(/\.[A-Za-z0-9]+$/, ''))
         if (made.graph === undefined) next.error = `The plan has no run-graph block, and none could be made from its group headers: ${made.error}. Nothing was written.`
-        else if (source === 'read') {
-          // Only read, not run: drawn from its prose, the file left as it is.
+        else if (!NAMED_BY_USER.has(source)) {
+          // Found from the model's tool calls, not named by the user: drawn from its prose, the file left as it is.
           next.graph = made.graph
           next.derived = 'shown'
         } else if (text.includes('�')) next.error = 'The plan has no run-graph block, and none was added: the file is not UTF-8 text.'
@@ -177,7 +184,7 @@ export async function railCheck($: EngineInterface, s: Switches, force = false) 
         else if ((await fileSeen($, path)) !== planNow) return
         else {
           // Added at the end of the file; nothing of it is rewritten.
-          await append($, path, blockTail(text, made.graph))
+          await append($, path, blockTail(text, made.graph), false)
           planAfter = await fileSeen($, path)
           next.graph = made.graph
           next.derived = 'added'

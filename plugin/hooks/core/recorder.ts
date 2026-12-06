@@ -366,12 +366,13 @@ async function openFile($: EngineInterface, s: Switches): Promise<string> {
   return file
 }
 
-// Adds text at the end of a file; what the file holds already is never rewritten.
-export async function append($: EngineInterface, file: string, text: string) {
+// Adds text at the end of a file; what the file holds already is never rewritten. A log is kept to its owner
+// (`isPrivate`); a file of the user's keeps the access it has.
+export async function append($: EngineInterface, file: string, text: string, isPrivate = true) {
   isWindows ??= (await $.env.get('OS')) === 'Windows_NT'
   const argv = isWindows
     ? ['powershell', '-NoProfile', '-NonInteractive', '-Command', "$i=[Console]::OpenStandardInput(); $f=[IO.File]::Open($env:CM_LOG,'Append','Write','ReadWrite'); $i.CopyTo($f); $f.Close()"]
-    : ['sh', '-c', 'umask 077; chmod 600 "$CM_LOG" 2>/dev/null; cat >> "$CM_LOG"']
+    : ['sh', '-c', isPrivate ? 'umask 077; chmod 600 "$CM_LOG" 2>/dev/null; cat >> "$CM_LOG"' : 'cat >> "$CM_LOG"']
   const ran = await $.process.run(argv, { stdin: text, env: { ...OWN_ENV, CM_LOG: file }, timeoutMs: 60_000 })
   if (ran.exitCode !== 0) throw new Error(`append exited ${ran.exitCode}`)
 }

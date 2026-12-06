@@ -344,6 +344,30 @@ test('the session finds its plan: a do command names it, a plan it only reads is
   expect(d.appended.length).toBe(0)
 })
 
+test('only a plan the user named is written: one the model points at is drawn and left alone', { options: ALL_ON }, async ($, on) => {
+  const d = disk(on, { '/p/plans/old.md': PROSE, '/p/plans/old.status.json': '{"phases": {}}' })
+  on('prompt.submit', ($, e) => ({ text: e.text }) as never)
+  // The do skill called by the model, and a status file it wrote: the map, no write.
+  await $.tool.call({ tool: 'Skill', skill: 'claude-mem:do', args: 'plans/old.md' } as never)
+  await $.tool.call({ tool: 'Write', file_path: '/p/plans/old.status.json', content: '{"phases": {}}' } as never)
+  expect(d.appended.length).toBe(0)
+  expect(d.files['/p/plans/old.md']).toBe(PROSE)
+  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'terminal', ...pane() } as never)
+  await ui.press({ key: 'tab:rail' })
+  expect(await ui.find({ type: 'Text', text: /the plan of the do skill/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /read from its group headers/ })).toBeDefined()
+  await ui.unmount()
+  // A network path in a tool call is not looked at.
+  const looked = d.stats()
+  await $.tool.call({ tool: 'Skill', skill: 'do', args: '//host/share/plans/x.md' } as never)
+  await $.tool.call({ tool: 'Read', file_path: '\\\\host\\share\\plans\\x.status.json' } as never)
+  expect(d.stats()).toBe(looked)
+  // The user's own do command names the same plan: now the block is added.
+  await $.prompt.submit({ text: '/do plans/old.md' } as never)
+  expect(d.appended.length).toBe(1)
+  expect(d.files['/p/plans/old.md']?.startsWith(PROSE)).toBe(true)
+})
+
 test('the railPlan option names the plan when the session has pointed at none', { options: { ...ALL_ON, railPlan: 'plans/build.md' } }, async ($, on) => {
   const d = disk(on, { '/p/plans/build.md': PLAN })
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
