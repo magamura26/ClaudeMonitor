@@ -3,6 +3,7 @@
   "displayName": "Definitive Claude Monitor",
   "version": "1.0.0",
   "description": "Definitive Claude Monitor: an animated activity band above the prompt and a Definitive Claude Monitor pane with live work, agents, background processes, shell commands, files, a resource view and the run graph of the plan being executed, each switched on or off.",
+  "author": { "name": "dprezzz" },
   "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {
