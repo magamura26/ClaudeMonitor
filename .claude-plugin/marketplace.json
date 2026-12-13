@@ -1,0 +1,11 @@
+{
+  "name": "definitive",
+  "owner": { "name": "dprezzz" },
+  "plugins": [
+    {
+      "name": "definitive-monitor",
+      "source": "./plugin",
+      "description": "Live activity band and pane for a Claude session, with optional session recording and an offline replay viewer."
+    }
+  ]
+}

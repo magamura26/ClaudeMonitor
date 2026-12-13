@@ -8,7 +8,18 @@ Claude-Monitor for the Claude app, and a standalone replay viewer for its sessio
 | `plugin/replay/` | `replay.html`: single-file viewer for session logs, shipped with the plugin; `/replay` opens it. |
 | `replay/` | Viewer development only: docs, samples, tools. See `replay/README.md`. |
 
-## Install the mod
+## Install from the marketplace
+
+In the Claude desktop app, open Plugins, select **Add marketplace** and enter `https://github.com/magamura26/ClaudeMonitor`. Then install `definitive-monitor`.
+
+In the CLI:
+
+```
+claude plugin marketplace add magamura26/ClaudeMonitor
+claude plugin install definitive-monitor@definitive
+```
+
+## Install from a local folder
 
 Point the Claude app at the `plugin` folder, for example in `~/.claude/settings.json`:
 
