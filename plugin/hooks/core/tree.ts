@@ -1,8 +1,8 @@
-import type { DeckFile } from '../../types'
+import type { MonitorFile } from '../../types'
 
-export type TreeRow = { depth: number; name: string; rel: string; file?: DeckFile }
+export type TreeRow = { depth: number; name: string; rel: string; file?: MonitorFile }
 
-type Node = { dirs: Map<string, Node>; files: Map<string, DeckFile> }
+type Node = { dirs: Map<string, Node>; files: Map<string, MonitorFile> }
 
 const blank = (): Node => ({ dirs: new Map(), files: new Map() })
 
@@ -15,7 +15,7 @@ export function relPath(path: string, cwd: string): string {
   return `external/${path.replace(/^([A-Za-z]):/, '$1').replace(/^\/+/, '')}`
 }
 
-export function buildTree(files: readonly DeckFile[], cwd: string): TreeRow[] {
+export function buildTree(files: readonly MonitorFile[], cwd: string): TreeRow[] {
   const root = blank()
   for (const file of files) {
     const parts = relPath(file.path, cwd).split('/').filter(Boolean)

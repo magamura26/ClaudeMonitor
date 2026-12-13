@@ -6,12 +6,12 @@ import { snapshot } from '../core/live'
 import { planCounts } from '../core/ops'
 import { clip, PHASE_COLOR, spinner } from '../core/style'
 import type { Switches } from '../core/switches'
-import { hasDeck } from '../core/switches'
+import { hasMonitor } from '../core/switches'
 import { BACKDROP, runs, strip } from '../core/timeline'
-import { openDeck } from './deck'
+import { openMonitor } from './monitor'
 import { svgSize } from './kit'
 
-const bandHidden = atom({ plugin: 'agentdeck', key: 'bandHidden' } as const, false)
+const bandHidden = atom({ plugin: 'definitive-monitor', key: 'bandHidden' } as const, false)
 
 // Desktop code-font cell width, to size the drawing to the band.
 const PX_PER_CELL = 7.8
@@ -36,7 +36,7 @@ export function progressBand(on: On, s: Switches) {
 
     const { now, hud } = live
     const color = PHASE_COLOR[hud.phase]
-    const open = () => (hasDeck(s) ? openDeck($, 'live') : undefined)
+    const open = () => (hasMonitor(s) ? openMonitor($, 'live') : undefined)
     const hide = () => update($, bandHidden, () => true)
     const { done, total, current } = planCounts(live.plan)
 

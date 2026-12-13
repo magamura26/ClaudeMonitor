@@ -1,4 +1,4 @@
-import type { DeckPlan, DeckPlanItem, OpKind } from '../../types'
+import type { MonitorPlan, MonitorPlanItem, OpKind } from '../../types'
 
 type Input = Record<string, unknown>
 
@@ -51,11 +51,11 @@ export function classify(tool: string, input: Input): { kind: OpKind; label: str
 
 export const isCommand = (tool: string) => tool === 'Bash' || tool === 'PowerShell' || tool === 'Monitor'
 
-type Status = DeckPlanItem['status']
+type Status = MonitorPlanItem['status']
 const STATUS = (v: unknown): Status => (v === 'completed' ? 'completed' : v === 'in_progress' ? 'in_progress' : 'pending')
 
 // Applies one plan-tool call to the plan, as each tool defines it; undefined when it is no plan call.
-export function planAfter(tool: string, input: Input, plan: DeckPlan): DeckPlan | undefined {
+export function planAfter(tool: string, input: Input, plan: MonitorPlan): MonitorPlan | undefined {
   const items = plan.items
   if (tool === 'TodoWrite' && Array.isArray(input.todos)) {
     return { items: (input.todos as Input[]).map(t => ({ content: str(t.activeForm) || str(t.content), status: STATUS(t.status) })) }
@@ -96,7 +96,7 @@ export function planAfter(tool: string, input: Input, plan: DeckPlan): DeckPlan 
   return undefined
 }
 
-export function planCounts(plan: DeckPlan) {
+export function planCounts(plan: MonitorPlan) {
   const done = plan.items.filter(i => i.status === 'completed').length
   const current = plan.items.find(i => i.status === 'in_progress')
   return { done, total: plan.items.length, current }

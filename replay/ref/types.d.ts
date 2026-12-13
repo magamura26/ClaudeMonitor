@@ -4,9 +4,9 @@ export type Tokens = { in: number; out: number; cacheR: number; cacheW: number }
 export type Phase = 'waiting' | 'thinking' | 'writing' | 'tool' | 'idle'
 
 // One stretch of a phase on an agent's timeline; t1 absent while it lasts.
-export type DeckSpan = { phase: Phase; t0: number; t1?: number }
+export type MonitorSpan = { phase: Phase; t0: number; t1?: number }
 
-export type DeckAgent = {
+export type MonitorAgent = {
   parentId?: string
   type: string
   description: string
@@ -20,13 +20,13 @@ export type DeckAgent = {
   toolCalls: number
   startedAt: number
   lastActivityAt: number
-  spans?: DeckSpan[]
+  spans?: MonitorSpan[]
 }
 
 export type OpKind = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'agent' | 'mcp' | 'plan' | 'other'
 
 // One tool call, from its start to its answer.
-export type DeckOp = {
+export type MonitorOp = {
   id: string
   agentId: string
   tool: string
@@ -38,7 +38,7 @@ export type DeckOp = {
   bgId?: string
 }
 
-export type DeckFile = {
+export type MonitorFile = {
   path: string
   op: 'read' | 'write' | 'search'
   state: 'active' | 'done'
@@ -47,27 +47,27 @@ export type DeckFile = {
   lastAt: number
 }
 
-export type DeckUsage = {
+export type MonitorUsage = {
   contextPct?: number
   rateLimits: { kind: string; percentUsed: number }[]
 }
 
-export type DeckPlanItem = { id?: string; content: string; status: 'pending' | 'in_progress' | 'completed' }
+export type MonitorPlanItem = { id?: string; content: string; status: 'pending' | 'in_progress' | 'completed' }
 
 // The plan the model keeps: the app's task list, TodoWrite, or TaskCreate/TaskUpdate.
-export type DeckPlan = { items: DeckPlanItem[] }
+export type MonitorPlan = { items: MonitorPlanItem[] }
 
 // The main loop's current (or last) turn.
-export type DeckTurn = { isRunning: boolean; startedAt: number; endedAt?: number; spawned: number; finished: number; steps?: number }
+export type MonitorTurn = { isRunning: boolean; startedAt: number; endedAt?: number; spawned: number; finished: number; steps?: number }
 
-export type DeckBaseline = { text?: string; isNew: boolean; isTooLarge: boolean }
+export type MonitorBaseline = { text?: string; isNew: boolean; isTooLarge: boolean }
 
 // Background work: shells, monitors, background agents, workflows, crons.
-export type DeckTask = { id: string; type: string; status: string; description: string; command?: string; startedAt?: number; endedAt?: number }
+export type MonitorTask = { id: string; type: string; status: string; description: string; command?: string; startedAt?: number; endedAt?: number }
 
-export type DeckSample = { t: number; cpuPct?: number; memMb?: number; hostPct?: number; tokens: number; tools: number }
+export type MonitorSample = { t: number; cpuPct?: number; memMb?: number; hostPct?: number; tokens: number; tools: number }
 
-export type DeckTab = 'live' | 'agents' | 'procs' | 'cmds' | 'files' | 'top' | 'usage' | 'rail'
+export type MonitorTab = 'live' | 'agents' | 'procs' | 'cmds' | 'files' | 'top' | 'usage' | 'rail'
 
 // The run graph of an implementation plan: the `# run-graph v1` block at its end.
 export type RailPhase = { id: string; title: string }
@@ -80,7 +80,7 @@ export type RailStatusPhase = { group?: string; state: RailState; started?: stri
 export type RailStatus = { plan?: string; updated?: string; phases: Record<string, RailStatusPhase> }
 
 // The Railmap tab's plan: where it is, how it was found, its graph and the executor's status.
-export type DeckRail = {
+export type MonitorRail = {
   path?: string
   // command: named with /railmap; do: the plan of a do command the user typed; skill: the plan of a do skill
   // the model called; status: its status file was touched; read: a plan the session read; option: the railPlan option.
@@ -98,7 +98,7 @@ export type DeckRail = {
 }
 
 // Cumulative usage for the Usage tab: per tool, per model, per kind of turn.
-export type DeckStats = {
+export type MonitorStats = {
   byTool: Record<string, { kind: OpKind; calls: number; ms: number; errors: number; maxMs: number }>
   byModel: Record<string, { in: number; out: number; cacheR: number; cacheW: number; steps: number }>
   byActivity: Record<string, { turns: number; tokens: number; ms: number }>
@@ -110,29 +110,29 @@ export type BandLayout = 'auto' | 'wide' | 'compact'
 
 declare module 'claude-code' {
   interface PluginState {
-    agentdeck: {
-      agents: Record<string, DeckAgent>
+    'definitive-monitor': {
+      agents: Record<string, MonitorAgent>
       // Finished agents the person cleared from the Agents tab: kept off it until they run again.
       hiddenAgents: string[]
-      ops: DeckOp[]
-      files: Record<string, DeckFile>
-      usage: DeckUsage
-      plan: DeckPlan
+      ops: MonitorOp[]
+      files: Record<string, MonitorFile>
+      usage: MonitorUsage
+      plan: MonitorPlan
       treeFilter: 'all' | 'modified'
-      baselines: Record<string, DeckBaseline>
+      baselines: Record<string, MonitorBaseline>
       diffPath: string | null
-      turn: DeckTurn
-      tasks: DeckTask[]
-      deckTab: DeckTab
+      turn: MonitorTurn
+      tasks: MonitorTask[]
+      monitorTab: MonitorTab
       cmdFilter: 'all' | 'failed'
       bandHidden: boolean
       paneLayout: BandLayout | null
       wrapRows: boolean
-      stats: DeckStats
+      stats: MonitorStats
       alerts: Record<string, string>
-      samples: DeckSample[]
+      samples: MonitorSample[]
       cctopSort: 'tokens' | 'calls'
-      rail: DeckRail
+      rail: MonitorRail
     }
   }
 }

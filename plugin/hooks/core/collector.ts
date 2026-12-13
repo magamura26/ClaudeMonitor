@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import type { DeckAgent, DeckBaseline, DeckFile, DeckOp, DeckPlan, DeckTask, DeckTurn, DeckUsage, Phase } from '../../types'
+import type { MonitorAgent, MonitorBaseline, MonitorFile, MonitorOp, MonitorPlan, MonitorTask, MonitorTurn, MonitorUsage, Phase } from '../../types'
 import { notifyTasks, notifyTurn } from '../features/notify'
 import { watchCall } from '../features/watchdog'
 import { BASELINE_MAX_FILE, hasBaseline, keepBaseline } from './baseline'
@@ -14,18 +14,18 @@ import { MAIN } from './state'
 import { needs } from './switches'
 import type { Switches } from './switches'
 
-type FileHit = { path: string; op: DeckFile['op'] }
+type FileHit = { path: string; op: MonitorFile['op'] }
 
-const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
-const ops = atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
-const files = atom({ plugin: 'agentdeck', key: 'files' } as const, {} as Record<string, DeckFile>)
-const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
-const plan = atom({ plugin: 'agentdeck', key: 'plan' } as const, { items: [] } as DeckPlan)
-const turn = atom({ plugin: 'agentdeck', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as DeckTurn)
-const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
-const bandHidden = atom({ plugin: 'agentdeck', key: 'bandHidden' } as const, false)
+const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
+const files = atom({ plugin: 'definitive-monitor', key: 'files' } as const, {} as Record<string, MonitorFile>)
+const usage = atom({ plugin: 'definitive-monitor', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
+const plan = atom({ plugin: 'definitive-monitor', key: 'plan' } as const, { items: [] } as MonitorPlan)
+const turn = atom({ plugin: 'definitive-monitor', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
+const tasks = atom({ plugin: 'definitive-monitor', key: 'tasks' } as const, [] as MonitorTask[])
+const bandHidden = atom({ plugin: 'definitive-monitor', key: 'bandHidden' } as const, false)
 
-const FILE_TOOLS: Record<string, { op: DeckFile['op']; field: string }> = {
+const FILE_TOOLS: Record<string, { op: MonitorFile['op']; field: string }> = {
   Read: { op: 'read', field: 'file_path' },
   Edit: { op: 'write', field: 'file_path' },
   Write: { op: 'write', field: 'file_path' },
@@ -43,7 +43,7 @@ const SPAN_WINDOW_MS = 10 * 60_000
 const TOUCH_MS = 15_000
 
 // The newest KEEP_CMDS shell commands and KEEP_OPS other calls, in their order.
-export function keepOps(list: readonly DeckOp[]): DeckOp[] {
+export function keepOps(list: readonly MonitorOp[]): MonitorOp[] {
   const cmds = list.filter(o => o.kind === 'bash').length
   let dropCmds = Math.max(0, cmds - KEEP_CMDS)
   let dropOthers = Math.max(0, list.length - cmds - KEEP_OPS)
@@ -58,7 +58,7 @@ export function fileOf(tool: string, input: Record<string, unknown>): FileHit | 
   return { path: path.replace(/\\/g, '/'), op: spec.op }
 }
 
-function blankAgent(now: number): DeckAgent {
+function blankAgent(now: number): MonitorAgent {
   return {
     type: 'main',
     description: '',
@@ -75,21 +75,21 @@ function blankAgent(now: number): DeckAgent {
 }
 
 // Closes the open span and opens one for `phase`; a same-phase call only touches the agent.
-function withPhase(a: DeckAgent, phase: Phase, now: number): Partial<DeckAgent> {
+function withPhase(a: MonitorAgent, phase: Phase, now: number): Partial<MonitorAgent> {
   if (a.phase === phase) return {}
   const spans = (a.spans ?? []).map(sp => (sp.t1 === undefined ? { ...sp, t1: now } : sp)).filter(sp => (sp.t1 ?? now) >= now - SPAN_WINDOW_MS)
   if (phase !== 'idle') spans.push({ phase, t0: now })
   return { phase, phaseAt: now, spans: spans.slice(-KEEP_SPANS) }
 }
 
-function patchAgent(id: string, now: number, patch: (a: DeckAgent) => Partial<DeckAgent>) {
-  return (all: Record<string, DeckAgent>) => {
+function patchAgent(id: string, now: number, patch: (a: MonitorAgent) => Partial<MonitorAgent>) {
+  return (all: Record<string, MonitorAgent>) => {
     const one = all[id] ?? blankAgent(now)
     return { ...all, [id]: { ...one, ...patch(one), lastActivityAt: now } }
   }
 }
 
-const setPhase = ($: EngineInterface, id: string, phase: Phase, now: number, extra: Partial<DeckAgent> | ((a: DeckAgent) => Partial<DeckAgent>) = {}) =>
+const setPhase = ($: EngineInterface, id: string, phase: Phase, now: number, extra: Partial<MonitorAgent> | ((a: MonitorAgent) => Partial<MonitorAgent>) = {}) =>
   update($, agents, patchAgent(id, now, a => ({ ...withPhase(a, phase, now), ...(typeof extra === 'function' ? extra(a) : extra) })))
 
 // Fills type, description and parent of subagents from the engine's own list.
@@ -110,7 +110,7 @@ async function describeAgent($: EngineInterface, id: string) {
 // Keeps a file's text from before its first change this session, for the diff view.
 async function captureBaseline($: EngineInterface, path: string) {
   if (await hasBaseline($, path)) return
-  let row: DeckBaseline
+  let row: MonitorBaseline
   if (!(await $.fs.exists(path))) row = { isNew: true, isTooLarge: false }
   else if ((await $.fs.stat(path)).size > BASELINE_MAX_FILE) row = { isNew: false, isTooLarge: true }
   else row = { text: await $.fs.read(path), isNew: false, isTooLarge: false }
@@ -152,12 +152,12 @@ export function collect(on: On, s: Switches) {
           const one = all[hit.path]
           // A write outranks a read or search of the same file.
           const op = one?.op === 'write' ? 'write' : hit.op
-          const row: DeckFile = { path: hit.path, op, state: 'active', agentId: e.agentId, count: (one?.count ?? 0) + 1, lastAt: startedAt }
+          const row: MonitorFile = { path: hit.path, op, state: 'active', agentId: e.agentId, count: (one?.count ?? 0) + 1, lastAt: startedAt }
           return { ...all, [hit.path]: row }
         })
       }
       if (need.ops) {
-        const op: DeckOp = { id: opId, agentId: id, tool, kind: what.kind, label: what.label, startedAt, status: 'running' }
+        const op: MonitorOp = { id: opId, agentId: id, tool, kind: what.kind, label: what.label, startedAt, status: 'running' }
         await update($, ops, list => keepOps([...list.filter(o => o.id !== opId), op]))
       }
       if (need.agents) await setPhase($, id, 'tool', startedAt, { status: 'running', currentTool: what.label === tool ? tool : `${tool} · ${what.label}` })
@@ -165,7 +165,7 @@ export function collect(on: On, s: Switches) {
 
       const ran = await next(e)
       const endedAt = await $.clock.now()
-      const status: DeckOp['status'] = ran.deny !== undefined ? 'denied' : ran.isError === true ? 'error' : 'ok'
+      const status: MonitorOp['status'] = ran.deny !== undefined ? 'denied' : ran.isError === true ? 'error' : 'ok'
       const bg = status === 'ok' ? backgroundOf(tool, ran.result) : undefined
       // A shell command may have changed files no file tool saw: the next tick asks git.
       if (need.files && isCommand(tool)) markGitDirty()
@@ -184,7 +184,7 @@ export function collect(on: On, s: Switches) {
         if (after !== undefined) await update($, plan, () => after)
       }
       if (need.tasks && bg !== undefined) {
-        const row: DeckTask = { id: bg.id, type: bg.type, status: 'running', description: what.label, command: typeof input.command === 'string' ? input.command : undefined, startedAt: endedAt }
+        const row: MonitorTask = { id: bg.id, type: bg.type, status: 'running', description: what.label, command: typeof input.command === 'string' ? input.command : undefined, startedAt: endedAt }
         await update($, tasks, list => [...list.filter(t => t.id !== bg.id), row])
       }
       if (need.tasks && tool === 'TaskStop' && status === 'ok') {
@@ -290,11 +290,11 @@ export function collect(on: On, s: Switches) {
     on('classic.Stop', async ($, e, next) => {
       const now = await $.clock.now()
       const before = await read($, tasks)
-      const live: DeckTask[] = (e.background_tasks ?? []).map(t => {
+      const live: MonitorTask[] = (e.background_tasks ?? []).map(t => {
         const known = before.find(b => b.id === t.id)
         return { id: t.id, type: t.type, status: t.status, description: t.description, command: t.command ?? known?.command, startedAt: known?.startedAt ?? now }
       })
-      const crons: DeckTask[] = (e.session_crons ?? []).map(c => ({ id: `cron:${c.id}`, type: 'cron', status: c.recurring ? 'recurring' : 'scheduled', description: c.prompt, command: c.schedule }))
+      const crons: MonitorTask[] = (e.session_crons ?? []).map(c => ({ id: `cron:${c.id}`, type: 'cron', status: c.recurring ? 'recurring' : 'scheduled', description: c.prompt, command: c.schedule }))
       const ended = before
         .filter(b => b.type !== 'cron' && !live.some(l => l.id === b.id))
         .map(b => (b.endedAt === undefined ? { ...b, status: /running|pending/i.test(b.status) ? 'completed' : b.status, endedAt: now } : b))

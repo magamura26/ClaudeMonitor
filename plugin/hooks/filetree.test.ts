@@ -1,13 +1,13 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { buildTree, relPath } from './core/tree'
-import type { DeckFile } from '../types'
+import type { MonitorFile } from '../types'
 
-const file = (path: string, op: DeckFile['op'] = 'read'): DeckFile => ({ path, op, state: 'done', count: 1, lastAt: 0 })
+const file = (path: string, op: MonitorFile['op'] = 'read'): MonitorFile => ({ path, op, state: 'done', count: 1, lastAt: 0 })
 
 test('relPath strips the session folder, case-blind on Windows', () => {
-  expect(relPath('D:/finderng/src/a.ts', 'D:\\FinderNG')).toBe('src/a.ts')
-  expect(relPath('C:/Users/x/b.ts', 'D:/finderng')).toBe('external/C/Users/x/b.ts')
+  expect(relPath('D:/proj/src/a.ts', 'D:\\Proj')).toBe('src/a.ts')
+  expect(relPath('C:/Users/x/b.ts', 'D:/proj')).toBe('external/C/Users/x/b.ts')
   expect(relPath('/home/u/p/c.ts', '/home/u/p')).toBe('c.ts')
 })
 
@@ -19,8 +19,8 @@ test('buildTree collapses single-child folders and puts folders first', () => {
 
 const PANE = {
   component: 'Pane',
-  requestId: 'deck',
-  props: { title: 'Deck', isFocused: true, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+  requestId: 'monitor',
+  props: { title: 'Monitor', isFocused: true, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
 test('Files pane lists touched files and filters to modified', async ($, on) => {
@@ -30,7 +30,7 @@ test('Files pane lists touched files and filters to modified', async ($, on) => 
   await $.tool.call({ tool: 'Write', file_path: '/elsewhere/wrote.ts', content: 'x' } as never)
 
   for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...PANE } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...PANE } as never)
     await ui.press({ key: 'tab:files' })
     expect(await ui.find({ type: 'Text', text: /2 files, 1 modified/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'read.ts' })).toBeDefined()
@@ -71,7 +71,7 @@ test('a file a shell command changed shows in the Files tab with its diff', { op
   await $.tool.call({ tool: 'PowerShell', command: "(Get-Content src/b.ts) -replace 'two','TWO' | Set-Content src/b.ts" } as never)
   await clock.advance(2_000)
 
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...PANE } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...PANE } as never)
   await ui.press({ key: 'tab:files' })
   expect(await ui.find({ type: 'Text', text: 'b.ts' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: 'notes.txt' })).toBeDefined()

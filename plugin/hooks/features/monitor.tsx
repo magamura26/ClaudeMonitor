@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, AgentStatus, EngineInterface, On } from 'claude-code'
 
-import type { BandLayout, DeckAgent, DeckOp, DeckTab, DeckTask } from '../../types'
+import type { BandLayout, MonitorAgent, MonitorOp, MonitorTab, MonitorTask } from '../../types'
 import { activitySvg, layoutMode } from '../core/layout'
 import { agentName, isProcRunning, opTitle, snapshot } from '../core/live'
 import type { Live } from '../core/live'
@@ -16,17 +16,17 @@ import { usageBody } from './usage'
 import { filesBody } from './filetree'
 import { railBody, railLabel } from './railmap'
 
-export const DECK_PANE = 'deck'
+export const MONITOR_PANE = 'monitor'
 
-const deckTab = atom({ plugin: 'agentdeck', key: 'deckTab' } as const, 'live' as DeckTab)
-const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
-const hiddenAgents = atom({ plugin: 'agentdeck', key: 'hiddenAgents' } as const, [] as string[])
-const ops = atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
-const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
-const alerts = atom({ plugin: 'agentdeck', key: 'alerts' } as const, {} as Record<string, string>)
-const cmdFilter = atom({ plugin: 'agentdeck', key: 'cmdFilter' } as const, 'all' as 'all' | 'failed')
-const paneLayout = atom({ plugin: 'agentdeck', key: 'paneLayout' } as const, null as BandLayout | null)
-const wrapRows = atom({ plugin: 'agentdeck', key: 'wrapRows' } as const, false)
+const monitorTab = atom({ plugin: 'definitive-monitor', key: 'monitorTab' } as const, 'live' as MonitorTab)
+const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const hiddenAgents = atom({ plugin: 'definitive-monitor', key: 'hiddenAgents' } as const, [] as string[])
+const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
+const tasks = atom({ plugin: 'definitive-monitor', key: 'tasks' } as const, [] as MonitorTask[])
+const alerts = atom({ plugin: 'definitive-monitor', key: 'alerts' } as const, {} as Record<string, string>)
+const cmdFilter = atom({ plugin: 'definitive-monitor', key: 'cmdFilter' } as const, 'all' as 'all' | 'failed')
+const paneLayout = atom({ plugin: 'definitive-monitor', key: 'paneLayout' } as const, null as BandLayout | null)
+const wrapRows = atom({ plugin: 'definitive-monitor', key: 'wrapRows' } as const, false)
 
 const PX_PER_CELL = 7.8
 
@@ -39,21 +39,21 @@ const CMDS_SHOWN = 80
 // The engine's statuses for an agent that has not finished.
 const isActive = (status: AgentStatus | undefined) => status === 'pending' || status === 'running' || status === 'waiting'
 
-export async function openDeck($: EngineInterface, tab?: DeckTab) {
-  if (tab !== undefined) await update($, deckTab, () => tab)
-  await $.ui.open({ id: DECK_PANE, title: 'Definitive Claude Monitor' })
+export async function openMonitor($: EngineInterface, tab?: MonitorTab) {
+  if (tab !== undefined) await update($, monitorTab, () => tab)
+  await $.ui.open({ id: MONITOR_PANE, title: 'Definitive Claude Monitor' })
 }
 
-export async function isDeckOn($: EngineInterface, tab: DeckTab): Promise<boolean> {
-  if (!(await $.ui.panes()).some(p => p.id === DECK_PANE)) return false
-  return (await read($, deckTab)) === tab
+export async function isMonitorOn($: EngineInterface, tab: MonitorTab): Promise<boolean> {
+  if (!(await $.ui.panes()).some(p => p.id === MONITOR_PANE)) return false
+  return (await read($, monitorTab)) === tab
 }
 
-const opGlyph = (o: DeckOp, now: number) => (o.status === 'running' ? spinner(now) : o.status === 'ok' ? '✓' : o.status === 'denied' ? '⊘' : '✗')
-const opColor = (o: DeckOp) => (o.status === 'running' ? KIND_COLOR[o.kind] : o.status === 'ok' ? '#34d399' : '#f87171')
-const opDuration = (o: DeckOp, now: number) => fmtAge((o.endedAt ?? now) - o.startedAt)
-export function deckPane(on: On, s: Switches) {
-  on('ui.render', { component: 'Pane', requestId: DECK_PANE }, async ($, e) => {
+const opGlyph = (o: MonitorOp, now: number) => (o.status === 'running' ? spinner(now) : o.status === 'ok' ? '✓' : o.status === 'denied' ? '⊘' : '✗')
+const opColor = (o: MonitorOp) => (o.status === 'running' ? KIND_COLOR[o.kind] : o.status === 'ok' ? '#34d399' : '#f87171')
+const opDuration = (o: MonitorOp, now: number) => fmtAge((o.endedAt ?? now) - o.startedAt)
+export function monitorPane(on: On, s: Switches) {
+  on('ui.render', { component: 'Pane', requestId: MONITOR_PANE }, async ($, e) => {
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
     // The terminal has no Svg: it gets the text rows alone.
@@ -71,7 +71,7 @@ export function deckPane(on: On, s: Switches) {
     const isRunning = (id: string) => known[id]?.status === 'running' || isActive(engineList.find(a => a.id === id)?.status)
     const isShown = (id: string) => !hidden.has(id) || isRunning(id)
 
-    const tabs: { id: DeckTab; label: string }[] = []
+    const tabs: { id: MonitorTab; label: string }[] = []
     if (s.agents) {
       const ag = Object.keys(known).filter(isShown).length + engineList.filter(a => known[a.id] === undefined && isShown(a.id)).length
       const cmds = live.ops.filter(o => o.kind === 'bash').length
@@ -87,12 +87,12 @@ export function deckPane(on: On, s: Switches) {
     if (s.agents) tabs.push({ id: 'usage', label: 'Usage' })
     // Last, so the tabs before it keep their number keys.
     if (s.railmap) tabs.push({ id: 'rail', label: await railLabel($) })
-    const want = await read($, deckTab)
+    const want = await read($, monitorTab)
     const tab = tabs.some(x => x.id === want) ? want : (tabs[0]?.id ?? 'live')
 
     // The tab strip in the chosen style; every style keeps the same keys and hotkeys.
     const isGraphic = e.surface !== 'terminal'
-    const pick = (id: DeckTab) => () => update($, deckTab, () => id)
+    const pick = (id: MonitorTab) => () => update($, monitorTab, () => id)
     const header =
       s.tabStyle === 'underline' ? (
         <Box flexDirection="row" gap={2} flexWrap="wrap">
@@ -333,7 +333,7 @@ export function deckPane(on: On, s: Switches) {
         { key: 'status', label: 'status', width: 10 },
         { key: 'age', label: 'age', width: 7, align: 'right' as const },
       ]
-      const procRow = (x: DeckTask, isLive: boolean) => {
+      const procRow = (x: MonitorTask, isLive: boolean) => {
         const cmd = x.command !== undefined && x.command !== x.description ? `${x.type === 'cron' ? '⏲ ' : '$ '}${x.command}` : ''
         const name = x.description || x.id
         return {

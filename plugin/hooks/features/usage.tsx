@@ -2,7 +2,7 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
-import type { DeckAgent, DeckOp, DeckStats, DeckUsage } from '../../types'
+import type { MonitorAgent, MonitorOp, MonitorStats, MonitorUsage } from '../../types'
 import { agentName } from '../core/live'
 import { MAIN } from '../core/state'
 import { fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, rowText, shortModel, totalTokens } from '../core/style'
@@ -12,10 +12,10 @@ import type { Fx, Tile } from './cctop'
 import { loopAt, steady } from '../core/timeline'
 import { kit, svgSize } from './kit'
 
-const stats = atom({ plugin: 'agentdeck', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as DeckStats)
-const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
-const ops = atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
-const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
+const stats = atom({ plugin: 'definitive-monitor', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as MonitorStats)
+const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
+const usage = atom({ plugin: 'definitive-monitor', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
 
 export const ACTIVITY_COLOR: Record<string, string> = {
   coding: '#fbbf24',
@@ -110,7 +110,7 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
 
   // The slowest finished calls and the calls made most often with the same input, from the recent list.
   const slow = list.filter(o => o.endedAt !== undefined).sort((a, b) => b.endedAt! - b.startedAt - (a.endedAt! - a.startedAt)).slice(0, 6)
-  const counts = new Map<string, { o: DeckOp; n: number }>()
+  const counts = new Map<string, { o: MonitorOp; n: number }>()
   for (const o of list) {
     const key = `${o.tool}\u0000${o.label}`
     const one = counts.get(key)

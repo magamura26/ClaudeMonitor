@@ -1,35 +1,35 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { DeckAgent, DeckOp, DeckPlan, DeckTask, DeckTurn, Phase } from '../../types'
+import type { MonitorAgent, MonitorOp, MonitorPlan, MonitorTask, MonitorTurn, Phase } from '../../types'
 import { planCounts } from './ops'
 import { MAIN } from './state'
 import { fmtAge, fmtTokens, PHASE_LABEL, shortModel, totalTokens } from './style'
 import type { Hud, Lane } from './timeline'
 
-const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
-const ops = atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
-const plan = atom({ plugin: 'agentdeck', key: 'plan' } as const, { items: [] } as DeckPlan)
-const turn = atom({ plugin: 'agentdeck', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as DeckTurn)
-const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
+const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
+const plan = atom({ plugin: 'definitive-monitor', key: 'plan' } as const, { items: [] } as MonitorPlan)
+const turn = atom({ plugin: 'definitive-monitor', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
+const tasks = atom({ plugin: 'definitive-monitor', key: 'tasks' } as const, [] as MonitorTask[])
 
 export type Live = {
   now: number
-  turn: DeckTurn
-  agents: Record<string, DeckAgent>
-  ops: DeckOp[]
-  plan: DeckPlan
-  tasks: DeckTask[]
+  turn: MonitorTurn
+  agents: Record<string, MonitorAgent>
+  ops: MonitorOp[]
+  plan: MonitorPlan
+  tasks: MonitorTask[]
   lanes: Lane[]
   hud: Hud
-  running: DeckOp[]
+  running: MonitorOp[]
   subagentsRunning: number
   procsRunning: number
 }
 
-export const agentName = (id: string, a: DeckAgent | undefined) => (id === MAIN ? 'main' : a?.description ? a.description : `${a?.type ?? 'agent'}:${id.slice(0, 4)}`)
+export const agentName = (id: string, a: MonitorAgent | undefined) => (id === MAIN ? 'main' : a?.description ? a.description : `${a?.type ?? 'agent'}:${id.slice(0, 4)}`)
 
-const VERB: Record<DeckOp['kind'], string> = {
+const VERB: Record<MonitorOp['kind'], string> = {
   read: 'Reading',
   edit: 'Editing',
   bash: '$',
@@ -42,24 +42,24 @@ const VERB: Record<DeckOp['kind'], string> = {
 }
 
 // "Reading register.tsx", "$ npm test", "Delegating: map the repo".
-export function opTitle(o: DeckOp): string {
+export function opTitle(o: MonitorOp): string {
   if (o.kind === 'plan') return VERB.plan
   return [VERB[o.kind], o.label].filter(Boolean).join(' ')
 }
 
-export const isProcRunning = (t: DeckTask) => t.endedAt === undefined && /running|pending|recurring|scheduled/i.test(t.status)
+export const isProcRunning = (t: MonitorTask) => t.endedAt === undefined && /running|pending|recurring|scheduled/i.test(t.status)
 
 // Everything the band and the Live tab draw, read once (each read subscribes the drawing).
 export async function snapshot($: EngineInterface, windowMs = 60_000, maxLanes = 4): Promise<Live> {
   const now = await $.clock.now()
-  const state: DeckState = { turn: await read($, turn), agents: await read($, agents), ops: await read($, ops), plan: await read($, plan), tasks: await read($, tasks) }
+  const state: MonitorState = { turn: await read($, turn), agents: await read($, agents), ops: await read($, ops), plan: await read($, plan), tasks: await read($, tasks) }
   return buildLive(state, now, windowMs, maxLanes)
 }
 
 // What the drawings read: the live atoms, or a recorded moment being replayed.
-export type DeckState = { turn: DeckTurn; agents: Record<string, DeckAgent>; ops: DeckOp[]; plan: DeckPlan; tasks: DeckTask[] }
+export type MonitorState = { turn: MonitorTurn; agents: Record<string, MonitorAgent>; ops: MonitorOp[]; plan: MonitorPlan; tasks: MonitorTask[] }
 
-export function buildLive(state: DeckState, now: number, windowMs = 60_000, maxLanes = 4): Live {
+export function buildLive(state: MonitorState, now: number, windowMs = 60_000, maxLanes = 4): Live {
   const { turn: t, agents: all, ops: list, plan: p, tasks: bg } = state
 
   // Main first, then the agents that worked inside the window, busiest first.

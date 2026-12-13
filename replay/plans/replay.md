@@ -1,6 +1,6 @@
 # Plan: claude-replay
 
-Reference (read-only, do not edit): `ref/recorder.ts` (header comment = NDJSON log format, LOG_VERSION 2; FrameDiff = keyframe + delta rules), `ref/types.d.ts` (DeckAgent, DeckOp, DeckPlan, DeckTurn, DeckTask, DeckUsage), `ref/live.ts` (buildLive: lanes, hud title/detail), `ref/style.ts` (colors, fmtAge, fmtTokens, modelColor). Main agent id is `main`. Never write author names or credits into files. Commit messages carry no Co-Authored-By or other attribution lines.
+Reference (read-only, do not edit): `ref/recorder.ts` (header comment = NDJSON log format, LOG_VERSION 2; FrameDiff = keyframe + delta rules), `ref/types.d.ts` (MonitorAgent, MonitorOp, MonitorPlan, MonitorTurn, MonitorTask, MonitorUsage), `ref/live.ts` (buildLive: lanes, hud title/detail), `ref/style.ts` (colors, fmtAge, fmtTokens, modelColor). Main agent id is `main`. Never write author names or credits into files. Commit messages carry no Co-Authored-By or other attribution lines.
 
 ### Task 1: [sample-log]
 - **Target Component:** `samples/`

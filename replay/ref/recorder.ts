@@ -36,20 +36,20 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface, On, TurnCompleteInput, TurnStepChunk, TurnStepInput } from 'claude-code'
 
-import type { DeckAgent, DeckOp, DeckPlan, DeckRail, DeckSample, DeckTask, DeckTurn, DeckUsage, RailGraph, RailStatus } from '../../types'
-import type { DeckState } from './live'
+import type { MonitorAgent, MonitorOp, MonitorPlan, MonitorRail, MonitorSample, MonitorTask, MonitorTurn, MonitorUsage, RailGraph, RailStatus } from '../../types'
+import type { MonitorState } from './live'
 import { buildLive } from './live'
 import { MAIN, OWN_ENV, PLUGIN_VERSION } from './state'
 import type { Switches } from './switches'
 
-const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
-const ops = atom({ plugin: 'agentdeck', key: 'ops' } as const, [] as DeckOp[])
-const plan = atom({ plugin: 'agentdeck', key: 'plan' } as const, { items: [] } as DeckPlan)
-const turn = atom({ plugin: 'agentdeck', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as DeckTurn)
-const tasks = atom({ plugin: 'agentdeck', key: 'tasks' } as const, [] as DeckTask[])
-const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
-const samples = atom({ plugin: 'agentdeck', key: 'samples' } as const, [] as DeckSample[])
-const rail = atom({ plugin: 'agentdeck', key: 'rail' } as const, {} as DeckRail)
+const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
+const plan = atom({ plugin: 'definitive-monitor', key: 'plan' } as const, { items: [] } as MonitorPlan)
+const turn = atom({ plugin: 'definitive-monitor', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
+const tasks = atom({ plugin: 'definitive-monitor', key: 'tasks' } as const, [] as MonitorTask[])
+const usage = atom({ plugin: 'definitive-monitor', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
+const samples = atom({ plugin: 'definitive-monitor', key: 'samples' } as const, [] as MonitorSample[])
+const rail = atom({ plugin: 'definitive-monitor', key: 'rail' } as const, {} as MonitorRail)
 
 export const LOG_VERSION = 3
 export const JOURNAL_VERSION = 1
@@ -71,8 +71,8 @@ const ONCE_OUT = new Set(['prompt.compose', 'tool.describe', 'agent.offer', 'com
 const ONCE_MAX = 5_000
 
 // What is Definitive Claude Monitor's own doing rather than the session's: left out when the log excludes the monitor.
-const OWN_COMMANDS = new Set(['deck', 'crew', 'flow', 'procs', 'cmds', 'files', 'cctop', 'deckusage', 'railmap'])
-const OWN_TOAST = /^(agentdeck:|Definitive Claude Monitor|Claude-Monitor|Session log:|Command copied$)/
+const OWN_COMMANDS = new Set(['monitor', 'crew', 'flow', 'procs', 'cmds', 'files', 'cctop', 'monitorusage', 'railmap'])
+const OWN_TOAST = /^(definitive-monitor:|Definitive Claude Monitor|Claude-Monitor|Session log:|Command copied$)/
 const OWN_NOTIFY = /^(Done: |Agent done: |Background )/
 
 const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
@@ -162,18 +162,18 @@ export function isOwnEvent(ev: string, e: unknown): boolean {
   const d = obj(e)
   if (ev === 'command.register') return OWN_COMMANDS.has(String(d.name))
   if (ev === 'command.run') return OWN_COMMANDS.has(String(d.command))
-  if (ev === 'ui.press') return d.plugin === 'agentdeck'
-  if (ev === 'ui.open' || ev === 'ui.close') return d.id === 'deck'
+  if (ev === 'ui.press') return d.plugin === 'definitive-monitor'
+  if (ev === 'ui.open' || ev === 'ui.close') return d.id === 'monitor'
   if (ev === 'ui.toast') return OWN_TOAST.test(String(d.text ?? ''))
   if (ev === 'ui.notify') return d.title === 'Claude watchdog' || OWN_NOTIFY.test(String(d.text ?? ''))
-  if (ev === 'config.set') return String(d.key ?? '').startsWith('agentdeck.')
+  if (ev === 'config.set') return String(d.key ?? '').startsWith('definitive-monitor.')
   return false
 }
 
 // The Railmap's plan as the log keeps it: the file, its run graph, and the executor's status once there is one.
 export type RecordedRail = { path: string; graph: RailGraph; status?: RailStatus }
 
-export type Recorded = DeckState & { usage: DeckUsage; sample?: DeckSample; rail?: RecordedRail }
+export type Recorded = MonitorState & { usage: MonitorUsage; sample?: MonitorSample; rail?: RecordedRail }
 
 // JSON that never throws: long strings cut, cycles and functions dropped, bigints as text.
 export function toJson(value: unknown, max = STRING_MAX): string {
@@ -237,7 +237,7 @@ export class FrameDiff {
         this.last[k] = j
       }
     }
-    const ag: Record<string, DeckAgent | null> = {}
+    const ag: Record<string, MonitorAgent | null> = {}
     for (const [id, a] of Object.entries(st.agents)) {
       const j = JSON.stringify(a)
       if (j !== this.agentJson.get(id)) {
@@ -622,7 +622,7 @@ export async function recordHead($: EngineInterface, s?: Switches) {
     k: 'head',
     t: await $.clock.now(),
     v: LOG_VERSION,
-    plugin: 'claude-monitor',
+    plugin: 'definitive-monitor',
     ver: PLUGIN_VERSION,
     session: await $.session.id(),
     cwd: await $.session.cwd().catch(() => undefined),

@@ -237,8 +237,8 @@ test('a do command and a quoted path name the plan', async () => {
 const pane = () =>
   ({
     component: 'Pane',
-    requestId: 'deck',
-    props: { title: 'Deck', isFocused: true, bodyColumns: 90, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    requestId: 'monitor',
+    props: { title: 'Monitor', isFocused: true, bodyColumns: 90, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
   }) as const
 
 // A disk under the plugin: files by path, each with the time it was last written; appends go through process.run.
@@ -254,7 +254,7 @@ function disk(on: On, files: Record<string, string>) {
   on('env.get', () => ({ value: undefined }) as never)
   on('ui.toast', () => ({ value: undefined }) as never)
   on('ui.open', () => ({ value: { isPlaced: true } }) as never)
-  on('ui.panes', () => ({ value: [{ id: 'deck' }] }) as never)
+  on('ui.panes', () => ({ value: [{ id: 'monitor' }] }) as never)
   on('session.start', ($, e) => e)
   on('command.register', ($, e) => ({ value: { command: e.name } }) as never)
   let stats = 0
@@ -291,7 +291,7 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
   const ran = await $.command.run({ command: 'railmap', args: 'plans/build.md' } as never)
   expect(ran.text).toContain('7 groups')
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
     await ui.press({ key: 'tab:rail' })
     expect(await ui.find({ type: 'Text', text: /written no status yet \(build\.status\.json\)/ })).toBeDefined()
     expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(7)
@@ -309,7 +309,7 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
   d.write('/p/plans/build.status.json', JSON.stringify({ plan: 'build.md', updated: new Date(50_000).toISOString(), phases: { '1': { group: 'A', state: 'done', started: new Date(10_000).toISOString(), ended: new Date(40_000).toISOString(), commit: 'a1b2c3d' }, '2': { group: 'A', state: 'running', started: new Date(40_000).toISOString() } } }))
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(3_000)
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
   expect(await ui.find({ key: 'tab:rail' })).toMatchObject({ props: { label: 'Railmap 1/12' } })
   expect(await ui.find({ type: 'Text', text: /written no status yet/ })).toBeUndefined()
   // The done phase carries its commit and how long it took; the running one how long it has run.
@@ -321,7 +321,7 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
   // A status caught half written leaves the last good one in place, and says so.
   d.write('/p/plans/build.status.json', '{"plan": "build.md", "phases": {"1": {"sta')
   await d.clock.advance(3_000)
-  const half = await $.ui.mount({ plugin: 'agentdeck', surface: 'terminal', ...pane() } as never)
+  const half = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
   expect(await half.find({ type: 'Text', text: /status file was skipped/ })).toBeDefined()
   expect(await half.find({ type: 'Text', text: /a1b2c3d/ })).toBeDefined()
   await half.unmount()
@@ -340,7 +340,7 @@ test('a plan with only prose gets its block added at the end, once, and nothing 
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(5_000)
   expect(d.appended.length).toBe(1)
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'terminal', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /one was made from its group headers and added/ })).toBeDefined()
   await ui.unmount()
@@ -352,7 +352,7 @@ test('with railGenerate off a prose-only plan is reported and not touched', { op
   expect(ran.text).toContain('switched off')
   expect(d.appended.length).toBe(0)
   expect(d.files['/p/plans/old.md']).toBe(PROSE)
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /switched off \(the railGenerate option\)/ })).toBeDefined()
   expect(await ui.find({ type: 'Svg' })).toBeUndefined()
@@ -375,7 +375,7 @@ test('the session finds its plan: a do command names it, a plan it only reads is
   // Read by the session: shown from its prose, the file not written.
   await $.tool.call({ tool: 'Read', file_path: '/p/plans/old.md' } as never)
   expect(d.appended.length).toBe(0)
-  let ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'terminal', ...pane() } as never)
+  let ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /read from its group headers/ })).toBeDefined()
   expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(4)
@@ -383,7 +383,7 @@ test('the session finds its plan: a do command names it, a plan it only reads is
   // Run with a do command: that plan takes over, and a plan read afterwards does not replace it.
   await $.prompt.submit({ text: '/do plans/build.md' } as never)
   await $.tool.call({ tool: 'Read', file_path: '/p/plans/old.md' } as never)
-  ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'terminal', ...pane() } as never)
+  ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
   expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(7)
   expect(await ui.find({ type: 'Text', text: /the plan of the do command/ })).toBeDefined()
   await ui.unmount()
@@ -398,7 +398,7 @@ test('only a plan the user named is written: one the model points at is drawn an
   await $.tool.call({ tool: 'Write', file_path: '/p/plans/old.status.json', content: '{"phases": {}}' } as never)
   expect(d.appended.length).toBe(0)
   expect(d.files['/p/plans/old.md']).toBe(PROSE)
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'terminal', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /the plan of the do skill/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /read from its group headers/ })).toBeDefined()
@@ -418,7 +418,7 @@ test('the railPlan option names the plan when the session has pointed at none', 
   const d = disk(on, { '/p/plans/build.md': PLAN })
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(3_000)
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'terminal', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /the railPlan option/ })).toBeDefined()
   expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(7)
@@ -430,7 +430,7 @@ test('with the railmap switch off there is no tab and no plan is looked for', { 
   await $.tool.call({ tool: 'Read', file_path: '/p/plans/build.md' } as never)
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(5_000)
-  const ui = await $.ui.mount({ plugin: 'agentdeck', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
   expect(await ui.find({ key: 'tab:rail' })).toBeUndefined()
   expect(await ui.find({ key: 'tab:usage' })).toBeDefined()
   await ui.unmount()

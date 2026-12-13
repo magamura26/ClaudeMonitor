@@ -176,7 +176,7 @@ function frame(seconds, update = () => {}) {
   last = now;
 }
 
-add(0, 'head', { v: 3, plugin: 'claude-monitor', ver: '0.8.0', session: 'sample-checkout-rounding', cwd: 'D:/projects/storefront', title: 'Fix checkout total rounding', engine: '2.1.330', model: 'claude-sonnet-5-5', os: 'windows', options: { self: true, name: 'cmom_[name].log' } });
+add(0, 'head', { v: 3, plugin: 'definitive-monitor', ver: '0.8.0', session: 'sample-checkout-rounding', cwd: 'D:/projects/storefront', title: 'Fix checkout total rounding', engine: '2.1.330', model: 'claude-sonnet-5-5', os: 'windows', options: { self: true, name: 'cmom_[name].log' } });
 frame(0);
 add(0.2, 'git', { branch: 'main', commit: '4f1c2a9e0b7d', dirty: 0 });
 // The person changed the model before the first prompt: the head line has the one the run started with.
@@ -447,7 +447,7 @@ function withRail(list) {
 // The journal that goes with a log (one line per finished turn), as the recorder writes it: made here by
 // the viewer's own reader of logs, so the two cannot drift apart.
 const viewer = vm.createContext({ URL });
-vm.runInContext((await readFile(new URL('../replay.html', import.meta.url), 'utf8')).match(/<script id="core">([\s\S]*?)<\/script>/)[1], viewer);
+vm.runInContext((await readFile(new URL('../../plugin/replay/replay.html', import.meta.url), 'utf8')).match(/<script id="core">([\s\S]*?)<\/script>/)[1], viewer);
 function journalOf(name, list) {
   const indexer = viewer.journalIndexer(name);
   for (const record of list) indexer.feed(JSON.stringify(record));

@@ -1,6 +1,6 @@
 import type { PluginOptions } from 'claude-code'
 
-// `agents` is the Deck pane (live activity, agents, processes, commands).
+// `agents` is the Monitor pane (live activity, agents, processes, commands).
 export const FEATURES = ['progress', 'agents', 'filetree', 'diff', 'cctop', 'watchdog', 'notify', 'record', 'railmap'] as const
 export type Feature = (typeof FEATURES)[number]
 
@@ -54,8 +54,8 @@ export function isFeature(name: string): name is Feature {
   return (FEATURES as readonly string[]).includes(name)
 }
 
-// The Deck pane is opened by the band and the panes' commands whenever any of these is on.
-export const hasDeck = (s: Switches) => s.agents || s.filetree || s.cctop || s.railmap
+// The Monitor pane is opened by the band and the panes' commands whenever any of these is on.
+export const hasMonitor = (s: Switches) => s.agents || s.filetree || s.cctop || s.railmap
 
 // What the shared collector has to watch for the enabled features.
 export function needs(s: Switches) {

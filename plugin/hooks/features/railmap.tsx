@@ -1,7 +1,7 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
-import type { DeckRail, RailStatusPhase } from '../../types'
+import type { MonitorRail, RailStatusPhase } from '../../types'
 import { railCheck, statusPathOf } from '../core/rail'
 import { railView } from '../core/railgraph'
 import type { GroupView } from '../core/railgraph'
@@ -11,10 +11,10 @@ import type { Switches } from '../core/switches'
 import { BACKDROP } from '../core/timeline'
 import { kit } from './kit'
 
-const rail = atom({ plugin: 'agentdeck', key: 'rail' } as const, {} as DeckRail)
+const rail = atom({ plugin: 'definitive-monitor', key: 'rail' } as const, {} as MonitorRail)
 
 const PX_PER_CELL = 7.8
-const HOW_FOUND: Record<NonNullable<DeckRail['source']>, string> = {
+const HOW_FOUND: Record<NonNullable<MonitorRail['source']>, string> = {
   command: 'named with /railmap',
   do: 'the plan of the do command',
   skill: 'the plan of the do skill',
@@ -49,7 +49,7 @@ export async function railLabel($: EngineInterface): Promise<string> {
   return `Railmap ${view.counts.done + view.counts.skipped}/${view.total}`
 }
 
-// The Railmap tab of the Deck pane: the run graph of the plan being executed, as a metro map, with live progress.
+// The Railmap tab of the Monitor pane: the run graph of the plan being executed, as a metro map, with live progress.
 export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Switches) {
   const ui = $.ui.resolve(e)
   const { Box, Text } = ui

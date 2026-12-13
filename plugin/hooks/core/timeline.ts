@@ -1,9 +1,9 @@
 // The activity timeline: an animated SVG for the desktop, a strip of colored cells for the terminal.
-import type { DeckAgent, DeckOp, DeckPlan, Phase } from '../../types'
+import type { MonitorAgent, MonitorOp, MonitorPlan, Phase } from '../../types'
 import { MAIN } from './state'
 import { clip, fmtAge, KIND_COLOR, modelColor, PHASE_COLOR, shortModel } from './style'
 
-export type Lane = { id: string; name: string; agent: DeckAgent; ops: readonly DeckOp[] }
+export type Lane = { id: string; name: string; agent: MonitorAgent; ops: readonly MonitorOp[] }
 
 // How much the drawings move: everything, the quiet pulses and slides only, or not at all.
 export type Motion = 'off' | 'subtle' | 'full'
@@ -12,7 +12,7 @@ export type Hud = {
   phase: Phase
   title: string
   detail: string
-  plan: DeckPlan
+  plan: MonitorPlan
   counters: string
   // The pieces the compact card lays out on its own.
   label: string
@@ -300,7 +300,7 @@ function lanesSvg(lanes: readonly Lane[], now: number, windowMs: number, x0: num
   return out.join('')
 }
 
-function planSvg(plan: DeckPlan, phase: Phase, x0: number, x1: number, y: number, now: number, motion: Motion): string {
+function planSvg(plan: MonitorPlan, phase: Phase, x0: number, x1: number, y: number, now: number, motion: Motion): string {
   const items = plan.items
   const done = items.filter(i => i.status === 'completed').length
   const current = items.find(i => i.status === 'in_progress')

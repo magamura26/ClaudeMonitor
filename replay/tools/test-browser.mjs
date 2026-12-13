@@ -32,7 +32,7 @@ async function seek(offset) {
 }
 let temporary;
 try {
-  await page.goto(new URL('../replay.html',import.meta.url).href);
+  await page.goto(new URL('../../plugin/replay/replay.html',import.meta.url).href);
   assert.equal(await page.locator('#welcome').isVisible(),true);
   await load('sample.log',sample);
   assert.match(await page.locator('#notice').textContent(),/96 records/);

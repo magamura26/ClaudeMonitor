@@ -1,6 +1,6 @@
 import type { EngineInterface, TurnCompleteInput } from 'claude-code'
 
-import type { DeckTask } from '../../types'
+import type { MonitorTask } from '../../types'
 import type { Switches } from '../core/switches'
 
 async function send($: EngineInterface, text: string) {
@@ -22,7 +22,7 @@ export async function notifyTurn($: EngineInterface, s: Switches, e: TurnComplet
 const isFinished = (status: string) => /^(completed|failed|killed|done|stopped)$/i.test(status)
 
 // Background tasks that left the list, or reached a final status, since the last check.
-export async function notifyTasks($: EngineInterface, before: readonly DeckTask[], now: readonly DeckTask[]) {
+export async function notifyTasks($: EngineInterface, before: readonly MonitorTask[], now: readonly MonitorTask[]) {
   for (const task of before) {
     if (isFinished(task.status)) continue
     const after = now.find(t => t.id === task.id)

@@ -1,13 +1,13 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { DeckAgent } from '../../types'
+import type { MonitorAgent } from '../../types'
 import { isCommand } from '../core/ops'
 import { MAIN } from '../core/state'
 import type { Switches } from '../core/switches'
 
-const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
-const alerts = atom({ plugin: 'agentdeck', key: 'alerts' } as const, {} as Record<string, string>)
+const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const alerts = atom({ plugin: 'definitive-monitor', key: 'alerts' } as const, {} as Record<string, string>)
 
 // Per agent: the last call signature and how many times in a row it came.
 const repeats = new Map<string, { sig: string; count: number }>()
@@ -23,7 +23,7 @@ function signature(tool: string, input: Record<string, unknown>): string {
   return `${tool}:${JSON.stringify(fields.map(k => [k, input[k]]))}`
 }
 
-function label(id: string, agent: DeckAgent | undefined): string {
+function label(id: string, agent: MonitorAgent | undefined): string {
   if (id === MAIN) return 'Main loop'
   return agent?.description ? `${agent.type} "${agent.description}"` : `Agent ${id.slice(0, 6)}`
 }
@@ -77,7 +77,7 @@ const CALL_CAP_MS = 10 * 60_000
 const WAITS_ELSEWHERE = new Set(['Agent', 'Task', 'AskUserQuestion', 'ExitPlanMode'])
 
 // The tool a loop is waiting on; undefined while the model has the turn, a call's input being written included.
-function callOf(agent: DeckAgent): string | undefined {
+function callOf(agent: MonitorAgent): string | undefined {
   if (agent.phase !== 'tool' || agent.currentTool === undefined || agent.currentTool.endsWith(' · composing')) return undefined
   return agent.currentTool.split(' · ')[0]
 }

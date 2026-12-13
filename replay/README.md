@@ -2,7 +2,7 @@
 
 A standalone viewer for Claude-Monitor session logs. Replay the monitor state, model conversation, and engine events on one timeline.
 
-Double-click `replay.html` in a modern Edge, Chrome, or Firefox browser, then drop a recording onto the page or choose **Open recording**. Try `samples/session_sample.log` first. The viewer is a single HTML file: it needs no server, installation, or internet connection. Recordings stay on your device.
+Double-click [`replay.html`](../plugin/replay/replay.html), shipped inside the plugin, in a modern Edge, Chrome, or Firefox browser, then drop a recording onto the page or choose **Open recording**. Try `samples/session_sample.log` first. The viewer is a single HTML file: it needs no server, installation, or internet connection. Recordings stay on your device.
 
 ## Record a session
 

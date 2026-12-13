@@ -16,20 +16,20 @@ function bottom(on: On) {
   return writes
 }
 
-test('/deck status lists every switch with its state', { options: { ...ALL_ON, cctop: false } }, async $ => {
-  const ran = await $.command.run({ command: 'deck', args: 'status' } as never)
+test('/monitor status lists every switch with its state', { options: { ...ALL_ON, cctop: false } }, async $ => {
+  const ran = await $.command.run({ command: 'monitor', args: 'status' } as never)
   expect(ran.text).toContain('on   filetree')
   expect(ran.text).toContain('off  cctop')
   expect(ran.text).toContain('density: compact')
 })
 
-test('/deck says diff is ignored without filetree', { options: { ...ALL_ON, filetree: false } }, async $ => {
-  const ran = await $.command.run({ command: 'deck', args: 'status' } as never)
+test('/monitor says diff is ignored without filetree', { options: { ...ALL_ON, filetree: false } }, async $ => {
+  const ran = await $.command.run({ command: 'monitor', args: 'status' } as never)
   expect(ran.text).toMatch(/off\s+filetree/)
 })
 
-test('/deck rejects an unknown feature', { options: ALL_ON }, async $ => {
-  const ran = await $.command.run({ command: 'deck', args: 'nope on' } as never)
+test('/monitor rejects an unknown feature', { options: ALL_ON }, async $ => {
+  const ran = await $.command.run({ command: 'monitor', args: 'nope on' } as never)
   expect(ran.text).toContain('Unknown feature "nope"')
 })
 
@@ -70,8 +70,20 @@ test('a refused command does not stop session.start or the clock', { options: AL
   const before = reads
   await clock.advance(3_000)
   expect(reads).toBeGreaterThan(before)
-  expect(registered).toContain('deck')
-  expect(registered).toContain('deckusage')
+  expect(registered).toContain('monitor')
+  expect(registered).toContain('monitorusage')
   expect(registered).not.toContain('usage')
   expect(toast).toContain('/crew')
+})
+
+test('/replay opens the bundled viewer and says where it is', { options: ALL_ON }, async ($, on) => {
+  const ran: string[] = []
+  on('env.get', () => ({ value: 'Windows_NT' }) as never)
+  on('process.run', (_$, e) => {
+    ran.push(e.argv.join(' '))
+    return { value: { exitCode: 1, stdout: '', stderr: '' } } as never
+  })
+  const out = await $.command.run({ command: 'replay', args: '' } as never)
+  expect(out.text).toContain('/replay/replay.html')
+  expect(ran[0]).toMatch(/^explorer\.exe .*\\replay\\replay\.html$/)
 })

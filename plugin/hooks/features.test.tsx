@@ -13,7 +13,7 @@ import { classifyTurn } from './core/stats'
 import { svgSize } from './features/kit'
 import { shareBar, sharesSvg } from './features/usage'
 import { planBar } from './features/progress'
-import type { DeckAgent, DeckOp } from '../types'
+import type { MonitorAgent, MonitorOp } from '../types'
 
 const ALL_ON = { progress: true, agents: true, filetree: true, diff: true, cctop: true, watchdog: true, notify: true }
 const SURFACES = ['terminal', 'desktop'] as const
@@ -31,7 +31,7 @@ const HUD = {
   stats: [{ label: 'tokens', value: '1k' }],
 }
 
-const agent = (patch: Partial<DeckAgent> = {}): DeckAgent => ({
+const agent = (patch: Partial<MonitorAgent> = {}): MonitorAgent => ({
   type: 'main',
   description: '',
   status: 'running',
@@ -48,8 +48,8 @@ const agent = (patch: Partial<DeckAgent> = {}): DeckAgent => ({
 function pane() {
   return {
     component: 'Pane',
-    requestId: 'deck',
-    props: { title: 'Deck', isFocused: true, bodyColumns: 90, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    requestId: 'monitor',
+    props: { title: 'Monitor', isFocused: true, bodyColumns: 90, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
   } as const
 }
 
@@ -104,7 +104,7 @@ test('planBar, strip and spark draw to width', () => {
   expect(b.done + b.current + b.left).toHaveLength(8)
   expect(b.done).toBe('━━')
   expect(planBar(0, 0, 6).left).toBe('──────')
-  const op: DeckOp = { id: 'o', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'ls', startedAt: 30_000, status: 'running' }
+  const op: MonitorOp = { id: 'o', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'ls', startedAt: 30_000, status: 'running' }
   const cells = strip([{ id: 'main', name: 'main', agent: agent(), ops: [op] }], 60_000, 30)
   expect(cells).toHaveLength(30)
   expect(cells[cells.length - 1]!.glyph).toBe('█')
@@ -113,7 +113,7 @@ test('planBar, strip and spark draw to width', () => {
 })
 
 test('bandSvg is one animated svg and stays under the element limit with many ops', () => {
-  const ops: DeckOp[] = Array.from({ length: 300 }, (_, i) => ({ id: `o${i}`, agentId: 'main', tool: 'Read', kind: 'read', label: `f${i}.ts`, startedAt: i * 200, endedAt: i * 200 + 150, status: 'ok' }))
+  const ops: MonitorOp[] = Array.from({ length: 300 }, (_, i) => ({ id: `o${i}`, agentId: 'main', tool: 'Read', kind: 'read', label: `f${i}.ts`, startedAt: i * 200, endedAt: i * 200 + 150, status: 'ok' }))
   const svg = bandSvg(HUD, [{ id: 'main', name: 'main', agent: agent(), ops }], 60_000, 900)
   expect(svg.startsWith('<svg')).toBe(true)
   expect(svg).toContain('<animate')
@@ -177,7 +177,7 @@ test('Files tab shows the session diff of a changed file', { options: ALL_ON }, 
   disk = 'one\nTWO\n'
 
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
     await ui.press({ key: 'tab:files' })
     await ui.press({ key: 'a:/p/a.txt' })
     const code = await ui.find({ type: 'Code' })
@@ -189,7 +189,7 @@ test('Files tab shows the session diff of a changed file', { options: ALL_ON }, 
   }
 })
 
-test('Deck tabs show live work, agents, background processes and commands', { options: ALL_ON }, async ($, on) => {
+test('Monitor tabs show live work, agents, background processes and commands', { options: ALL_ON }, async ($, on) => {
   answerTools(on, tool => (tool === 'Bash' ? { stdout: '', stderr: '', interrupted: false, backgroundTaskId: 'bg1' } : {}))
   await $.turn.start({ text: 'go', turnId: 't1' } as never)
   await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'Look around', status: 'completed' }, { content: 'Fix the tabs', status: 'in_progress' }] } as never)
@@ -197,7 +197,7 @@ test('Deck tabs show live work, agents, background processes and commands', { op
   await $.tool.call({ tool: 'Bash', command: 'npm run dev', run_in_background: true } as never)
 
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
     await ui.press({ key: 'tab:live' })
     expect(await ui.find({ type: 'Text', text: /Fix the tabs/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /a\.ts/ })).toBeDefined()
@@ -229,7 +229,7 @@ test('activity band shows while a turn runs and hides on Hide', { options: ALL_O
   await $.tool.call({ tool: 'TodoWrite', todos: [{ content: 'a', activeForm: 'Doing a', status: 'completed' }, { content: 'b', activeForm: 'Doing b', status: 'in_progress' }] } as never)
 
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...band() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...band() } as never)
     expect(await ui.find({ key: 'bar' })).toBeDefined()
     if (surface === 'desktop') expect(await ui.find({ type: 'Svg' })).toBeDefined()
     else expect(await ui.find({ type: 'Text', text: /1\/2/ })).toBeDefined()
@@ -261,13 +261,13 @@ test('every tab and the band draw at 110 and 144 columns', { options: ALL_ON }, 
   for (const columns of [110, 144]) {
     for (const surface of SURFACES) {
       const target = pane()
-      const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...target, props: { ...target.props, bodyColumns: columns - 30 } } as never)
+      const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...target, props: { ...target.props, bodyColumns: columns - 30 } } as never)
       for (const tab of ['live', 'agents', 'procs', 'cmds', 'files', 'top', 'usage']) {
         await ui.press({ key: `tab:${tab}` })
         expect(await ui.drawn()).toBeDefined()
       }
       await ui.unmount()
-      const b = await $.ui.mount({ plugin: 'agentdeck', surface, ...band(columns) } as never)
+      const b = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...band(columns) } as never)
       expect(await b.find({ key: 'bar' })).toBeDefined()
       await b.unmount()
     }
@@ -296,7 +296,7 @@ test('FrameDiff gives a keyframe, then only what changed, then nothing', () => {
   const st = { turn: { isRunning: true, startedAt: 0, spawned: 0, finished: 0 }, agents: { main: agent() }, ops: [], plan: { items: [] }, tasks: [], usage: { rateLimits: [] } }
   expect(d.frame(st, 1000, 'Thinking')?.key).toBe(true)
   expect(d.frame(st, 2000, 'Thinking')).toBe(undefined)
-  const op: DeckOp = { id: 'o1', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'ls', startedAt: 2500, status: 'running' }
+  const op: MonitorOp = { id: 'o1', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'ls', startedAt: 2500, status: 'running' }
   const f = d.frame({ ...st, ops: [op] }, 3000, '$ ls')
   expect(f?.key).toBe(undefined)
   expect(f?.ops).toEqual([op])
@@ -369,7 +369,7 @@ test('Usage tab adds up calls by tool and turns by activity', { options: ALL_ON 
   await $.tool.call({ tool: 'Edit', file_path: '/p/b.ts', old_string: 'a', new_string: 'b' } as never)
   await $.turn.complete({ answer: 'done', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
     await ui.press({ key: 'tab:usage' })
     expect(await ui.find({ type: 'Text', text: 'Edit' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'coding' })).toBeDefined()
@@ -381,7 +381,7 @@ for (const tabStyle of ['underline', 'boxed'] as const) {
   test(`tabs work in the ${tabStyle} style`, { options: { ...ALL_ON, tabStyle } }, async ($, on) => {
     answerTools(on)
     for (const surface of SURFACES) {
-      const ui = await $.ui.mount({ plugin: 'agentdeck', surface, ...pane() } as never)
+      const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
       await ui.press({ key: 'tab:cmds' })
       expect(await ui.find({ type: 'Text', text: 'No commands run yet.' })).toBeDefined()
       await ui.unmount()
@@ -523,9 +523,9 @@ test('session log without Definitive Claude Monitor itself has no frames', { opt
 })
 
 test('the log tells its own doing from the session and reads git and prompts', async () => {
-  expect(isOwnEvent('command.register', { name: 'deck' })).toBe(true)
+  expect(isOwnEvent('command.register', { name: 'monitor' })).toBe(true)
   expect(isOwnEvent('command.register', { name: 'review' })).toBe(false)
-  expect(isOwnEvent('ui.press', { plugin: 'agentdeck', element: 'tab:top' })).toBe(true)
+  expect(isOwnEvent('ui.press', { plugin: 'definitive-monitor', element: 'tab:top' })).toBe(true)
   expect(isOwnEvent('ui.toast', { text: 'Definitive Claude Monitor: Main loop made the same Read call 3 times in a row.' })).toBe(true)
   expect(isOwnEvent('ui.toast', { text: 'Copied' })).toBe(false)
   expect(isOwnEvent('tool.call', { tool: 'Read' })).toBe(false)
@@ -543,7 +543,7 @@ test('animations carry on across redraws, follow the phase, and stop when motion
   expect(loopAt(10_500, 2)).toBe('-0.5s')
   expect(onceAt(10_400, 10_000, 1)).toBe('-0.4s')
   expect(onceAt(11_500, 10_000, 1)).toBe(undefined)
-  const lane = (patch: Partial<DeckAgent> = {}, ops: DeckOp[] = []) => ({ id: 'main', name: 'main', agent: agent(patch), ops })
+  const lane = (patch: Partial<MonitorAgent> = {}, ops: MonitorOp[] = []) => ({ id: 'main', name: 'main', agent: agent(patch), ops })
   const still = bandSvg(HUD, [lane()], 60_000, 900, 64, 60_000, 'off')
   expect(still).not.toContain('<animate')
   const full = bandSvg(HUD, [lane()], 60_000, 900)
@@ -551,7 +551,7 @@ test('animations carry on across redraws, follow the phase, and stop when motion
   expect(bandSvg({ ...HUD, phase: 'thinking' }, [lane()], 60_000, 900)).toContain('rotate(-34')
   expect(bandSvg(HUD, [lane()], 60_000, 900, 64, 60_000, 'subtle')).not.toContain('type="rotate"')
   // A call that ended 300ms ago flashes; a failed one shakes too. One that ended long ago does neither.
-  const ended: DeckOp = { id: 'e', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'x', startedAt: 50_000, endedAt: 59_700, status: 'error' }
+  const ended: MonitorOp = { id: 'e', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'x', startedAt: 50_000, endedAt: 59_700, status: 'error' }
   const flashed = cardSvg(HUD, [lane({}, [ended])], 60_000, 420)
   expect(flashed).toContain('begin="-0.3s" fill="freeze"')
   expect(flashed).toContain('type="translate" values="0 0;-2.5 0')
@@ -566,7 +566,7 @@ test('animations carry on across redraws, follow the phase, and stop when motion
 
 test('a drawing stays the same string until what it shows changes, and counts the time by itself', () => {
   const now = 1_763_100_000_000
-  const op: DeckOp = { id: 'o1', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'npm test', startedAt: now - 4_000, status: 'running' }
+  const op: MonitorOp = { id: 'o1', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'npm test', startedAt: now - 4_000, status: 'running' }
   const st = { turn: { isRunning: true, startedAt: now - 12_300, spawned: 0, finished: 0, steps: 3 }, agents: { main: agent({ startedAt: now - 12_300, spans: [{ phase: 'tool', t0: now - 4_000 }] }) }, ops: [op], plan: { items: [] }, tasks: [] }
   const hud = buildLive(st, now).hud
   expect(hud.since).toBe(now - 12_300)

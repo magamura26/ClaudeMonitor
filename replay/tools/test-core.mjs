@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const html = await readFile(new URL('../replay.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../../plugin/replay/replay.html', import.meta.url), 'utf8');
 const script = html.match(/<script id="core">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script, 'DOM-free core script exists');
 const context = vm.createContext({ URL });

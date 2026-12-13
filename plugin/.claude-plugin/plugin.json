@@ -1,12 +1,13 @@
 {
-  "name": "agentdeck",
+  "name": "definitive-monitor",
   "displayName": "Definitive Claude Monitor",
-  "version": "0.9.2",
+  "version": "1.0.0",
   "description": "Definitive Claude Monitor: an animated activity band above the prompt and a Definitive Claude Monitor pane with live work, agents, background processes, shell commands, files, a resource view and the run graph of the plan being executed, each switched on or off.",
+  "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {
     "progress": { "type": "boolean", "title": "Activity band", "description": "Live activity band above the prompt while work runs.", "default": true },
-    "agents": { "type": "boolean", "title": "Definitive Claude Monitor pane", "description": "Live, Agents, Procs and Cmds tabs; /deck, /crew, /procs, /cmds.", "default": true },
+    "agents": { "type": "boolean", "title": "Definitive Claude Monitor pane", "description": "Live, Agents, Procs and Cmds tabs; /monitor, /crew, /procs, /cmds.", "default": true },
     "filetree": { "type": "boolean", "title": "Files tab", "description": "Files read, changed and searched; /files.", "default": true },
     "diff": { "type": "boolean", "title": "Diff on click", "description": "Press a changed file in the Files tab to see its session diff.", "default": true },
     "cctop": { "type": "boolean", "title": "Top tab", "description": "btop-style resource view; /cctop.", "default": true },

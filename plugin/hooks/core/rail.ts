@@ -4,14 +4,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import type { DeckRail } from '../../types'
+import type { MonitorRail } from '../../types'
 import { blockTail, deriveGraph, findBlock, graphOf, hasOpenFence, parseStatus, statusStrays } from './railgraph'
 import { append } from './recorder'
 import type { Switches } from './switches'
 
-const rail = atom({ plugin: 'agentdeck', key: 'rail' } as const, {} as DeckRail)
+const rail = atom({ plugin: 'definitive-monitor', key: 'rail' } as const, {} as MonitorRail)
 
-type Source = NonNullable<DeckRail['source']>
+type Source = NonNullable<MonitorRail['source']>
 // A plan found a stronger way replaces one found a weaker way; equal ways, the newer one.
 const RANK: Record<Source, number> = { option: 0, read: 1, status: 2, skill: 3, do: 4, command: 5 }
 // The ways the user names a plan. Only such a plan is ever written to: one that the model's tool calls
@@ -158,7 +158,7 @@ export async function railCheck($: EngineInterface, s: Switches, force = false) 
     const isSamePlan = path === seenPath && planNow === planSeen
     if (!force && isSamePlan && statusNow === statusSeen) return
 
-    const next: DeckRail = { path, source }
+    const next: MonitorRail = { path, source }
     let planAfter = planNow
     if (planNow === undefined) next.error = 'The plan file is not there.'
     else if (!force && isSamePlan && cur.path === path) {

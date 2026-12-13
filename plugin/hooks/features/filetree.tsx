@@ -1,21 +1,21 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
-import type { DeckBaseline, DeckFile } from '../../types'
+import type { MonitorBaseline, MonitorFile } from '../../types'
 import { unifiedDiff } from '../core/linediff'
 import { fmtAge, rowText } from '../core/style'
 import type { Density } from '../core/style'
 import { relPath } from '../core/tree'
 import { kit } from './kit'
 
-const files = atom({ plugin: 'agentdeck', key: 'files' } as const, {} as Record<string, DeckFile>)
-const treeFilter = atom({ plugin: 'agentdeck', key: 'treeFilter' } as const, 'all' as 'all' | 'modified')
-const baselines = atom({ plugin: 'agentdeck', key: 'baselines' } as const, {} as Record<string, DeckBaseline>)
-const diffPath = atom({ plugin: 'agentdeck', key: 'diffPath' } as const, null as string | null)
+const files = atom({ plugin: 'definitive-monitor', key: 'files' } as const, {} as Record<string, MonitorFile>)
+const treeFilter = atom({ plugin: 'definitive-monitor', key: 'treeFilter' } as const, 'all' as 'all' | 'modified')
+const baselines = atom({ plugin: 'definitive-monitor', key: 'baselines' } as const, {} as Record<string, MonitorBaseline>)
+const diffPath = atom({ plugin: 'definitive-monitor', key: 'diffPath' } as const, null as string | null)
 
-const MARK: Record<DeckFile['op'], string> = { read: 'R', write: 'M', search: 'S' }
-const FLAG: Record<DeckFile['op'], string> = { read: '○', write: '●', search: '⌕' }
-const FLAG_COLOR: Record<DeckFile['op'], string> = { read: '#60a5fa', write: '#fbbf24', search: '#22d3ee' }
+const MARK: Record<MonitorFile['op'], string> = { read: 'R', write: 'M', search: 'S' }
+const FLAG: Record<MonitorFile['op'], string> = { read: '○', write: '●', search: '⌕' }
+const FLAG_COLOR: Record<MonitorFile['op'], string> = { read: '#60a5fa', write: '#fbbf24', search: '#22d3ee' }
 const MAX_ROWS = 500
 
 let cwd = ''
@@ -25,7 +25,7 @@ export async function fileTreeStart($: EngineInterface) {
   cwd = await $.session.cwd()
 }
 
-async function sessionDiff($: EngineInterface, path: string, base: DeckBaseline | undefined): Promise<string> {
+async function sessionDiff($: EngineInterface, path: string, base: MonitorBaseline | undefined): Promise<string> {
   if (base === undefined) return 'No baseline: the file was changed before Definitive Claude Monitor loaded.'
   if (base.isTooLarge) return 'File over 512 KB when first changed: no diff kept.'
   let now = ''
@@ -37,7 +37,7 @@ async function sessionDiff($: EngineInterface, path: string, base: DeckBaseline 
   return unifiedDiff(base.isNew ? '' : (base.text ?? ''), now, relPath(path, cwd))
 }
 
-// The Files tab of the Deck pane: files read, changed and searched, a changed one's diff on press.
+// The Files tab of the Monitor pane: files read, changed and searched, a changed one's diff on press.
 export async function filesBody($: EngineInterface, e: RenderInput<'Pane'>, density: Density, hasDiff: boolean) {
   const { Box, Button, Code, Text } = $.ui.resolve(e)
   const t = rowText(e.surface, density)

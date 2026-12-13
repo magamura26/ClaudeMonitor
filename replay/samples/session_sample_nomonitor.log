@@ -1,4 +1,4 @@
-{"k":"head","seq":1,"t":1794560400000,"v":3,"plugin":"claude-monitor","ver":"0.8.0","session":"sample-checkout-rounding","cwd":"D:/projects/storefront","title":"Fix checkout total rounding","engine":"2.1.330","model":"claude-sonnet-5-5","os":"windows","options":{"self":false,"name":"cmom_[name].log"}}
+{"k":"head","seq":1,"t":1794560400000,"v":3,"plugin":"definitive-monitor","ver":"0.8.0","session":"sample-checkout-rounding","cwd":"D:/projects/storefront","title":"Fix checkout total rounding","engine":"2.1.330","model":"claude-sonnet-5-5","os":"windows","options":{"self":false,"name":"cmom_[name].log"}}
 {"k":"git","seq":2,"t":1794560400200,"branch":"main","commit":"4f1c2a9e0b7d","dirty":0}
 {"k":"in","seq":3,"t":1794560400300,"ev":"classic.PostModelSwitch","data":{"hook_event_name":"PostModelSwitch","from_model":"claude-sonnet-5-5","to_model":"claude-opus-5-5","requested_model":"claude-opus-5-5","source":"sdk"}}
 {"k":"out","seq":4,"t":1794560400300,"of":3,"ev":"classic.PostModelSwitch","dur":0}

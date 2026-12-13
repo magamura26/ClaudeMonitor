@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
-import type { DeckAgent, DeckSample, DeckUsage } from '../../types'
+import type { MonitorAgent, MonitorSample, MonitorUsage } from '../../types'
 import { svgSize } from './kit'
 import { MAIN, OWN_ENV } from '../core/state'
 import type { Switches } from '../core/switches'
@@ -9,10 +9,10 @@ import { clip, fmtAge, fmtTokens, modelColor, rowText, shortModel, totalTokens }
 import { loopAt, onceAt, steady } from '../core/timeline'
 import type { Motion } from '../core/timeline'
 
-const agents = atom({ plugin: 'agentdeck', key: 'agents' } as const, {} as Record<string, DeckAgent>)
-const usage = atom({ plugin: 'agentdeck', key: 'usage' } as const, { rateLimits: [] } as DeckUsage)
-const samples = atom({ plugin: 'agentdeck', key: 'samples' } as const, [] as DeckSample[])
-const cctopSort = atom({ plugin: 'agentdeck', key: 'cctopSort' } as const, 'tokens' as 'tokens' | 'calls')
+const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const usage = atom({ plugin: 'definitive-monitor', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
+const samples = atom({ plugin: 'definitive-monitor', key: 'samples' } as const, [] as MonitorSample[])
+const cctopSort = atom({ plugin: 'definitive-monitor', key: 'cctopSort' } as const, 'tokens' as 'tokens' | 'calls')
 
 const KEEP = 120
 const SPARK = ' ▁▂▃▄▅▆▇█'
@@ -102,7 +102,7 @@ async function measure($: EngineInterface, id: number): Promise<Measured> {
   return { cpuPct: finite(cpu), memMb: finite(rss === undefined ? undefined : rss / 1024) }
 }
 
-// Called by register's clock while the Deck pane shows the Top tab.
+// Called by register's clock while the Monitor pane shows the Top tab.
 export async function cctopTick($: EngineInterface, s: Switches, now: number) {
   if (isSampling || now - lastSampleAt < s.cctopSampleMs) return
   isSampling = true
@@ -118,7 +118,7 @@ export async function cctopTick($: EngineInterface, s: Switches, now: number) {
       lastCpu = { t: now, byPid: proc.cpuByPid }
     }
 
-    const sample: DeckSample = {
+    const sample: MonitorSample = {
       t: now,
       cpuPct,
       memMb: proc.memMb,
@@ -133,7 +133,7 @@ export async function cctopTick($: EngineInterface, s: Switches, now: number) {
 }
 
 // Per-minute rates between consecutive cumulative samples.
-function rates(list: readonly DeckSample[], pick: (s: DeckSample) => number): number[] {
+function rates(list: readonly MonitorSample[], pick: (s: MonitorSample) => number): number[] {
   const out: number[] = []
   for (let i = 1; i < list.length; i++) {
     const a = list[i - 1]!
@@ -251,7 +251,7 @@ function gaugeMotion(label: string, f: number, sw: number, fx: Fx | undefined, a
   return sweep + pulse
 }
 
-// The Top tab of the Deck pane: metric tiles and a per-agent table.
+// The Top tab of the Monitor pane: metric tiles and a per-agent table.
 export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: Switches) {
   const ui = $.ui.resolve(e)
   const { Box, Button, Text } = ui
@@ -277,7 +277,7 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
     ...u.rateLimits.map(r => ({ label: r.kind, value: `${r.percentUsed.toFixed(0)}%`, values: [] as number[], color: '#f472b6', gauge: r.percentUsed, alarm: true })),
   ]
 
-  const key = (a: DeckAgent) => (sort === 'calls' ? a.toolCalls : totalTokens(a.tokens))
+  const key = (a: MonitorAgent) => (sort === 'calls' ? a.toolCalls : totalTokens(a.tokens))
   const rows = Object.entries(known).sort(([, a], [, b]) => key(b) - key(a))
 
   // Columns in cells; the narrow pane drops model, then cache, before squeezing the name.
