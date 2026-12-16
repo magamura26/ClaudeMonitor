@@ -110,7 +110,7 @@ export type BandLayout = 'auto' | 'wide' | 'compact'
 
 declare module 'claude-code' {
   interface PluginState {
-    'definitive-monitor': {
+    'definitive-monitor-lite': {
       agents: Record<string, MonitorAgent>
       // Finished agents the person cleared from the Agents tab: kept off it until they run again.
       hiddenAgents: string[]

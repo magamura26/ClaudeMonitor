@@ -34,7 +34,7 @@ test('the Usage share bar reveals once, and a later redraw does not play it agai
   await $.tool.call({ tool: 'Read', file_path: '/p/a.ts' } as never)
   await $.turn.complete({ answer: 'done', durationMs: 1_000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   const source = async () => {
-    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...pane() } as never)
     await ui.press({ key: 'tab:usage' })
     // The share bar is the drawing whose alt names the activities.
     const bar = (await ui.findAll({ type: 'Svg' })).find(x => String(x.props.alt).includes('exploration'))
@@ -51,7 +51,7 @@ test('the Usage share bar reveals once, and a later redraw does not play it agai
 test('Clear finished keeps finished agents off the Agents tab until they run again', { options: ALL_ON }, async ($, on) => {
   let status = 'completed'
   stand(on, () => [{ id: 'a1', description: 'map the repo', type: 'Explore', status }])
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...pane() } as never)
   await ui.press({ key: 'tab:agents' })
   expect(await ui.find({ key: 'a:a1' })).toBeDefined()
   await ui.press({ key: 'clear' })
@@ -59,13 +59,13 @@ test('Clear finished keeps finished agents off the Agents tab until they run aga
   await ui.unmount()
 
   // Drawn again, elsewhere: still gone.
-  const again = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  const again = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   expect(await again.find({ key: 'a:a1' })).toBeUndefined()
   await again.unmount()
 
   // Resumed: back.
   status = 'running'
-  const resumed = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  const resumed = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   expect(await resumed.find({ key: 'a:a1' })).toBeDefined()
   await resumed.unmount()
 })
@@ -74,7 +74,7 @@ test('the Cmds tab still lists a command after hundreds of other calls', { optio
   stand(on)
   await $.tool.call({ tool: 'PowerShell', command: 'Get-ChildItem first' } as never)
   for (let i = 0; i < 305; i++) await $.tool.call({ tool: 'Read', file_path: `/p/f${i}.ts` } as never)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...pane() } as never)
   await ui.press({ key: 'tab:cmds' })
   expect(await ui.find({ type: 'Text', text: /Get-ChildItem first/ })).toBeDefined()
   await ui.unmount()
@@ -83,7 +83,7 @@ test('the Cmds tab still lists a command after hundreds of other calls', { optio
 test('a narrow desktop band stays the wide row, led by only a hide icon', { options: ALL_ON }, async ($, on) => {
   stand(on)
   await $.turn.start({ text: 'go', turnId: 't1' } as never)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...band(70) } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...band(70) } as never)
   // The wide row is 64 px tall; the compact card is the pane's alone.
   expect((await ui.find({ type: 'Svg' }))?.props.height).toBe(64)
   expect(await ui.find({ key: 'layout' })).toBeUndefined()
@@ -100,7 +100,7 @@ test('a narrow desktop band stays the wide row, led by only a hide icon', { opti
 test('the pane still switches between the compact card and the wide row', { options: ALL_ON }, async ($, on) => {
   stand(on)
   await $.turn.start({ text: 'go', turnId: 't1' } as never)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...pane() } as never)
   const height = async () => Number((await ui.find({ type: 'Svg' }))?.props.height)
   await ui.press({ key: 'lay:compact' })
   const compact = await height()

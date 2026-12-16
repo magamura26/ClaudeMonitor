@@ -1,6 +1,8 @@
-# Definitive Claude Monitor
+# Definitive Claude Monitor Lite
 
-Shows what a Claude session is doing while it does it, and replays the session afterwards. An activity band sits above the prompt; a pane holds the tabs Live, Agents, Procs, Cmds, Files, Top, Usage and Railmap. Each part has its own on/off option.
+Shows what a Claude session is doing while it does it. An activity band sits above the prompt; a pane holds the tabs Live, Agents, Procs, Cmds, Files, Top, Usage and Railmap. Each part has its own on/off option.
+
+Lite only watches. It logs nothing, runs no programs and sends nothing anywhere. The full version, with session recording, an offline replay viewer and live CPU and memory, is at https://github.com/magamura26/ClaudeMonitor.
 
 ## Pane
 
@@ -30,9 +32,7 @@ Every shell command of the session, with its agent. Filter for failed ones, copy
 
 ### Top
 
-Tokens and calls per minute, context, CPU, memory, and agents sorted by tokens or calls.
-
-![Top](assets/top.png)
+Tokens and calls per minute, context and rate limits, and agents sorted by tokens or calls. CPU and memory are in the full version only.
 
 ### Usage
 
@@ -42,59 +42,9 @@ Totals by activity, model, tool and agent, and the slowest calls.
 
 ### Railmap
 
-The plan as a metro map: a line per group, a station per phase, trains on the running phases.
+The plan being executed as a metro map: a line per group, a station per phase, trains on the running phases.
 
 ![Railmap](assets/railmap.png)
-
-## Replay viewer
-
-### Overview
-
-Playback controls, per-agent timeline, monitor panel and engine events.
-
-![Overview](assets/replay.webp)
-
-### Conversation
-
-Messages, tool calls and tool results up to the playhead.
-
-![Conversation](assets/replay-conversation.png)
-
-### Graph
-
-Which agent touched which file.
-
-![Graph](assets/replay-graph.png)
-
-### Waterfall
-
-One turn: each model request and its tool calls on a time axis.
-
-![Waterfall](assets/replay-waterfall.png)
-
-### Tokens
-
-Context sent and output tokens per request.
-
-![Tokens](assets/replay-tokens.png)
-
-### Time
-
-Where the time went, per agent and per tool.
-
-![Time](assets/replay-time.png)
-
-### 3D
-
-The whole session: agents as lanes, tool calls as boxes.
-
-![3D](assets/replay-3d.png)
-
-### HTTP
-
-Every HTTP call with status, size and duration. Export as CSV or JSON.
-
-![HTTP](assets/replay-http.png)
 
 ## Commands
 
@@ -105,31 +55,36 @@ Every HTTP call with status, size and duration. Export as CSV or JSON.
 | `/procs` | Background shells, monitors, agents, crons |
 | `/cmds` | Every shell command this session |
 | `/files` | Files read, changed and searched |
-| `/cctop` | Tokens, calls, CPU, memory |
+| `/cctop` | Tokens, calls, context, rate limits |
 | `/monitorusage` | Usage by activity, model, tool and agent |
 | `/railmap [plan.md \| auto]` | Run graph of the implementation plan being executed |
-| `/replay` | Replay viewer in the default browser |
-
-## Record and replay
-
-1. Run `/monitor record on`, or set the `record` option. It is off by default.
-2. Logs go to `~/.claude/claude-monitor/session_<name>.log` (`%USERPROFILE%\.claude\claude-monitor\` on Windows). The `recordDir` and `recordName` options change the folder and name.
-3. Run `/replay` and drop the log on the page. The viewer is one offline HTML file, `replay/replay.html`.
 
 ## Railmap
 
-The tab draws the `yaml` block of a plan whose first line is `# run-graph v1`, and reads progress from `<plan name>.status.json` beside it. With `railGenerate` on (default), a plan you name that has no block gets one appended, made from its group headers. Nothing else in the file changes.
+The tab draws the `yaml` block of a plan whose first line is `# run-graph v1`, and reads progress from `<plan name>.status.json` beside it. With `railGenerate` on (default), a plan you named (with a `do` command, `/railmap` or the `railPlan` option) that has no block gets one appended, made from its group headers. Nothing else in the file changes, and a plan the model only points at is never written.
 
-## What it reads, runs and writes
+## What each hook does
 
-The plugin sends nothing over the network. Everything stays on the machine.
+Every hook watches and passes the event on unchanged. None answers a permission check, changes a request or a reply, or adds or changes a tool call.
 
-- **Watches:** session events, including prompts, model replies, tool calls and HTTP calls, to draw the views.
-- **Reads:** files the session touches (for diffs), the plan and its status file.
-- **Runs:** `git` (status and diff of the session folder); `powershell` on Windows or `ps`/`sh` elsewhere (CPU and memory for the Top tab, appending to the log); `explorer.exe`, `open` or `xdg-open` for `/replay`.
-- **Writes:** the session log and its `.journal.jsonl` when recording is on; the run-graph block described above; its own settings when you run `/monitor <feature> on|off`.
+| Hook | What it reads | What it changes |
+|---|---|---|
+| `tool.call` | Tool name, input and result, for the Live, Agents, Cmds and Files tabs and the watchdog | Nothing |
+| `turn.start`, `turn.complete` | Start and end of each turn; the finished turn's token usage | Nothing |
+| `session.measure` | Context use and rate limits | Nothing |
+| `classic.Stop` | The engine's list of background tasks and scheduled crons, for the Procs tab | Nothing |
+| `prompt.submit` | A typed `do` command, to find the plan the Railmap shows | Nothing |
+| `session.start` | Registers the commands above and starts a one-second clock for redraws | Nothing |
+| `command.run` | Its own commands only | Nothing |
+| `ui.render` | Draws the pane and the band | Nothing |
 
-**A session log is sensitive.** It holds prompts, replies, tool input and output, and whole HTTP request bodies. Values of headers, URL parameters, settings and environment variables with credential-like names are replaced with `[redacted]`. Secrets written inside prompts, files or command output are not detected. Read a log before you share it.
+## What it reads, writes and sets
+
+- **Reads:** files the session reads and edits (for the Files tab diff), the plan and its status file (Railmap). Nothing read is sent anywhere.
+- **Writes:** only the run-graph block at the end of a plan you named, as described above.
+- **Sets:** its own on/off options, when you run `/monitor <feature> on|off`.
+- **Notifications:** `ui.notify` (an engine call) when long work finishes, and for watchdog alerts if `watchdogNotify` is on.
+- **Runs:** no programs. **Network:** none.
 
 ## License
 

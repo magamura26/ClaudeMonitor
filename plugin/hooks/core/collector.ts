@@ -5,10 +5,8 @@ import type { MonitorAgent, MonitorBaseline, MonitorFile, MonitorOp, MonitorPlan
 import { notifyTasks, notifyTurn } from '../features/notify'
 import { watchCall } from '../features/watchdog'
 import { BASELINE_MAX_FILE, hasBaseline, keepBaseline } from './baseline'
-import { markGitDirty } from './gitfiles'
 import { classify, isCommand, planAfter } from './ops'
 import { railCall, railCares } from './rail'
-import { recordStep, recordTurnEnd } from './recorder'
 import { statsCall, statsStop, statsTurnEnd, statsTurnStart } from './stats'
 import { MAIN } from './state'
 import { needs } from './switches'
@@ -16,14 +14,14 @@ import type { Switches } from './switches'
 
 type FileHit = { path: string; op: MonitorFile['op'] }
 
-const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
-const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
-const files = atom({ plugin: 'definitive-monitor', key: 'files' } as const, {} as Record<string, MonitorFile>)
-const usage = atom({ plugin: 'definitive-monitor', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
-const plan = atom({ plugin: 'definitive-monitor', key: 'plan' } as const, { items: [] } as MonitorPlan)
-const turn = atom({ plugin: 'definitive-monitor', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
-const tasks = atom({ plugin: 'definitive-monitor', key: 'tasks' } as const, [] as MonitorTask[])
-const bandHidden = atom({ plugin: 'definitive-monitor', key: 'bandHidden' } as const, false)
+const agents = atom({ plugin: 'definitive-monitor-lite', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor-lite', key: 'ops' } as const, [] as MonitorOp[])
+const files = atom({ plugin: 'definitive-monitor-lite', key: 'files' } as const, {} as Record<string, MonitorFile>)
+const usage = atom({ plugin: 'definitive-monitor-lite', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
+const plan = atom({ plugin: 'definitive-monitor-lite', key: 'plan' } as const, { items: [] } as MonitorPlan)
+const turn = atom({ plugin: 'definitive-monitor-lite', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
+const tasks = atom({ plugin: 'definitive-monitor-lite', key: 'tasks' } as const, [] as MonitorTask[])
+const bandHidden = atom({ plugin: 'definitive-monitor-lite', key: 'bandHidden' } as const, false)
 
 const FILE_TOOLS: Record<string, { op: MonitorFile['op']; field: string }> = {
   Read: { op: 'read', field: 'file_path' },
@@ -138,7 +136,7 @@ export function collect(on: On, s: Switches) {
       const isSpawn = tool === 'Agent' && e.agentId === undefined
       const startedAt = await $.clock.now()
       const what = classify(tool, input)
-      const opId = String(e.tool_use_id ?? `${id}:${startedAt}`)
+      const opId = String(e.tool_use_id ?? [id, startedAt].join(':'))
 
       if (need.baselines && hit?.op === 'write') {
         try {
@@ -168,7 +166,6 @@ export function collect(on: On, s: Switches) {
       const status: MonitorOp['status'] = ran.deny !== undefined ? 'denied' : ran.isError === true ? 'error' : 'ok'
       const bg = status === 'ok' ? backgroundOf(tool, ran.result) : undefined
       // A shell command may have changed files no file tool saw: the next tick asks git.
-      if (need.files && isCommand(tool)) markGitDirty()
 
       if (need.files && hit !== undefined) {
         await update($, files, all => {
@@ -199,45 +196,6 @@ export function collect(on: On, s: Switches) {
     }).catch(($, e, next) => next(e))
   }
 
-  if (need.agents) {
-    // The model's stream: the phase changes as its thinking, text and tool calls arrive.
-    on('turn.step', async function* ($, e, next) {
-      const id = e.agentId ?? MAIN
-      const begun = await $.clock.now()
-      await setPhase($, id, 'waiting', begun, { status: 'running', model: e.model, step: e.index + 1 })
-      if (e.agentId === undefined) await update($, turn, t => ({ ...t, steps: (t.steps ?? 0) + 1 }))
-      let phase: Phase = 'waiting'
-      let touchedAt = begun
-      for await (const chunk of s.record ? recordStep($, e, next(e)) : next(e)) {
-        const now = chunk.kind === 'thinking' ? 'thinking' : chunk.kind === 'text' ? 'writing' : chunk.kind === 'tool' ? 'tool' : undefined
-        const at = await $.clock.now()
-        if (now !== undefined && now !== phase) {
-          phase = now
-          touchedAt = at
-          await setPhase($, id, now, at, chunk.kind === 'tool' ? { currentTool: `${chunk.name} · composing` } : {})
-        } else if (at - touchedAt >= TOUCH_MS) {
-          // Still streaming in the same phase: the loop is active, not stalled.
-          touchedAt = at
-          await update($, agents, patchAgent(id, at, () => ({})))
-        }
-        if (chunk.kind === 'stop' && chunk.usage !== null) {
-          const u = chunk.usage
-          await statsStop($, u.model ?? e.model, u, e.agentId === undefined)
-          await update($, agents, patchAgent(id, await $.clock.now(), a => ({
-            model: u.model ?? a.model,
-            tokens: {
-              in: a.tokens.in + u.input_tokens,
-              out: a.tokens.out + u.output_tokens,
-              cacheR: a.tokens.cacheR + u.cache_read_input_tokens,
-              cacheW: a.tokens.cacheW + u.cache_creation_input_tokens,
-            },
-          })))
-        }
-        yield chunk
-      }
-    })
-  }
-
   if (need.turns) {
     on('turn.start', async ($, e, next) => {
       const id = e.agentId ?? MAIN
@@ -258,6 +216,19 @@ export function collect(on: On, s: Switches) {
     on('turn.complete', async ($, e, next) => {
       const id = e.agentId ?? MAIN
       const now = await $.clock.now()
+      // Tokens come from the finished turn: this build does not read the model's stream.
+      if (need.agents && e.usage !== undefined) {
+        const u = e.usage
+        await statsStop($, u.model, u, e.agentId === undefined)
+        await update($, agents, patchAgent(id, now, a => ({
+          tokens: {
+            in: a.tokens.in + u.input_tokens,
+            out: a.tokens.out + u.output_tokens,
+            cacheR: a.tokens.cacheR + u.cache_read_input_tokens,
+            cacheW: a.tokens.cacheW + u.cache_creation_input_tokens,
+          },
+        })))
+      }
       await setPhase($, id, 'idle', now, { status: 'idle', currentTool: undefined, model: e.usage?.model ?? (await read($, agents))[id]?.model })
       if (e.agentId === undefined) {
         await update($, turn, t => ({ ...t, isRunning: false, endedAt: now }))
@@ -269,9 +240,7 @@ export function collect(on: On, s: Switches) {
         const description = e.agentId === undefined ? undefined : (await read($, agents))[id]?.description
         await notifyTurn($, s, e, description)
       }
-      const out = await next(e)
-      if (s.record) await recordTurnEnd($, s, e)
-      return out
+      return next(e)
     }).catch(($, e, next) => next(e))
   }
 

@@ -7,7 +7,7 @@ import { agentName, isProcRunning, opTitle, snapshot } from '../core/live'
 import type { Live } from '../core/live'
 import { planCounts } from '../core/ops'
 import { MAIN } from '../core/state'
-import { clip, fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, PHASE_COLOR, PHASE_LABEL, rowText, shortModel, spinner, totalTokens } from '../core/style'
+import { clip, fmtAge, fmtCount, KIND_COLOR, KIND_TAG, modelColor, PHASE_COLOR, PHASE_LABEL, rowText, shortModel, spinner, totalTokens } from '../core/style'
 import type { Switches } from '../core/switches'
 import { BACKDROP, pulseSvg } from '../core/timeline'
 import { cctopBody } from './cctop'
@@ -18,15 +18,15 @@ import { railBody, railLabel } from './railmap'
 
 export const MONITOR_PANE = 'monitor'
 
-const monitorTab = atom({ plugin: 'definitive-monitor', key: 'monitorTab' } as const, 'live' as MonitorTab)
-const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
-const hiddenAgents = atom({ plugin: 'definitive-monitor', key: 'hiddenAgents' } as const, [] as string[])
-const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
-const tasks = atom({ plugin: 'definitive-monitor', key: 'tasks' } as const, [] as MonitorTask[])
-const alerts = atom({ plugin: 'definitive-monitor', key: 'alerts' } as const, {} as Record<string, string>)
-const cmdFilter = atom({ plugin: 'definitive-monitor', key: 'cmdFilter' } as const, 'all' as 'all' | 'failed')
-const paneLayout = atom({ plugin: 'definitive-monitor', key: 'paneLayout' } as const, null as BandLayout | null)
-const wrapRows = atom({ plugin: 'definitive-monitor', key: 'wrapRows' } as const, false)
+const monitorTab = atom({ plugin: 'definitive-monitor-lite', key: 'monitorTab' } as const, 'live' as MonitorTab)
+const agents = atom({ plugin: 'definitive-monitor-lite', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const hiddenAgents = atom({ plugin: 'definitive-monitor-lite', key: 'hiddenAgents' } as const, [] as string[])
+const ops = atom({ plugin: 'definitive-monitor-lite', key: 'ops' } as const, [] as MonitorOp[])
+const tasks = atom({ plugin: 'definitive-monitor-lite', key: 'tasks' } as const, [] as MonitorTask[])
+const alerts = atom({ plugin: 'definitive-monitor-lite', key: 'alerts' } as const, {} as Record<string, string>)
+const cmdFilter = atom({ plugin: 'definitive-monitor-lite', key: 'cmdFilter' } as const, 'all' as 'all' | 'failed')
+const paneLayout = atom({ plugin: 'definitive-monitor-lite', key: 'paneLayout' } as const, null as BandLayout | null)
+const wrapRows = atom({ plugin: 'definitive-monitor-lite', key: 'wrapRows' } as const, false)
 
 const PX_PER_CELL = 7.8
 
@@ -302,7 +302,7 @@ export function monitorPane(on: On, s: Switches) {
                   {field('doing', clip(doing, 28), isLive ? PHASE_COLOR[phase] : undefined)}
                 </Box>
                 <Box flexDirection="row" gap={2} flexWrap="wrap">
-                  {field('tokens', a === undefined ? '—' : fmtTokens(totalTokens(a.tokens)))}
+                  {field('tokens', a === undefined ? '—' : fmtCount(totalTokens(a.tokens)))}
                   {field('calls', a === undefined ? '—' : String(a.toolCalls))}
                   {field('time', wall)}
                   {field('step', a?.step ? String(a.step) : '—')}

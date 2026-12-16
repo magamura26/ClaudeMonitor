@@ -6,10 +6,9 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { MonitorRail } from '../../types'
 import { blockTail, deriveGraph, findBlock, graphOf, hasOpenFence, parseStatus, statusStrays } from './railgraph'
-import { append } from './recorder'
 import type { Switches } from './switches'
 
-const rail = atom({ plugin: 'definitive-monitor', key: 'rail' } as const, {} as MonitorRail)
+const rail = atom({ plugin: 'definitive-monitor-lite', key: 'rail' } as const, {} as MonitorRail)
 
 type Source = NonNullable<MonitorRail['source']>
 // A plan found a stronger way replaces one found a weaker way; equal ways, the newer one.
@@ -183,8 +182,11 @@ export async function railCheck($: EngineInterface, s: Switches, force = false) 
         else if (hasOpenFence(text)) next.error = 'The plan has no run-graph block, and none was added: a code fence in the plan is not closed.'
         else if ((await fileSeen($, path)) !== planNow) return
         else {
-          // Added at the end of the file; nothing of it is rewritten.
-          await append($, path, blockTail(text, made.graph), false)
+          // Added at the end of the file; what it held is written back unchanged before it.
+          const version = (await $.fs.stat(path)).version
+          const whole = text + blockTail(text, made.graph)
+          if (version === undefined) await $.fs.write(path, whole)
+          else if (!(await $.fs.write(path, whole, { ifVersion: version })).isSet) return
           planAfter = await fileSeen($, path)
           next.graph = made.graph
           next.derived = 'added'

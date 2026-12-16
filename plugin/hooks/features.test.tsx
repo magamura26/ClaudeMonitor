@@ -4,7 +4,6 @@ import type { On } from 'claude-code'
 import { unifiedDiff } from './core/linediff'
 import { buildLive } from './core/live'
 import { classify, planAfter } from './core/ops'
-import { bodyDigest, FrameDiff, isModelUrl, isOwnEvent, journalFileName, logFileName, noteModelHost, parseGit, pendingLines, plainPrompt, recordHttp, safeBody, safeHttp, safeInput, safeUrl, STRING_MAX, toJson } from './core/recorder'
 import { activitySvg, fluid, isCompact } from './core/layout'
 import { modelColor } from './core/style'
 import { activitySig, bandSvg, cardSvg, HOLD_MS, loopAt, onceAt, pulseSvg, runs, steady, strip } from './core/timeline'
@@ -177,7 +176,7 @@ test('Files tab shows the session diff of a changed file', { options: ALL_ON }, 
   disk = 'one\nTWO\n'
 
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...pane() } as never)
     await ui.press({ key: 'tab:files' })
     await ui.press({ key: 'a:/p/a.txt' })
     const code = await ui.find({ type: 'Code' })
@@ -197,7 +196,7 @@ test('Monitor tabs show live work, agents, background processes and commands', {
   await $.tool.call({ tool: 'Bash', command: 'npm run dev', run_in_background: true } as never)
 
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...pane() } as never)
     await ui.press({ key: 'tab:live' })
     expect(await ui.find({ type: 'Text', text: /Fix the tabs/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /a\.ts/ })).toBeDefined()
@@ -229,7 +228,7 @@ test('activity band shows while a turn runs and hides on Hide', { options: ALL_O
   await $.tool.call({ tool: 'TodoWrite', todos: [{ content: 'a', activeForm: 'Doing a', status: 'completed' }, { content: 'b', activeForm: 'Doing b', status: 'in_progress' }] } as never)
 
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...band() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...band() } as never)
     expect(await ui.find({ key: 'bar' })).toBeDefined()
     if (surface === 'desktop') expect(await ui.find({ type: 'Svg' })).toBeDefined()
     else expect(await ui.find({ type: 'Text', text: /1\/2/ })).toBeDefined()
@@ -261,26 +260,17 @@ test('every tab and the band draw at 110 and 144 columns', { options: ALL_ON }, 
   for (const columns of [110, 144]) {
     for (const surface of SURFACES) {
       const target = pane()
-      const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...target, props: { ...target.props, bodyColumns: columns - 30 } } as never)
+      const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...target, props: { ...target.props, bodyColumns: columns - 30 } } as never)
       for (const tab of ['live', 'agents', 'procs', 'cmds', 'files', 'top', 'usage']) {
         await ui.press({ key: `tab:${tab}` })
         expect(await ui.drawn()).toBeDefined()
       }
       await ui.unmount()
-      const b = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...band(columns) } as never)
+      const b = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...band(columns) } as never)
       expect(await b.find({ key: 'bar' })).toBeDefined()
       await b.unmount()
     }
   }
-})
-
-test('toJson cuts long strings, drops cycles and never throws', () => {
-  const o: Record<string, unknown> = { a: 'x'.repeat(STRING_MAX + 5), f: () => 1 }
-  o.self = o
-  const j = JSON.parse(toJson(o)) as Record<string, string>
-  expect(j.a!.endsWith('…[cut 5 chars]')).toBe(true)
-  expect(j.self).toBe('[cycle]')
-  expect('f' in j).toBe(false)
 })
 
 test('elapsed time is zero before the first turn, not the time since 1970', () => {
@@ -289,55 +279,6 @@ test('elapsed time is zero before the first turn, not the time since 1970', () =
   expect(buildLive(st, now).hud.elapsed).toBe('0s')
   expect(buildLive({ ...st, turn: { ...st.turn, isRunning: true, startedAt: now - 12_000 } }, now).hud.elapsed).toBe('12s')
   expect(buildLive({ ...st, turn: { ...st.turn, startedAt: now - 60_000, endedAt: now - 30_000 } }, now).hud.elapsed).toBe('30s')
-})
-
-test('FrameDiff gives a keyframe, then only what changed, then nothing', () => {
-  const d = new FrameDiff()
-  const st = { turn: { isRunning: true, startedAt: 0, spawned: 0, finished: 0 }, agents: { main: agent() }, ops: [], plan: { items: [] }, tasks: [], usage: { rateLimits: [] } }
-  expect(d.frame(st, 1000, 'Thinking')?.key).toBe(true)
-  expect(d.frame(st, 2000, 'Thinking')).toBe(undefined)
-  const op: MonitorOp = { id: 'o1', agentId: 'main', tool: 'Bash', kind: 'bash', label: 'ls', startedAt: 2500, status: 'running' }
-  const f = d.frame({ ...st, ops: [op] }, 3000, '$ ls')
-  expect(f?.key).toBe(undefined)
-  expect(f?.ops).toEqual([op])
-  expect(f?.say).toBe('$ ls')
-  expect(f?.set).toBe(undefined)
-})
-
-test('session log appends every event as NDJSON lines', { options: { ...ALL_ON, record: true, recordDir: '/logs', recordName: 'demo' } }, async ($, on) => {
-  answerTools(on, () => 'file text')
-  const written: string[] = []
-  let created = ''
-  on('session.id', () => ({ value: 'abcdef123456' }) as never)
-  on('store.get', () => ({ value: undefined }) as never)
-  on('store.set', () => ({ value: undefined }) as never)
-  on('env.get', () => ({ value: undefined }) as never)
-  on('fs.exists', () => ({ value: false }) as never)
-  on('fs.write', ($, e) => {
-    created = e.path
-    return { value: undefined } as never
-  })
-  on('process.run', ($, e) => {
-    written.push(e.init?.stdin ?? '')
-    return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as never
-  })
-  on('session.messages', () => ({ value: [{ role: 'user', content: [{ type: 'text', text: 'hello there' }] }] }) as never)
-  await $.tool.call({ tool: 'Read', file_path: '/p/a.ts' } as never)
-  await $.turn.complete({ answer: 'done', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
-  expect(created.replace(/\\/g, '/').endsWith('/logs/session_demo.log')).toBe(true)
-  const lines = written.join('').trim().split('\n').map(l => JSON.parse(l) as { k: string; ev?: string; seq: number; data?: unknown })
-  const call = lines.find(l => l.k === 'in' && l.ev === 'tool.call')
-  expect(call).toBeDefined()
-  expect(JSON.stringify(call!.data)).toContain('/p/a.ts')
-  const out = lines.find(l => l.k === 'out' && l.ev === 'tool.call')
-  expect(JSON.stringify(out!.data)).toContain('file text')
-  expect(lines.every((l, i) => i === 0 || l.seq > lines[i - 1]!.seq)).toBe(true)
-  expect(lines.some(l => l.ev?.startsWith('fs.') || l.ev?.startsWith('process.'))).toBe(false)
-  expect(JSON.stringify(lines.find(l => l.k === 'msg'))).toContain('hello there')
-  // Frames come from engine events too, not only from the clock's interval.
-  expect(lines.some(l => l.k === 'frame')).toBe(true)
-  const times = lines.map(l => (l as unknown as { t: number }).t)
-  expect(times.every((t, i) => i === 0 || t >= times[i - 1]!)).toBe(true)
 })
 
 test('fluid drawings drop their fixed size and stretch to the slot', () => {
@@ -369,7 +310,7 @@ test('Usage tab adds up calls by tool and turns by activity', { options: ALL_ON 
   await $.tool.call({ tool: 'Edit', file_path: '/p/b.ts', old_string: 'a', new_string: 'b' } as never)
   await $.turn.complete({ answer: 'done', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...pane() } as never)
     await ui.press({ key: 'tab:usage' })
     expect(await ui.find({ type: 'Text', text: 'Edit' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'coding' })).toBeDefined()
@@ -381,162 +322,13 @@ for (const tabStyle of ['underline', 'boxed'] as const) {
   test(`tabs work in the ${tabStyle} style`, { options: { ...ALL_ON, tabStyle } }, async ($, on) => {
     answerTools(on)
     for (const surface of SURFACES) {
-      const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
+      const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...pane() } as never)
       await ui.press({ key: 'tab:cmds' })
       expect(await ui.find({ type: 'Text', text: 'No commands run yet.' })).toBeDefined()
       await ui.unmount()
     }
   })
 }
-
-// Stands beneath the recorder: the files it appends to, by path, and the working copy git reports.
-function logSink(on: On) {
-  const files: Record<string, string> = {}
-  on('session.id', () => ({ value: 'abcdef123456' }) as never)
-  on('store.get', () => ({ value: undefined }) as never)
-  on('store.set', () => ({ value: undefined }) as never)
-  on('env.get', () => ({ value: undefined }) as never)
-  on('fs.exists', () => ({ value: false }) as never)
-  on('fs.write', () => ({ value: undefined }) as never)
-  on('session.messages', () => ({ value: [] }) as never)
-  on('process.run', ($, e) => {
-    const file = e.init?.env?.CM_LOG?.replace(/\\/g, '/')
-    if (file !== undefined) files[file] = (files[file] ?? '') + (e.init?.stdin ?? '')
-    return { value: { exitCode: 0, stdout: '# branch.oid abcdef0123456789\n# branch.head main\n1 .M N... a.ts\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as never
-  })
-  const lines = (suffix: string) =>
-    Object.entries(files)
-      .filter(([f]) => f.endsWith(suffix))
-      .flatMap(([, text]) => text.trim().split('\n'))
-      .filter(Boolean)
-      .map(l => JSON.parse(l) as Record<string, unknown>)
-  return { files, lines }
-}
-
-test('an HTTP call is logged with its body whole, its hash and both request ids', async () => {
-  const body = JSON.stringify({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'x'.repeat(STRING_MAX + 10) }] })
-  let now = 5_000
-  const clock = { now: async () => (now += 40) }
-  const call = { url: 'https://api.anthropic.com/v1/messages?beta=true', init: { method: 'POST', headers: { 'X-Client-Request-Id': 'cid-1', 'x-stainless-retry-count': '1' }, body } }
-  const before = pendingLines().length
-  await recordHttp({ clock } as never, call, async () => ({ value: { status: 200, ok: true, headers: { 'request-id': 'req_42' }, text: '', isStreaming: true } }))
-  await recordHttp({ clock } as never, call, async () => Promise.reject(new Error('ECONNRESET'))).catch(() => undefined)
-  const lines = pendingLines().slice(before).map(l => JSON.parse(l) as Record<string, unknown>)
-  expect(lines.map(l => l.k)).toEqual(['in', 'out', 'http', 'in', 'err', 'http'])
-  const sent = lines[0] as { seq: number; data: { init: { body: string } } }
-  expect(sent.data.init.body).toBe(body)
-  const http = lines[2]!
-  expect(http.of).toBe(sent.seq)
-  expect(http.id).toBe('req_42')
-  expect(http.cid).toBe('cid-1')
-  expect(http.retry).toBe(1)
-  expect(http.status).toBe(200)
-  expect(http.stream).toBe(true)
-  expect(http.model).toBe('claude-opus-5-5')
-  expect(http.chars).toBe(body.length)
-  expect(http.bytes).toBe(body.length)
-  expect(http.sha256).toBe((await bodyDigest(body)).sha256)
-  expect(String(http.sha256)).toMatch(/^[0-9a-f]{64}$/)
-  expect(lines[5]!.error).toContain('ECONNRESET')
-  expect(lines[5]!.status).toBe(undefined)
-})
-
-test('credentials never reach the log: headers, auth handle, URL, environment, and non-model bodies', async () => {
-  const KEY = 'sk-live-0123456789abcdef'
-  const model = { url: 'https://api.anthropic.com/v1/messages?beta=true', init: { method: 'POST', auth: 'sess_0123456789abcdef', headers: { Authorization: `Bearer ${KEY}`, 'X-Api-Key': KEY, Cookie: `sid=${KEY}`, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'my token is fine here' }], metadata: { api_key: 'kept: a model body is logged as sent' } }) } }
-  const safe = safeHttp(model) as typeof model
-  expect(JSON.stringify(safe)).not.toContain(KEY)
-  expect(safe.init.auth).toBe('[redacted]')
-  expect(safe.init.headers.Authorization).toBe('[redacted]')
-  expect(safe.init.headers['anthropic-version']).toBe('2023-06-01')
-  expect(safe.init.body).toBe(model.init.body)
-
-  // Anything else (a token exchange) loses the credential fields of its body, and of its reply.
-  const exchange = { url: `https://auth.example.com/oauth/token?client_secret=${KEY}&state=1`, init: { method: 'POST', body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: KEY, scope: 'read' }) } }
-  const before = pendingLines().length
-  await recordHttp({ clock: { now: async () => 7_000 } } as never, exchange, async () => ({ value: { status: 200, ok: true, headers: { 'Set-Cookie': `s=${KEY}`, 'anthropic-ratelimit-tokens-remaining': '900' }, text: JSON.stringify({ access_token: KEY, expires_in: 3600 }) } }))
-  const written = pendingLines().slice(before)
-  expect(written.join('\n')).not.toContain(KEY)
-  const lines = written.map(l => JSON.parse(l) as Record<string, unknown>)
-  expect(JSON.stringify(lines[0])).toContain('"grant_type\\":\\"refresh_token\\"')
-  expect(JSON.stringify(lines[1])).toContain('"anthropic-ratelimit-tokens-remaining":"900"')
-  expect(JSON.stringify(lines[1])).toContain('expires_in')
-  expect(lines[2]!.redacted).toBe(true)
-  expect(lines[2]!.url).toBe('https://auth.example.com/oauth/token?client_secret=[redacted]&state=1')
-  // The hash is still of what was really sent.
-  expect(lines[2]!.sha256).toBe((await bodyDigest(exchange.init.body)).sha256)
-
-  // Only a known model host with the endpoint as its path keeps its body: a look-alike URL does not.
-  expect(isModelUrl('https://api.anthropic.com/v1/messages?beta=true')).toBe(true)
-  expect(isModelUrl('https://api.anthropic.com/v1/messages/count_tokens')).toBe(true)
-  for (const fake of ['https://evil.example/v1/messages', 'https://auth.example.com/oauth/token?next=/v1/messages', 'https://auth.example.com/oauth/token#/v1/messages', 'https://api.anthropic.com.evil.example/v1/messages', 'https://user@api.anthropic.com/v1/messages', 'https://api.anthropic.com/v1/messages/../../oauth/token']) {
-    expect(isModelUrl(fake)).toBe(false)
-    expect(JSON.stringify(safeHttp({ url: fake, init: { body: JSON.stringify({ refresh_token: KEY }) } }))).not.toContain(KEY)
-  }
-  // A proxy the session is pointed at is a model host; its other paths are not model requests.
-  expect(isModelUrl('http://localhost:8080/anthropic/v1/messages')).toBe(false)
-  noteModelHost('http://localhost:8080/anthropic')
-  expect(isModelUrl('http://localhost:8080/anthropic/v1/messages?beta=true')).toBe(true)
-  expect(isModelUrl('http://localhost:8080/admin/keys')).toBe(false)
-  expect(safeUrl(`https://bob:${KEY}@x.test/a`)).toBe('https://[redacted]@x.test/a')
-  expect(safeUrl(`https://bob:p@ss@${KEY}@x.test/a?b=c@d`)).toBe('https://[redacted]@x.test/a?b=c@d')
-  expect(safeUrl('https://x.test/a@b')).toBe('https://x.test/a@b')
-
-  expect(safeUrl('https://x.test/a?key=abc&q=1')).toBe('https://x.test/a?key=[redacted]&q=1')
-  expect(safeBody('client_id=1&client_secret=abc&code=xyz')).toBe('client_id=1&client_secret=[redacted]&code=xyz')
-  expect(safeInput('process.run', { argv: ['node'], init: { env: { GITHUB_TOKEN: KEY, PATH: '/bin' } } })).toEqual({ argv: ['node'], init: { env: { GITHUB_TOKEN: '[redacted]', PATH: '/bin' } } })
-  expect(safeInput('env.set', { name: 'OPENAI_API_KEY', value: KEY })).toEqual({ name: 'OPENAI_API_KEY', value: '[redacted]' })
-  expect(safeInput('env.set', { name: 'EDITOR', value: 'vim' })).toEqual({ name: 'EDITOR', value: 'vim' })
-  expect(safeInput('tool.call', { tool: 'Read' })).toEqual({ tool: 'Read' })
-})
-
-test('session log writes a journal line per turn, beside the log', { options: { ...ALL_ON, record: true, recordDir: '/logs2', recordName: 'cmom_[name].log' } }, async ($, on) => {
-  answerTools(on)
-  const sink = logSink(on)
-  await $.turn.start({ text: '<system-reminder>noise</system-reminder>\nfix the login bug', turnId: 't1' } as never)
-  await $.tool.call({ tool: 'Edit', file_path: '/p/login.ts', old_string: 'a', new_string: 'b' } as never)
-  await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
-  await $.turn.complete({ answer: 'Fixed the login bug.', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
-
-  const log = sink.lines('/logs2/cmom_abcdef12.log')
-  expect(log.some(l => l.k === 'in' && l.ev === 'tool.call')).toBe(true)
-  // The monitor's own child processes (the appends, git) are never in the log.
-  expect(log.some(l => String(l.ev).startsWith('process.'))).toBe(false)
-  const journal = sink.lines('/logs2/cmom_abcdef12.journal.jsonl')
-  expect(journal).toHaveLength(1)
-  expect(journal[0]!.prompt).toBe('fix the login bug')
-  expect(journal[0]!.answer).toBe('Fixed the login bug.')
-  expect(journal[0]!.files).toEqual(['/p/login.ts'])
-  expect(journal[0]!.cmds).toEqual(['npm test'])
-  expect(journal[0]!.log).toBe('cmom_abcdef12.log')
-})
-
-test('session log without Definitive Claude Monitor itself has no frames', { options: { ...ALL_ON, record: true, recordSelf: false, recordDir: '/logs3', recordName: 'quiet' } }, async ($, on) => {
-  answerTools(on)
-  const sink = logSink(on)
-  await $.turn.start({ text: 'go', turnId: 't1' } as never)
-  await $.tool.call({ tool: 'Read', file_path: '/p/a.ts' } as never)
-  await $.turn.complete({ answer: 'done', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
-  const log = sink.lines('/logs3/session_quiet.log')
-  expect(log.some(l => l.k === 'in' && l.ev === 'tool.call')).toBe(true)
-  expect(log.some(l => l.k === 'frame')).toBe(false)
-})
-
-test('the log tells its own doing from the session and reads git and prompts', async () => {
-  expect(isOwnEvent('command.register', { name: 'monitor' })).toBe(true)
-  expect(isOwnEvent('command.register', { name: 'review' })).toBe(false)
-  expect(isOwnEvent('ui.press', { plugin: 'definitive-monitor', element: 'tab:top' })).toBe(true)
-  expect(isOwnEvent('ui.toast', { text: 'Definitive Claude Monitor: Main loop made the same Read call 3 times in a row.' })).toBe(true)
-  expect(isOwnEvent('ui.toast', { text: 'Copied' })).toBe(false)
-  expect(isOwnEvent('tool.call', { tool: 'Read' })).toBe(false)
-  expect(parseGit('# branch.oid 0123456789abcdef0123\n# branch.head feature/x\n1 .M N... a.ts\n? new.ts\n')).toEqual({ branch: 'feature/x', commit: '0123456789ab', dirty: 2 })
-  expect(plainPrompt('<system-reminder>a\nb</system-reminder>\n\nfix it')).toBe('fix it')
-  expect(plainPrompt('<system-reminder>only</system-reminder>')).toBe('<system-reminder>only</system-reminder>')
-  expect(journalFileName('/l/cmom_x.log')).toBe('/l/cmom_x.journal.jsonl')
-  expect(await bodyDigest('abc')).toEqual({ bytes: 3, sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' })
-  expect((await bodyDigest('é')).bytes).toBe(2)
-  expect(JSON.parse(toJson({ a: 'x'.repeat(STRING_MAX + 5) }, Number.POSITIVE_INFINITY)).a).toHaveLength(STRING_MAX + 5)
-})
 
 test('animations carry on across redraws, follow the phase, and stop when motion is off', () => {
   // Half a second into a 2s loop: the animation begins as if it had been running that long.
@@ -623,11 +415,4 @@ test('gauges sweep from where they stood, and shares draw as one bar', () => {
   expect(bar).toContain('#fbbf24')
   expect(bar).toContain('#34d399')
   expect(svgSize(bar)).toEqual({ width: 400, height: 12 })
-})
-
-test('logFileName fills a [name] pattern with the session name', () => {
-  expect(logFileName('', 'my session')).toBe('session_my-session.log')
-  expect(logFileName('cmom_[name].log', 'thisSession')).toBe('cmom_thisSession.log')
-  expect(logFileName('cmom_[name]', 'fix bug #2')).toBe('cmom_fix-bug-2.log')
-  expect(logFileName('cmom', 'x')).toBe('session_cmom.log')
 })

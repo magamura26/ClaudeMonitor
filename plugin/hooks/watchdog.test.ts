@@ -47,8 +47,8 @@ test('a loop waiting on its subagent is not stalled; a silent model is', CLOCKED
 
   release()
   await call
-  // Back from the call, nothing more comes: the model has gone silent.
-  await clock.advance(6 * MIN)
+  // Back from the call, nothing more comes: the model has gone silent past the 15 minutes a long reply may take.
+  await clock.advance(16 * MIN)
   expect(toasts.join('\n')).toContain('Main loop has shown no activity')
 })
 

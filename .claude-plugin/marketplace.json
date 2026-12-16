@@ -3,9 +3,9 @@
   "owner": { "name": "dprezzz" },
   "plugins": [
     {
-      "name": "definitive-monitor",
+      "name": "definitive-monitor-lite",
       "source": "./plugin",
-      "description": "Live activity band and pane for a Claude session, with optional session recording and an offline replay viewer."
+      "description": "Live activity band and pane for a Claude session. Watches only: logs nothing, runs no programs."
     }
   ]
 }

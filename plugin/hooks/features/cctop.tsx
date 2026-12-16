@@ -3,103 +3,27 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { MonitorAgent, MonitorSample, MonitorUsage } from '../../types'
 import { svgSize } from './kit'
-import { MAIN, OWN_ENV } from '../core/state'
+import { MAIN } from '../core/state'
 import type { Switches } from '../core/switches'
-import { clip, fmtAge, fmtTokens, modelColor, rowText, shortModel, totalTokens } from '../core/style'
+import { clip, fmtAge, fmtCount, modelColor, rowText, shortModel, totalTokens } from '../core/style'
 import { loopAt, onceAt, steady } from '../core/timeline'
 import type { Motion } from '../core/timeline'
 
-const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
-const usage = atom({ plugin: 'definitive-monitor', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
-const samples = atom({ plugin: 'definitive-monitor', key: 'samples' } as const, [] as MonitorSample[])
-const cctopSort = atom({ plugin: 'definitive-monitor', key: 'cctopSort' } as const, 'tokens' as 'tokens' | 'calls')
+const agents = atom({ plugin: 'definitive-monitor-lite', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const usage = atom({ plugin: 'definitive-monitor-lite', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
+const samples = atom({ plugin: 'definitive-monitor-lite', key: 'samples' } as const, [] as MonitorSample[])
+const cctopSort = atom({ plugin: 'definitive-monitor-lite', key: 'cctopSort' } as const, 'tokens' as 'tokens' | 'calls')
 
 const KEEP = 120
 const SPARK = ' ▁▂▃▄▅▆▇█'
 
-// The Claude process: found once, as the parent of a child the plugin runs.
-let pid: number | undefined
-let isWindows = false
 let lastSampleAt = 0
-let lastCpu: { t: number; byPid: ReadonlyMap<number, number> } | undefined
 let isSampling = false
-
-export async function cctopStart($: EngineInterface) {
-  isWindows = (await $.env.get('OS')) === 'Windows_NT'
-}
 
 export function spark(values: readonly number[], width: number): string {
   const tail = values.slice(-width)
   const max = Math.max(...tail, 0)
   return tail.map(v => SPARK[max === 0 ? 0 : Math.round((v / max) * (SPARK.length - 1))]).join('').padStart(width, ' ')
-}
-
-async function findPid($: EngineInterface): Promise<number | undefined> {
-  const argv = isWindows
-    ? ['powershell', '-NoProfile', '-Command', '(Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId']
-    : ['sh', '-c', 'ps -o ppid= -p $$']
-  const ran = await $.process.run(argv, { timeoutMs: 10_000, env: OWN_ENV })
-  const n = Number(ran.stdout.trim())
-  return Number.isInteger(n) && n > 0 ? n : undefined
-}
-
-type Measured = { cpuByPid?: ReadonlyMap<number, number>; cpuPct?: number; memMb?: number; hostPct?: number }
-
-const finite = (n: number | undefined) => (n !== undefined && Number.isFinite(n) ? n : undefined)
-// A field of the sampler's output; an empty one (a figure Windows does not give out) is no figure, not 0.
-const field = (text: string | undefined) => (text === undefined || text.trim() === '' ? undefined : finite(Number(text)))
-
-// One Windows sample: CPU seconds per process, the working set in MB and the host's CPU %, the sampler itself left out.
-export type WinSample = { cpu: Map<number, number>; memMb?: number; hostPct?: number }
-
-// Reads the sampler's lines: `self <pid>`, then `p <pid> <cpu s> <bytes>` per process, then `load <pct>`.
-export function parseWinSample(stdout: string): WinSample {
-  let self: number | undefined
-  let hostPct: number | undefined
-  const rows: { pid: number; cpu?: number; mem?: number }[] = []
-  for (const line of stdout.split(/\r?\n/)) {
-    // Split on single spaces, so an empty field keeps its place.
-    const [tag, ...rest] = line.trim().split(' ')
-    if (tag === 'self') self = field(rest[0])
-    else if (tag === 'load') hostPct = field(rest[0])
-    else if (tag === 'p') {
-      const pid = field(rest[0])
-      if (pid !== undefined) rows.push({ pid, cpu: field(rest[1]), mem: field(rest[2]) })
-    }
-  }
-  const mine = rows.filter(r => r.pid !== self)
-  const cpu = new Map(mine.flatMap(r => (r.cpu === undefined ? [] : [[r.pid, r.cpu] as const])))
-  const mems = mine.flatMap(r => (r.mem === undefined ? [] : [r.mem]))
-  return { cpu, memMb: mems.length === 0 ? undefined : mems.reduce((n, m) => n + m, 0) / 1_048_576, hostPct }
-}
-
-// CPU % between two samples, from each process's own CPU seconds: one that exited takes nothing away,
-// one that started in between counts whole. No figure before the second sample.
-export function cpuPercent(prev: ReadonlyMap<number, number> | undefined, cur: ReadonlyMap<number, number>, dtMs: number): number | undefined {
-  if (prev === undefined || dtMs <= 0) return undefined
-  let seconds = 0
-  for (const [pid, s] of cur) seconds += Math.max(0, s - (prev.get(pid) ?? 0))
-  return (seconds / (dtMs / 1000)) * 100
-}
-
-// Windows: CPU seconds per process (Claude and its child shells) to be turned into a % between samples, working set MB, host CPU %.
-// The sampler is itself a child of Claude: it names its own pid so its figures stay out.
-// POSIX: ps gives the CPU % itself and resident KB.
-async function measure($: EngineInterface, id: number): Promise<Measured> {
-  if (isWindows) {
-    const script = [
-      `$ids = @(${id}) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=${id}" | ForEach-Object { $_.ProcessId })`,
-      '"self $PID"',
-      'Get-Process -Id $ids -ErrorAction SilentlyContinue | ForEach-Object { "p $($_.Id) $($_.CPU) $($_.WorkingSet64)" }',
-      '"load $((Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average)"',
-    ].join('; ')
-    const ran = await $.process.run(['powershell', '-NoProfile', '-Command', script], { timeoutMs: 10_000, env: OWN_ENV })
-    const sample = parseWinSample(ran.stdout)
-    return { cpuByPid: sample.cpu, memMb: sample.memMb, hostPct: sample.hostPct }
-  }
-  const ran = await $.process.run(['ps', '-o', '%cpu=,rss=', '-p', String(id)], { timeoutMs: 10_000, env: OWN_ENV })
-  const [cpu, rss] = ran.stdout.trim().split(/\s+/).map(Number)
-  return { cpuPct: finite(cpu), memMb: finite(rss === undefined ? undefined : rss / 1024) }
 }
 
 // Called by register's clock while the Monitor pane shows the Top tab.
@@ -108,21 +32,9 @@ export async function cctopTick($: EngineInterface, s: Switches, now: number) {
   isSampling = true
   lastSampleAt = now
   try {
-    pid ??= await findPid($)
     const all = Object.values(await read($, agents))
-    const proc: Measured = pid === undefined ? {} : await measure($, pid)
-
-    let cpuPct = proc.cpuPct
-    if (proc.cpuByPid !== undefined) {
-      cpuPct = cpuPercent(lastCpu?.byPid, proc.cpuByPid, now - (lastCpu?.t ?? now))
-      lastCpu = { t: now, byPid: proc.cpuByPid }
-    }
-
     const sample: MonitorSample = {
       t: now,
-      cpuPct,
-      memMb: proc.memMb,
-      hostPct: proc.hostPct,
       tokens: all.reduce((n, a) => n + totalTokens(a.tokens), 0),
       tools: all.reduce((n, a) => n + a.toolCalls, 0),
     }
@@ -265,15 +177,12 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
   const last = list[list.length - 1]
   const tokRate = rates(list, x => x.tokens)
   const callRate = rates(list, x => x.tools)
-  const lastOf = (v: readonly number[]) => (v.length === 0 ? '-' : fmtTokens(Math.round(v[v.length - 1]!)))
+  const lastOf = (v: readonly number[]) => (v.length === 0 ? '-' : fmtCount(Math.round(v[v.length - 1]!)))
 
   const tiles: Tile[] = [
     { label: 'tokens / min', value: lastOf(tokRate), values: tokRate, color: '#d97757' },
     { label: 'calls / min', value: lastOf(callRate), values: callRate, color: '#34d399' },
     { label: 'context', value: u.contextPct === undefined ? '-' : `${u.contextPct.toFixed(0)}%`, values: [], color: '#a78bfa', gauge: u.contextPct ?? 0, alarm: true },
-    { label: 'claude cpu', value: last?.cpuPct === undefined ? '-' : `${last.cpuPct.toFixed(0)}%`, values: list.map(x => x.cpuPct ?? 0), color: '#60a5fa' },
-    { label: 'claude mem', value: last?.memMb === undefined ? '-' : `${last.memMb.toFixed(0)} MB`, values: list.map(x => x.memMb ?? 0), color: '#22d3ee' },
-    { label: 'host cpu', value: last?.hostPct === undefined ? '-' : `${last.hostPct.toFixed(0)}%`, values: list.map(x => x.hostPct ?? 0), color: '#fbbf24' },
     ...u.rateLimits.map(r => ({ label: r.kind, value: `${r.percentUsed.toFixed(0)}%`, values: [] as number[], color: '#f472b6', gauge: r.percentUsed, alarm: true })),
   ]
 
@@ -361,8 +270,8 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
                 </Text>
               </Box>
               {showModel && cell('m', C.model, shortModel(a.model) || '—', { color: mc })}
-              {cell('i', C.in, fmtTokens(a.tokens.in), { right: true })}
-              {cell('o', C.out, fmtTokens(a.tokens.out), { right: true })}
+              {cell('i', C.in, fmtCount(a.tokens.in), { right: true })}
+              {cell('o', C.out, fmtCount(a.tokens.out), { right: true })}
               {showCache && cell('c', C.cache, `${hit.toFixed(0)}%`, { right: true, dim: hit === 0 })}
               {cell('k', C.calls, String(a.toolCalls), { right: true })}
               {cell('w', C.wall, fmtAge((isLive ? (last?.t ?? a.lastActivityAt) : a.lastActivityAt) - a.startedAt), { right: true, dim: !isLive })}
@@ -373,17 +282,14 @@ export async function cctopBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
           <Box key="tf" flexDirection="row" gap={1} paddingX={1} backgroundColor={isGraphic ? '#1e2430' : undefined}>
             {cell('f:n', nameW + 2, `total · ${rows.length}`, { dim: true, bold: true })}
             {showModel && cell('f:m', C.model, '', {})}
-            {cell('f:i', C.in, fmtTokens(totals.in), { right: true, bold: true })}
-            {cell('f:o', C.out, fmtTokens(totals.out), { right: true, bold: true })}
+            {cell('f:i', C.in, fmtCount(totals.in), { right: true, bold: true })}
+            {cell('f:o', C.out, fmtCount(totals.out), { right: true, bold: true })}
             {showCache && cell('f:c', C.cache, '', {})}
             {cell('f:k', C.calls, String(totals.calls), { right: true, bold: true })}
             {cell('f:w', C.wall, '', {})}
           </Box>
         )}
       </Box>
-      <Text dimColor {...t}>
-        CPU and memory are for the Claude process and its child shells; subagents share that process.
-      </Text>
     </Box>
   )
 }
