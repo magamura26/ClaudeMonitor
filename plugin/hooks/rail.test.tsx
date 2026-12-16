@@ -330,9 +330,9 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
 
 test('a plan with only prose is drawn from its group headers, and the file is never written', { options: ALL_ON }, async ($, on) => {
   const d = disk(on, { '/p/plans/old.md': PROSE })
+  on('prompt.submit', ($, e) => ({ text: e.text }) as never)
   const ran = await $.command.run({ command: 'railmap', args: '/p/plans/old.md' } as never)
   expect(ran.text).toContain('4 groups')
-  on('prompt.submit', ($, e) => ({ text: e.text }) as never)
   await $.prompt.submit({ text: '/do plans/old.md' } as never)
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(5_000)
