@@ -8,10 +8,10 @@ import type { Density } from '../core/style'
 import { relPath } from '../core/tree'
 import { kit } from './kit'
 
-const files = atom({ plugin: 'definitive-monitor', key: 'files' } as const, {} as Record<string, MonitorFile>)
-const treeFilter = atom({ plugin: 'definitive-monitor', key: 'treeFilter' } as const, 'all' as 'all' | 'modified')
-const baselines = atom({ plugin: 'definitive-monitor', key: 'baselines' } as const, {} as Record<string, MonitorBaseline>)
-const diffPath = atom({ plugin: 'definitive-monitor', key: 'diffPath' } as const, null as string | null)
+const files = atom({ plugin: 'definitive-monitor-lite', key: 'files' } as const, {} as Record<string, MonitorFile>)
+const treeFilter = atom({ plugin: 'definitive-monitor-lite', key: 'treeFilter' } as const, 'all' as 'all' | 'modified')
+const baselines = atom({ plugin: 'definitive-monitor-lite', key: 'baselines' } as const, {} as Record<string, MonitorBaseline>)
+const diffPath = atom({ plugin: 'definitive-monitor-lite', key: 'diffPath' } as const, null as string | null)
 
 const MARK: Record<MonitorFile['op'], string> = { read: 'R', write: 'M', search: 'S' }
 const FLAG: Record<MonitorFile['op'], string> = { read: '○', write: '●', search: '⌕' }

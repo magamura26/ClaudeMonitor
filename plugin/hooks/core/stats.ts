@@ -4,7 +4,7 @@ import type { EngineInterface, ModelUsage } from 'claude-code'
 
 import type { MonitorStats, OpKind } from '../../types'
 
-const stats = atom({ plugin: 'definitive-monitor', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as MonitorStats)
+const stats = atom({ plugin: 'definitive-monitor-lite', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as MonitorStats)
 
 // What a main turn was mostly about, read off the kinds of work it did (CodeBurn-style categories).
 export type Activity = 'delegation' | 'debugging' | 'coding' | 'testing' | 'research' | 'exploration' | 'planning' | 'shell' | 'conversation'

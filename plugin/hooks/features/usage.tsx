@@ -5,17 +5,17 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 import type { MonitorAgent, MonitorOp, MonitorStats, MonitorUsage } from '../../types'
 import { agentName } from '../core/live'
 import { MAIN } from '../core/state'
-import { fmtAge, fmtTokens, KIND_COLOR, KIND_TAG, modelColor, rowText, shortModel, totalTokens } from '../core/style'
+import { fmtAge, fmtCount, KIND_COLOR, KIND_TAG, modelColor, rowText, shortModel, totalTokens } from '../core/style'
 import type { Switches } from '../core/switches'
 import { gaugeStates, tilesSvg, tween, tweenState, TWEEN_S } from './cctop'
 import type { Fx, Tile } from './cctop'
 import { loopAt, steady } from '../core/timeline'
 import { kit, svgSize } from './kit'
 
-const stats = atom({ plugin: 'definitive-monitor', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as MonitorStats)
-const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
-const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
-const usage = atom({ plugin: 'definitive-monitor', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
+const stats = atom({ plugin: 'definitive-monitor-lite', key: 'stats' } as const, { byTool: {}, byModel: {}, byActivity: {}, turns: 0 } as MonitorStats)
+const agents = atom({ plugin: 'definitive-monitor-lite', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor-lite', key: 'ops' } as const, [] as MonitorOp[])
+const usage = atom({ plugin: 'definitive-monitor-lite', key: 'usage' } as const, { rateLimits: [] } as MonitorUsage)
 
 export const ACTIVITY_COLOR: Record<string, string> = {
   coding: '#fbbf24',
@@ -91,8 +91,8 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
   const turnMs = acts.reduce((n, x) => n + x.ms, 0)
 
   const tiles: Tile[] = [
-    { label: 'tokens', value: fmtTokens(tokens), values: [], color: '#d97757' },
-    { label: 'output', value: fmtTokens(out), values: [], color: '#a78bfa' },
+    { label: 'tokens', value: fmtCount(tokens), values: [], color: '#d97757' },
+    { label: 'output', value: fmtCount(out), values: [], color: '#a78bfa' },
     { label: 'cache hit', value: pct(cacheR, input), values: [], color: '#34d399', gauge: input === 0 ? 0 : (cacheR / input) * 100 },
     { label: 'tool calls', value: String(calls), values: [], color: '#60a5fa' },
     { label: 'errors', value: pct(errors, calls), values: [], color: '#f87171', gauge: calls === 0 ? 0 : (errors / calls) * 100, alarm: true },
@@ -146,7 +146,7 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
           cells: {
             a: { text: x.a, color: ACTIVITY_COLOR[x.a], bold: true },
             turns: { text: String(x.turns) },
-            tok: { text: fmtTokens(x.tokens) },
+            tok: { text: fmtCount(x.tokens) },
             time: { text: fmtAge(x.ms), dim: true },
             share: { text: shareBar(x.tokens || x.turns, tokens || st.turns, bar), color: ACTIVITY_COLOR[x.a] },
           },
@@ -170,8 +170,8 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
           cells: {
             m: { text: shortModel(x.m) || x.m, color: modelColor(x.m), bold: true },
             steps: { text: String(x.steps) },
-            in: { text: fmtTokens(x.in + x.cacheR + x.cacheW) },
-            out: { text: fmtTokens(x.out) },
+            in: { text: fmtCount(x.in + x.cacheR + x.cacheW) },
+            out: { text: fmtCount(x.out) },
             hit: { text: pct(x.cacheR, x.in + x.cacheR + x.cacheW), dim: true },
             share: { text: shareBar(x.total, tokens, bar), color: modelColor(x.m) },
           },
@@ -217,7 +217,7 @@ export async function usageBody($: EngineInterface, e: RenderInput<'Pane'>, s: S
           cells: {
             name: { text: agentName(id, a), bold: id === MAIN },
             model: { text: shortModel(a.model) || '—', color: modelColor(a.model) },
-            tok: { text: fmtTokens(totalTokens(a.tokens)) },
+            tok: { text: fmtCount(totalTokens(a.tokens)) },
             calls: { text: String(a.toolCalls) },
           },
         })),

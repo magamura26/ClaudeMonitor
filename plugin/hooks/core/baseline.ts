@@ -4,7 +4,7 @@ import type { EngineInterface } from 'claude-code'
 
 import type { MonitorBaseline } from '../../types'
 
-const baselines = atom({ plugin: 'definitive-monitor', key: 'baselines' } as const, {} as Record<string, MonitorBaseline>)
+const baselines = atom({ plugin: 'definitive-monitor-lite', key: 'baselines' } as const, {} as Record<string, MonitorBaseline>)
 
 export const BASELINE_MAX_FILE = 512 * 1024
 const BASELINE_MAX_TOTAL = 20 * 1024 * 1024

@@ -59,7 +59,7 @@ export function totalTokens(t: Tokens): number {
   return t.in + t.out + t.cacheR + t.cacheW
 }
 
-export function fmtTokens(n: number): string {
+export function fmtCount(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`
   return String(n)

@@ -75,15 +75,3 @@ test('a refused command does not stop session.start or the clock', { options: AL
   expect(registered).not.toContain('usage')
   expect(toast).toContain('/crew')
 })
-
-test('/replay opens the bundled viewer and says where it is', { options: ALL_ON }, async ($, on) => {
-  const ran: string[] = []
-  on('env.get', () => ({ value: 'Windows_NT' }) as never)
-  on('process.run', (_$, e) => {
-    ran.push(e.argv.join(' '))
-    return { value: { exitCode: 1, stdout: '', stderr: '' } } as never
-  })
-  const out = await $.command.run({ command: 'replay', args: '' } as never)
-  expect(out.text).toContain('/replay/replay.html')
-  expect(ran[0]).toMatch(/^explorer\.exe .*\\replay\\replay\.html$/)
-})

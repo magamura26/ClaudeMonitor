@@ -2,7 +2,6 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { planInText, doArgs } from './core/rail'
-import { FrameDiff } from './core/recorder'
 import { blockLines, blockTail, deriveGraph, findBlock, graphOf, parseStatus, railView } from './core/railgraph'
 import { railSvg, railText } from './core/railmap'
 
@@ -241,7 +240,7 @@ const pane = () =>
     props: { title: 'Monitor', isFocused: true, bodyColumns: 90, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
   }) as const
 
-// A disk under the plugin: files by path, each with the time it was last written; appends go through process.run.
+// A disk under the plugin: files by path, each with the time it was last written, which is also its version.
 function disk(on: On, files: Record<string, string>) {
   const clock = mock.clock(on, { now: 60_000 })
   const mtime: Record<string, number> = Object.fromEntries(Object.keys(files).map(k => [k, 1]))
@@ -263,21 +262,22 @@ function disk(on: On, files: Record<string, string>) {
     stats++
     const text = files[at(e.path)]
     if (text === undefined) throw new Error('ENOENT')
-    return { value: { kind: 'file', size: text.length, mtimeMs: mtime[at(e.path)], isLink: false } } as never
+    return { value: { kind: 'file', size: text.length, mtimeMs: mtime[at(e.path)], isLink: false, version: mtime[at(e.path)] } } as never
   })
   on('fs.read', ($, e) => {
     const text = files[at(e.path)]
     if (text === undefined) throw new Error('ENOENT')
     return { value: text } as never
   })
-  on('process.run', ($, e) => {
-    const path = at(String(e.init?.env?.CM_LOG ?? ''))
-    if (path !== '') {
-      appended.push({ path, text: e.init?.stdin ?? '' })
-      files[path] = (files[path] ?? '') + (e.init?.stdin ?? '')
-      mtime[path] = (mtime[path] ?? 0) + 1
-    }
-    return { value: { exitCode: path === '' ? 1 : 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as never
+  // A write that names a version lands only while the file still stands at it.
+  on('fs.write', ($, e) => {
+    const path = at(e.path)
+    const old = files[path] ?? ''
+    if (e.ifVersion !== undefined && e.ifVersion !== (mtime[path] ?? 0)) return { value: { isSet: false, version: mtime[path] ?? 0 } } as never
+    appended.push({ path, text: e.text.startsWith(old) ? e.text.slice(old.length) : e.text })
+    files[path] = e.text
+    mtime[path] = (mtime[path] ?? 0) + 1
+    return { value: e.ifVersion === undefined ? undefined : { isSet: true, version: mtime[path] } } as never
   })
   const write = (path: string, text: string) => {
     files[path] = text
@@ -291,7 +291,7 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
   const ran = await $.command.run({ command: 'railmap', args: 'plans/build.md' } as never)
   expect(ran.text).toContain('7 groups')
   for (const surface of SURFACES) {
-    const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface, ...pane() } as never)
+    const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface, ...pane() } as never)
     await ui.press({ key: 'tab:rail' })
     expect(await ui.find({ type: 'Text', text: /written no status yet \(build\.status\.json\)/ })).toBeDefined()
     expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(7)
@@ -309,7 +309,7 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
   d.write('/p/plans/build.status.json', JSON.stringify({ plan: 'build.md', updated: new Date(50_000).toISOString(), phases: { '1': { group: 'A', state: 'done', started: new Date(10_000).toISOString(), ended: new Date(40_000).toISOString(), commit: 'a1b2c3d' }, '2': { group: 'A', state: 'running', started: new Date(40_000).toISOString() } } }))
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(3_000)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...pane() } as never)
   expect(await ui.find({ key: 'tab:rail' })).toMatchObject({ props: { label: 'Railmap 1/12' } })
   expect(await ui.find({ type: 'Text', text: /written no status yet/ })).toBeUndefined()
   // The done phase carries its commit and how long it took; the running one how long it has run.
@@ -321,7 +321,7 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
   // A status caught half written leaves the last good one in place, and says so.
   d.write('/p/plans/build.status.json', '{"plan": "build.md", "phases": {"1": {"sta')
   await d.clock.advance(3_000)
-  const half = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  const half = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   expect(await half.find({ type: 'Text', text: /status file was skipped/ })).toBeDefined()
   expect(await half.find({ type: 'Text', text: /a1b2c3d/ })).toBeDefined()
   await half.unmount()
@@ -340,7 +340,7 @@ test('a plan with only prose gets its block added at the end, once, and nothing 
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(5_000)
   expect(d.appended.length).toBe(1)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /one was made from its group headers and added/ })).toBeDefined()
   await ui.unmount()
@@ -352,7 +352,7 @@ test('with railGenerate off a prose-only plan is reported and not touched', { op
   expect(ran.text).toContain('switched off')
   expect(d.appended.length).toBe(0)
   expect(d.files['/p/plans/old.md']).toBe(PROSE)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /switched off \(the railGenerate option\)/ })).toBeDefined()
   expect(await ui.find({ type: 'Svg' })).toBeUndefined()
@@ -375,7 +375,7 @@ test('the session finds its plan: a do command names it, a plan it only reads is
   // Read by the session: shown from its prose, the file not written.
   await $.tool.call({ tool: 'Read', file_path: '/p/plans/old.md' } as never)
   expect(d.appended.length).toBe(0)
-  let ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  let ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /read from its group headers/ })).toBeDefined()
   expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(4)
@@ -383,7 +383,7 @@ test('the session finds its plan: a do command names it, a plan it only reads is
   // Run with a do command: that plan takes over, and a plan read afterwards does not replace it.
   await $.prompt.submit({ text: '/do plans/build.md' } as never)
   await $.tool.call({ tool: 'Read', file_path: '/p/plans/old.md' } as never)
-  ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(7)
   expect(await ui.find({ type: 'Text', text: /the plan of the do command/ })).toBeDefined()
   await ui.unmount()
@@ -398,7 +398,7 @@ test('only a plan the user named is written: one the model points at is drawn an
   await $.tool.call({ tool: 'Write', file_path: '/p/plans/old.status.json', content: '{"phases": {}}' } as never)
   expect(d.appended.length).toBe(0)
   expect(d.files['/p/plans/old.md']).toBe(PROSE)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /the plan of the do skill/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /read from its group headers/ })).toBeDefined()
@@ -418,7 +418,7 @@ test('the railPlan option names the plan when the session has pointed at none', 
   const d = disk(on, { '/p/plans/build.md': PLAN })
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(3_000)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'terminal', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
   expect(await ui.find({ type: 'Text', text: /the railPlan option/ })).toBeDefined()
   expect((await ui.findAll({ type: 'Box' })).filter(b => String(b.key).startsWith('rg:')).length).toBe(7)
@@ -430,22 +430,9 @@ test('with the railmap switch off there is no tab and no plan is looked for', { 
   await $.tool.call({ tool: 'Read', file_path: '/p/plans/build.md' } as never)
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(5_000)
-  const ui = await $.ui.mount({ plugin: 'definitive-monitor', surface: 'desktop', ...pane() } as never)
+  const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'desktop', ...pane() } as never)
   expect(await ui.find({ key: 'tab:rail' })).toBeUndefined()
   expect(await ui.find({ key: 'tab:usage' })).toBeDefined()
   await ui.unmount()
   expect(d.stats()).toBe(0)
-})
-
-test('the session log keeps the run graph in a keyframe and a phase change as a delta', async () => {
-  const d = new FrameDiff()
-  const st = { turn: { isRunning: false, startedAt: 0, spawned: 0, finished: 0 }, agents: {}, ops: [], plan: { items: [] }, tasks: [], usage: { rateLimits: [] } }
-  const g = graph()
-  const key = d.frame({ ...st, rail: { path: '/p/plans/build.md', graph: g } }, 1_000, 'Idle')
-  expect(key?.key).toBe(true)
-  expect((key?.set as { rail?: { graph: { groups: unknown[] } } }).rail?.graph.groups.length).toBe(7)
-  expect(d.frame({ ...st, rail: { path: '/p/plans/build.md', graph: g } }, 2_000, 'Idle')).toBe(undefined)
-  const delta = d.frame({ ...st, rail: { path: '/p/plans/build.md', graph: g, status: { phases: { '1': { state: 'running' } } } } }, 3_000, 'Idle')
-  expect(delta?.key).toBe(undefined)
-  expect((delta?.set as { rail?: { status?: { phases: Record<string, { state: string }> } } }).rail?.status?.phases['1']?.state).toBe('running')
 })

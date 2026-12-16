@@ -11,7 +11,7 @@ import { BACKDROP, runs, strip } from '../core/timeline'
 import { openMonitor } from './monitor'
 import { svgSize } from './kit'
 
-const bandHidden = atom({ plugin: 'definitive-monitor', key: 'bandHidden' } as const, false)
+const bandHidden = atom({ plugin: 'definitive-monitor-lite', key: 'bandHidden' } as const, false)
 
 // Desktop code-font cell width, to size the drawing to the band.
 const PX_PER_CELL = 7.8

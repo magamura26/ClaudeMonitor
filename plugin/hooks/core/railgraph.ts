@@ -494,7 +494,7 @@ export function blockTail(text: string, graph: RailGraph): string {
 export function parseStatus(text: string): { status: RailStatus; error?: undefined } | { status?: undefined; error: string } {
   let raw: unknown
   try {
-    raw = JSON.parse(text.replace(/^﻿/, ''))
+    raw = JSON.parse(text.replace(/^\uFEFF/, ''))
   } catch {
     return { error: 'it is not whole JSON (being written?)' }
   }

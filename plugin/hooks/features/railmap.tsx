@@ -11,7 +11,7 @@ import type { Switches } from '../core/switches'
 import { BACKDROP } from '../core/timeline'
 import { kit } from './kit'
 
-const rail = atom({ plugin: 'definitive-monitor', key: 'rail' } as const, {} as MonitorRail)
+const rail = atom({ plugin: 'definitive-monitor-lite', key: 'rail' } as const, {} as MonitorRail)
 
 const PX_PER_CELL = 7.8
 const HOW_FOUND: Record<NonNullable<MonitorRail['source']>, string> = {

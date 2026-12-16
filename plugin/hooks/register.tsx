@@ -3,21 +3,18 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { MonitorAgent, MonitorOp, MonitorTab, MonitorTurn } from '../types'
 import { collect } from './core/collector'
-import { gitFilesStart, gitFilesTick } from './core/gitfiles'
 import { railIsRunning, railPin, railTick, railWatch } from './core/rail'
-import { recorder, recordPath, recordTick } from './core/recorder'
-import { OWN_ENV } from './core/state'
 import { FEATURES, hasMonitor, isFeature, readSwitches } from './core/switches'
 import type { Switches } from './core/switches'
-import { cctopStart, cctopTick } from './features/cctop'
+import { cctopTick } from './features/cctop'
 import { monitorPane, isMonitorOn, openMonitor } from './features/monitor'
 import { fileTreeStart } from './features/filetree'
 import { progressBand } from './features/progress'
 import { watchTick } from './features/watchdog'
 
-const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
-const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
-const turn = atom({ plugin: 'definitive-monitor', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
+const agents = atom({ plugin: 'definitive-monitor-lite', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor-lite', key: 'ops' } as const, [] as MonitorOp[])
+const turn = atom({ plugin: 'definitive-monitor-lite', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
 
 const WATCH_EVERY_MS = 30_000
 let lastWatchAt = 0
@@ -37,22 +34,7 @@ async function tick($: EngineInterface, s: Switches) {
     await watchTick($, s, now)
   }
   if (s.cctop && (await isMonitorOn($, 'top'))) await cctopTick($, s, now)
-  if (s.filetree) await gitFilesTick($, now).catch(() => undefined)
   if (s.railmap) await railTick($, s, now).catch(() => undefined)
-  if (s.record) await recordTick($, s, now).catch(() => undefined)
-}
-
-// Opens the bundled replay viewer in the default browser; the path is said either way.
-async function openReplay($: EngineInterface): Promise<string> {
-  const path = `${$.plugin.root}/replay/replay.html`
-  const isWindows = (await $.env.get('OS')) === 'Windows_NT'
-  const tries = isWindows ? [['explorer.exe', path.replace(/\//g, '\\')]] : [['open', path], ['xdg-open', path]]
-  for (const argv of tries) {
-    const ran = await $.process.run(argv, { timeoutMs: 10_000, env: OWN_ENV }).catch(() => undefined)
-    // explorer.exe exits 1 even when it opened the file.
-    if (ran !== undefined && (isWindows || ran.exitCode === 0)) return `Replay viewer: ${path}\nDrop a session log on it.`
-  }
-  return `Open this file in a browser and drop a session log on it: ${path}`
 }
 
 function monitorStatus(s: Switches, options: Readonly<Record<string, unknown>>): string {
@@ -65,21 +47,27 @@ function monitorStatus(s: Switches, options: Readonly<Record<string, unknown>>):
     'Definitive Claude Monitor switches:',
     ...rows,
     `  density: ${s.density}`,
-    `  log folder: ${s.recordDir || '<home>/.claude/claude-monitor'}${recordPath() !== undefined ? ` (now writing ${recordPath()})` : ''}`,
-    `  log keeps Definitive Claude Monitor itself: ${s.recordSelf ? 'yes' : 'no'}`,
     `  animation: ${s.motion}`,
     '',
     'Change one: /monitor <feature> on|off',
     'Open the monitor: /monitor (Live), /crew or /flow (Agents), /procs, /cmds, /files, /cctop, /monitorusage, /railmap [plan.md | auto]',
-    'Replay a session log: /replay',
-    'Session log: /monitor record on|off (session_[name].log in the log folder, with a .journal.jsonl of one line per turn)',
   ].join('\n')
 }
 
 async function flip($: EngineInterface, feature: string, value: string): Promise<string> {
   if (!isFeature(feature)) return `Unknown feature "${feature}". Features: ${FEATURES.join(', ')}.`
   if (value !== 'on' && value !== 'off') return 'Usage: /monitor <feature> on|off'
-  const { deny } = await $.config.set({ key: `definitive-monitor.${feature}`, value: value === 'on' })
+  const isOn = value === 'on'
+  // Each key written out whole: one call per switch.
+  let deny: string | undefined
+  if (feature === 'progress') deny = (await $.config.set({ key: 'definitive-monitor-lite.progress', value: isOn })).deny
+  else if (feature === 'agents') deny = (await $.config.set({ key: 'definitive-monitor-lite.agents', value: isOn })).deny
+  else if (feature === 'filetree') deny = (await $.config.set({ key: 'definitive-monitor-lite.filetree', value: isOn })).deny
+  else if (feature === 'diff') deny = (await $.config.set({ key: 'definitive-monitor-lite.diff', value: isOn })).deny
+  else if (feature === 'cctop') deny = (await $.config.set({ key: 'definitive-monitor-lite.cctop', value: isOn })).deny
+  else if (feature === 'watchdog') deny = (await $.config.set({ key: 'definitive-monitor-lite.watchdog', value: isOn })).deny
+  else if (feature === 'notify') deny = (await $.config.set({ key: 'definitive-monitor-lite.notify', value: isOn })).deny
+  else if (feature === 'railmap') deny = (await $.config.set({ key: 'definitive-monitor-lite.railmap', value: isOn })).deny
   return deny === undefined ? `${feature} ${value}.` : `Could not switch ${feature}: ${deny}`
 }
 
@@ -107,23 +95,20 @@ export const register: Register = (on, options) => {
   const commands = tabCommands(s)
 
   collect(on, s)
-  if (s.record) recorder(on, s)
   if (hasMonitor(s)) monitorPane(on, s)
   if (s.progress) progressBand(on, s)
   if (s.railmap) railWatch(on, s)
 
   on('session.start', async ($, e, next) => {
-    // The clock first: nothing below may keep the band, watchdog, Top, Files and recorder from ticking.
-    if (s.progress || s.agents || s.watchdog || s.cctop || s.filetree || s.record || s.railmap) {
+    // The clock first: nothing below may keep the band, watchdog, Top and Files from ticking.
+    if (s.progress || s.agents || s.watchdog || s.cctop || s.filetree || s.railmap) {
       $.clock.every(1000, () => {
         void tick($, s).catch(() => undefined)
       })
     }
     if (s.filetree) {
       await fileTreeStart($).catch(() => undefined)
-      await gitFilesStart($).catch(() => undefined)
     }
-    if (s.cctop) await cctopStart($).catch(() => undefined)
     // One refused command (a name the app keeps for itself) must not stop the others or the session start.
     const refused: string[] = []
     const add = async (c: { name: string; description: string; argumentHint?: string }) => {
@@ -134,7 +119,6 @@ export const register: Register = (on, options) => {
       description: 'Definitive Claude Monitor: open Definitive Claude Monitor, or /monitor status, or /monitor <feature> on|off',
       argumentHint: '[status | <feature> on|off]',
     })
-    await add({ name: 'replay', description: 'Definitive Claude Monitor: open the replay viewer for session logs' })
     for (const c of commands) await add({ name: c.name, description: c.description, ...(c.argumentHint !== undefined ? { argumentHint: c.argumentHint } : {}) })
     if (refused.length > 0) $.ui.toast(`Definitive Claude Monitor: the app refused ${refused.join(', ')}.`)
     return next(e)
@@ -149,8 +133,6 @@ export const register: Register = (on, options) => {
       return { text: said ?? `Definitive Claude Monitor opened (${c.tab}).` }
     })
   }
-
-  on('command.run', { command: 'replay' }, async $ => ({ text: await openReplay($) }))
 
   on('command.run', { command: 'monitor' }, async ($, e) => {
     const [first, ...rest] = (e.args ?? '').trim().split(/\s+/).filter(Boolean)

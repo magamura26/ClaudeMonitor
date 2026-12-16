@@ -4,14 +4,14 @@ import type { EngineInterface } from 'claude-code'
 import type { MonitorAgent, MonitorOp, MonitorPlan, MonitorTask, MonitorTurn, Phase } from '../../types'
 import { planCounts } from './ops'
 import { MAIN } from './state'
-import { fmtAge, fmtTokens, PHASE_LABEL, shortModel, totalTokens } from './style'
+import { fmtAge, fmtCount, PHASE_LABEL, shortModel, totalTokens } from './style'
 import type { Hud, Lane } from './timeline'
 
-const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
-const ops = atom({ plugin: 'definitive-monitor', key: 'ops' } as const, [] as MonitorOp[])
-const plan = atom({ plugin: 'definitive-monitor', key: 'plan' } as const, { items: [] } as MonitorPlan)
-const turn = atom({ plugin: 'definitive-monitor', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
-const tasks = atom({ plugin: 'definitive-monitor', key: 'tasks' } as const, [] as MonitorTask[])
+const agents = atom({ plugin: 'definitive-monitor-lite', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const ops = atom({ plugin: 'definitive-monitor-lite', key: 'ops' } as const, [] as MonitorOp[])
+const plan = atom({ plugin: 'definitive-monitor-lite', key: 'plan' } as const, { items: [] } as MonitorPlan)
+const turn = atom({ plugin: 'definitive-monitor-lite', key: 'turn' } as const, { isRunning: false, startedAt: 0, spawned: 0, finished: 0 } as MonitorTurn)
+const tasks = atom({ plugin: 'definitive-monitor-lite', key: 'tasks' } as const, [] as MonitorTask[])
 
 export type Live = {
   now: number
@@ -83,7 +83,7 @@ export function buildLive(state: MonitorState, now: number, windowMs = 60_000, m
   const tokens = Object.values(all).reduce((n, a) => n + totalTokens(a.tokens), 0)
   // No turn yet (startedAt 0): nothing has elapsed, not the time since 1970.
   const elapsed = t.startedAt > 0 ? Math.max(0, (t.isRunning ? now : (t.endedAt ?? now)) - t.startedAt) : 0
-  const tail = [`step ${t.steps ?? 0}`, shortModel(main?.model), `${fmtTokens(tokens)} tok`].filter(Boolean).join(' · ')
+  const tail = [`step ${t.steps ?? 0}`, shortModel(main?.model), `${fmtCount(tokens)} tok`].filter(Boolean).join(' · ')
   const detail = `${fmtAge(elapsed)} · ${tail}`
   const { done, total } = planCounts(p)
   const calls = Object.values(all).reduce((n, a) => n + a.toolCalls, 0)
@@ -108,7 +108,7 @@ export function buildLive(state: MonitorState, now: number, windowMs = 60_000, m
       elapsed: fmtAge(elapsed),
       model,
       stats: [
-        { label: 'tokens', value: fmtTokens(tokens) },
+        { label: 'tokens', value: fmtCount(tokens) },
         { label: 'calls', value: String(calls) },
         { label: 'agents', value: String(subagentsRunning) },
         { label: 'procs', value: String(procsRunning) },

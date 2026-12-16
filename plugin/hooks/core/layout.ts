@@ -8,7 +8,7 @@ import type { Motion } from './timeline'
 import type { Live } from './live'
 
 // The pane's layout pick; null follows the option. The band above the prompt is always the wide row.
-export const paneLayout = atom({ plugin: 'definitive-monitor', key: 'paneLayout' } as const, null as BandLayout | null)
+export const paneLayout = atom({ plugin: 'definitive-monitor-lite', key: 'paneLayout' } as const, null as BandLayout | null)
 
 // Below this width the wide row gets cramped, so auto draws the card.
 const COMPACT_BELOW = 640

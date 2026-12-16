@@ -6,8 +6,8 @@ import { isCommand } from '../core/ops'
 import { MAIN } from '../core/state'
 import type { Switches } from '../core/switches'
 
-const agents = atom({ plugin: 'definitive-monitor', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
-const alerts = atom({ plugin: 'definitive-monitor', key: 'alerts' } as const, {} as Record<string, string>)
+const agents = atom({ plugin: 'definitive-monitor-lite', key: 'agents' } as const, {} as Record<string, MonitorAgent>)
+const alerts = atom({ plugin: 'definitive-monitor-lite', key: 'alerts' } as const, {} as Record<string, string>)
 
 // Per agent: the last call signature and how many times in a row it came.
 const repeats = new Map<string, { sig: string; count: number }>()
@@ -73,6 +73,8 @@ export async function watchCall($: EngineInterface, s: Switches, id: string, too
 
 // The longest a Bash or PowerShell call may run under its own timeout: a call past it is stuck, or waits on the person.
 const CALL_CAP_MS = 10 * 60_000
+// This build does not read the model's stream, so a long reply looks the same as a silent model until this long.
+const MODEL_CAP_MS = 15 * 60_000
 // Calls that wait on work watched by itself or on the person: a subagent has its own row and checks; a question waits for its answer.
 const WAITS_ELSEWHERE = new Set(['Agent', 'Task', 'AskUserQuestion', 'ExitPlanMode'])
 
@@ -92,7 +94,7 @@ export async function watchTick($: EngineInterface, s: Switches, now: number) {
     const minutes = Math.round(idleMs / 60_000)
     const tool = callOf(agent)
     if (tool === undefined) {
-      if (idleMs < s.stallMinutes * 60_000) continue
+      if (idleMs < Math.max(s.stallMinutes * 60_000, MODEL_CAP_MS)) continue
       stalled.add(id)
       await raise($, s, id, `${label(id, agent)} has shown no activity for ${minutes} min.`)
     } else {
