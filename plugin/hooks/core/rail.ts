@@ -5,7 +5,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import type { MonitorRail } from '../../types'
-import { blockTail, deriveGraph, findBlock, graphOf, hasOpenFence, parseStatus, statusStrays } from './railgraph'
+import { deriveGraph, findBlock, graphOf, parseStatus, statusStrays } from './railgraph'
 import type { Switches } from './switches'
 
 const rail = atom({ plugin: 'definitive-monitor-lite', key: 'rail' } as const, {} as MonitorRail)
@@ -13,9 +13,6 @@ const rail = atom({ plugin: 'definitive-monitor-lite', key: 'rail' } as const, {
 type Source = NonNullable<MonitorRail['source']>
 // A plan found a stronger way replaces one found a weaker way; equal ways, the newer one.
 const RANK: Record<Source, number> = { option: 0, read: 1, status: 2, skill: 3, do: 4, command: 5 }
-// The ways the user names a plan. Only such a plan is ever written to: one that the model's tool calls
-// point at is drawn and left alone.
-const NAMED_BY_USER: ReadonlySet<Source> = new Set<Source>(['option', 'do', 'command'])
 const CHECK_EVERY_MS = 2_000
 
 // What the files looked like when last read ("mtime:size"), so an unchanged file is not read again.
@@ -158,7 +155,6 @@ export async function railCheck($: EngineInterface, s: Switches, force = false) 
     if (!force && isSamePlan && statusNow === statusSeen) return
 
     const next: MonitorRail = { path, source }
-    let planAfter = planNow
     if (planNow === undefined) next.error = 'The plan file is not there.'
     else if (!force && isSamePlan && cur.path === path) {
       if (cur.graph !== undefined) next.graph = cur.graph
@@ -170,26 +166,14 @@ export async function railCheck($: EngineInterface, s: Switches, force = false) 
       if (text === undefined || got === undefined) next.error = 'The plan file cannot be read.'
       else if (got.graph !== undefined) next.graph = got.graph
       else if (got.hasBlock) next.error = `${got.error}.`
-      else if (!s.railGenerate) next.error = 'The plan has no run-graph block, and making one from its group headers is switched off (the railGenerate option).'
+      else if (!s.railGenerate) next.error = 'The plan has no run-graph block, and drawing one from its group headers is switched off (the railGenerate option).'
       else {
         const made = deriveGraph(text, path.replace(/^.*\//, '').replace(/\.[A-Za-z0-9]+$/, ''))
-        if (made.graph === undefined) next.error = `The plan has no run-graph block, and none could be made from its group headers: ${made.error}. Nothing was written.`
-        else if (!NAMED_BY_USER.has(source)) {
-          // Found from the model's tool calls, not named by the user: drawn from its prose, the file left as it is.
+        if (made.graph === undefined) next.error = `The plan has no run-graph block, and none could be made from its group headers: ${made.error}.`
+        else {
+          // Drawn from its prose; this build never writes to the plan.
           next.graph = made.graph
           next.derived = 'shown'
-        } else if (text.includes('�')) next.error = 'The plan has no run-graph block, and none was added: the file is not UTF-8 text.'
-        else if (hasOpenFence(text)) next.error = 'The plan has no run-graph block, and none was added: a code fence in the plan is not closed.'
-        else if ((await fileSeen($, path)) !== planNow) return
-        else {
-          // Added at the end of the file; what it held is written back unchanged before it.
-          const version = (await $.fs.stat(path)).version
-          const whole = text + blockTail(text, made.graph)
-          if (version === undefined) await $.fs.write(path, whole)
-          else if (!(await $.fs.write(path, whole, { ifVersion: version })).isSet) return
-          planAfter = await fileSeen($, path)
-          next.graph = made.graph
-          next.derived = 'added'
         }
       }
     }
@@ -210,7 +194,7 @@ export async function railCheck($: EngineInterface, s: Switches, force = false) 
       }
     }
     seenPath = path
-    planSeen = planAfter
+    planSeen = planNow
     statusSeen = statusRead
     hasRunning = Object.values(next.status?.phases ?? {}).some(p => p.state === 'running')
     if (JSON.stringify(next) !== JSON.stringify(cur)) await update($, rail, () => next)

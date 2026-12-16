@@ -25,6 +25,6 @@
     "cctopSampleMs": { "type": "number", "title": "Top: sample ms", "description": "Sampling interval while the Top tab is open (min 1000).", "default": 2000 },
     "railmap": { "type": "boolean", "title": "Railmap tab", "description": "The run graph of the implementation plan being executed, drawn as a metro map with live progress from its status file; /railmap.", "default": true },
     "railPlan": { "type": "string", "title": "Railmap: plan file", "description": "The plan to show when the session has not run or read one. Empty: only the session's own plan. /railmap <plan.md> names one for the session.", "default": "" },
-    "railGenerate": { "type": "boolean", "title": "Railmap: add a missing run graph", "description": "A plan without a run-graph block gets one made from its group headers and added at its end; nothing else in the plan changes, and nothing is written when the headers are unclear. Off: such a plan is only reported.", "default": true }
+    "railGenerate": { "type": "boolean", "title": "Railmap: draw plans without a run graph", "description": "A plan without a run-graph block is drawn from its group headers. The plan file is never changed. Off: such a plan is only reported.", "default": true }
   }
 }

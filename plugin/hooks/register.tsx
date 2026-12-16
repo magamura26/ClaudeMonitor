@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { MonitorAgent, MonitorOp, MonitorTab, MonitorTurn } from '../types'
 import { collect } from './core/collector'
 import { railIsRunning, railPin, railTick, railWatch } from './core/rail'
-import { FEATURES, hasMonitor, isFeature, readSwitches } from './core/switches'
+import { FEATURES, hasMonitor, readSwitches } from './core/switches'
 import type { Switches } from './core/switches'
 import { cctopTick } from './features/cctop'
 import { monitorPane, isMonitorOn, openMonitor } from './features/monitor'
@@ -49,26 +49,9 @@ function monitorStatus(s: Switches, options: Readonly<Record<string, unknown>>):
     `  density: ${s.density}`,
     `  animation: ${s.motion}`,
     '',
-    'Change one: /monitor <feature> on|off',
+    'Change one in the plugin settings.',
     'Open the monitor: /monitor (Live), /crew or /flow (Agents), /procs, /cmds, /files, /cctop, /monitorusage, /railmap [plan.md | auto]',
   ].join('\n')
-}
-
-async function flip($: EngineInterface, feature: string, value: string): Promise<string> {
-  if (!isFeature(feature)) return `Unknown feature "${feature}". Features: ${FEATURES.join(', ')}.`
-  if (value !== 'on' && value !== 'off') return 'Usage: /monitor <feature> on|off'
-  const isOn = value === 'on'
-  // Each key written out whole: one call per switch.
-  let deny: string | undefined
-  if (feature === 'progress') deny = (await $.config.set({ key: 'definitive-monitor-lite.progress', value: isOn })).deny
-  else if (feature === 'agents') deny = (await $.config.set({ key: 'definitive-monitor-lite.agents', value: isOn })).deny
-  else if (feature === 'filetree') deny = (await $.config.set({ key: 'definitive-monitor-lite.filetree', value: isOn })).deny
-  else if (feature === 'diff') deny = (await $.config.set({ key: 'definitive-monitor-lite.diff', value: isOn })).deny
-  else if (feature === 'cctop') deny = (await $.config.set({ key: 'definitive-monitor-lite.cctop', value: isOn })).deny
-  else if (feature === 'watchdog') deny = (await $.config.set({ key: 'definitive-monitor-lite.watchdog', value: isOn })).deny
-  else if (feature === 'notify') deny = (await $.config.set({ key: 'definitive-monitor-lite.notify', value: isOn })).deny
-  else if (feature === 'railmap') deny = (await $.config.set({ key: 'definitive-monitor-lite.railmap', value: isOn })).deny
-  return deny === undefined ? `${feature} ${value}.` : `Could not switch ${feature}: ${deny}`
 }
 
 // Slash commands that open the Monitor pane on one tab, each only while its feature is on.
@@ -116,8 +99,8 @@ export const register: Register = (on, options) => {
     }
     await add({
       name: 'monitor',
-      description: 'Definitive Claude Monitor: open Definitive Claude Monitor, or /monitor status, or /monitor <feature> on|off',
-      argumentHint: '[status | <feature> on|off]',
+      description: 'Definitive Claude Monitor: open Definitive Claude Monitor, or /monitor status',
+      argumentHint: '[status]',
     })
     for (const c of commands) await add({ name: c.name, description: c.description, ...(c.argumentHint !== undefined ? { argumentHint: c.argumentHint } : {}) })
     if (refused.length > 0) $.ui.toast(`Definitive Claude Monitor: the app refused ${refused.join(', ')}.`)
@@ -135,13 +118,13 @@ export const register: Register = (on, options) => {
   }
 
   on('command.run', { command: 'monitor' }, async ($, e) => {
-    const [first, ...rest] = (e.args ?? '').trim().split(/\s+/).filter(Boolean)
+    const [first] = (e.args ?? '').trim().split(/\s+/).filter(Boolean)
     if (first === undefined) {
       if (!hasMonitor(s)) return { text: monitorStatus(s, options) }
       await openMonitor($, 'live')
       return { text: 'Definitive Claude Monitor opened. /monitor status lists the switches.' }
     }
     if (first === 'status') return { text: monitorStatus(s, options) }
-    return { text: await flip($, first, rest[0] ?? '') }
+    return { text: 'Switch features on or off in the plugin settings. /monitor status lists them.' }
   })
 }
