@@ -28,9 +28,12 @@ test('/monitor says diff is ignored without filetree', { options: { ...ALL_ON, f
   expect(ran.text).toMatch(/off\s+filetree/)
 })
 
-test('/monitor rejects an unknown feature', { options: ALL_ON }, async $ => {
-  const ran = await $.command.run({ command: 'monitor', args: 'nope on' } as never)
-  expect(ran.text).toContain('Unknown feature "nope"')
+test('/monitor points to the plugin settings to switch a feature, and sets nothing', { options: ALL_ON }, async ($, on) => {
+  let sets = 0
+  on('config.set', ($, e, next) => (sets++, next(e)))
+  const ran = await $.command.run({ command: 'monitor', args: 'cctop off' } as never)
+  expect(ran.text).toContain('plugin settings')
+  expect(sets).toBe(0)
 })
 
 test('collector files a Read under its path, done after the call', { options: ALL_ON }, async ($, on) => {

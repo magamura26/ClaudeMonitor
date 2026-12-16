@@ -31,7 +31,7 @@ function label(id: string, agent: MonitorAgent | undefined): string {
 async function raise($: EngineInterface, s: Switches, id: string, text: string) {
   await update($, alerts, all => ({ ...all, [id]: text }))
   $.ui.toast(`Definitive Claude Monitor: ${text}`)
-  if (s.watchdogNotify) await $.ui.notify(text, { title: 'Claude watchdog' })
+  if (s.watchdogNotify) await $.ui.notify(`Watchdog: ${text}`)
 }
 
 async function clear($: EngineInterface, id: string) {

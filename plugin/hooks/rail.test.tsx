@@ -328,21 +328,19 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
   expect(d.appended.length).toBe(0)
 })
 
-test('a plan with only prose gets its block added at the end, once, and nothing else changes', { options: ALL_ON }, async ($, on) => {
+test('a plan with only prose is drawn from its group headers, and the file is never written', { options: ALL_ON }, async ($, on) => {
   const d = disk(on, { '/p/plans/old.md': PROSE })
   const ran = await $.command.run({ command: 'railmap', args: '/p/plans/old.md' } as never)
   expect(ran.text).toContain('4 groups')
-  expect(d.appended.length).toBe(1)
-  expect(d.appended[0]?.path).toBe('/p/plans/old.md')
-  expect(d.files['/p/plans/old.md']?.startsWith(PROSE)).toBe(true)
-  expect(graphOf(d.files['/p/plans/old.md']!).graph?.groups.length).toBe(4)
-  // Read again later, the plan has its block: nothing more is added.
+  on('prompt.submit', ($, e) => ({ text: e.text }) as never)
+  await $.prompt.submit({ text: '/do plans/old.md' } as never)
   await $.session.start({ cwd: '/p', surface: null, isInteractive: false } as never)
   await d.clock.advance(5_000)
-  expect(d.appended.length).toBe(1)
+  expect(d.appended.length).toBe(0)
+  expect(d.files['/p/plans/old.md']).toBe(PROSE)
   const ui = await $.ui.mount({ plugin: 'definitive-monitor-lite', surface: 'terminal', ...pane() } as never)
   await ui.press({ key: 'tab:rail' })
-  expect(await ui.find({ type: 'Text', text: /one was made from its group headers and added/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /read from its group headers/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -364,7 +362,6 @@ test('prose that cannot be read with confidence writes nothing and gives the rea
   const d = disk(on, { '/p/plans/old.md': unclear })
   const ran = await $.command.run({ command: 'railmap', args: '/p/plans/old.md' } as never)
   expect(ran.text).toContain('group C')
-  expect(ran.text).toContain('Nothing was written')
   expect(d.appended.length).toBe(0)
   expect(d.files['/p/plans/old.md']).toBe(unclear)
 })
@@ -390,7 +387,7 @@ test('the session finds its plan: a do command names it, a plan it only reads is
   expect(d.appended.length).toBe(0)
 })
 
-test('only a plan the user named is written: one the model points at is drawn and left alone', { options: ALL_ON }, async ($, on) => {
+test('a plan the model points at is drawn and left alone', { options: ALL_ON }, async ($, on) => {
   const d = disk(on, { '/p/plans/old.md': PROSE, '/p/plans/old.status.json': '{"phases": {}}' })
   on('prompt.submit', ($, e) => ({ text: e.text }) as never)
   // The do skill called by the model, and a status file it wrote: the map, no write.
@@ -408,10 +405,6 @@ test('only a plan the user named is written: one the model points at is drawn an
   await $.tool.call({ tool: 'Skill', skill: 'do', args: '//host/share/plans/x.md' } as never)
   await $.tool.call({ tool: 'Read', file_path: '\\\\host\\share\\plans\\x.status.json' } as never)
   expect(d.stats()).toBe(looked)
-  // The user's own do command names the same plan: now the block is added.
-  await $.prompt.submit({ text: '/do plans/old.md' } as never)
-  expect(d.appended.length).toBe(1)
-  expect(d.files['/p/plans/old.md']?.startsWith(PROSE)).toBe(true)
 })
 
 test('the railPlan option names the plan when the session has pointed at none', { options: { ...ALL_ON, railPlan: 'plans/build.md' } }, async ($, on) => {

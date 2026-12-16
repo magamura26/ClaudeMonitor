@@ -5,7 +5,7 @@ import type { Switches } from '../core/switches'
 
 async function send($: EngineInterface, text: string) {
   // { isSent: false } (notifications off, no channel) is not retried.
-  await $.ui.notify(text.slice(0, 200), { title: 'Claude' })
+  await $.ui.notify(text.slice(0, 200))
 }
 
 // Native notification when a turn that ran long enough finishes.

@@ -2,7 +2,7 @@
 
 Shows what a Claude session is doing while it does it. An activity band sits above the prompt; a pane holds the tabs Live, Agents, Procs, Cmds, Files, Top, Usage and Railmap. Each part has its own on/off option.
 
-Lite only watches. It logs nothing, runs no programs and sends nothing anywhere. The full version, with session recording, an offline replay viewer and live CPU and memory, is at https://github.com/magamura26/ClaudeMonitor.
+Lite only watches. It logs nothing, writes nothing, runs no programs and sends nothing anywhere. The full version, with session recording, an offline replay viewer and live CPU and memory, is at https://github.com/magamura26/ClaudeMonitor.
 
 ## Pane
 
@@ -50,7 +50,7 @@ The plan being executed as a metro map: a line per group, a station per phase, t
 
 | Command | Opens |
 |---|---|
-| `/monitor` | Live tab. `/monitor status` lists the switches, `/monitor <feature> on\|off` changes one |
+| `/monitor` | Live tab. `/monitor status` lists the switches; change them in the plugin settings |
 | `/crew`, `/flow` | Agents |
 | `/procs` | Background shells, monitors, agents, crons |
 | `/cmds` | Every shell command this session |
@@ -61,7 +61,7 @@ The plan being executed as a metro map: a line per group, a station per phase, t
 
 ## Railmap
 
-The tab draws the `yaml` block of a plan whose first line is `# run-graph v1`, and reads progress from `<plan name>.status.json` beside it. With `railGenerate` on (default), a plan you named (with a `do` command, `/railmap` or the `railPlan` option) that has no block gets one appended, made from its group headers. Nothing else in the file changes, and a plan the model only points at is never written.
+The tab draws the `yaml` block of a plan whose first line is `# run-graph v1`, and reads progress from `<plan name>.status.json` beside it. With `railGenerate` on (default), a plan without the block is drawn from its group headers. The plan file is never changed; the full version can add the block to it.
 
 ## What each hook does
 
@@ -81,9 +81,9 @@ Every hook watches and passes the event on unchanged. None answers a permission 
 ## What it reads, writes and sets
 
 - **Reads:** files the session reads and edits (for the Files tab diff), the plan and its status file (Railmap). Nothing read is sent anywhere.
-- **Writes:** only the run-graph block at the end of a plan you named, as described above.
-- **Sets:** its own on/off options, when you run `/monitor <feature> on|off`.
-- **Notifications:** `ui.notify` (an engine call) when long work finishes, and for watchdog alerts if `watchdogNotify` is on.
+- **Writes:** nothing. No file is created or changed.
+- **Sets:** nothing. Its options change only in the plugin settings.
+- **Notifications:** `$.ui.notify`, the engine's own call, shows a desktop notification on this machine when long work finishes, and for watchdog alerts if `watchdogNotify` is on. It sends the text nowhere else.
 - **Runs:** no programs. **Network:** none.
 
 ## License
