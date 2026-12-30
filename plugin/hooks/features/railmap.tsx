@@ -1,10 +1,11 @@
-import { atom, read } from 'claude-code'
+import { atom, read, update } from 'claude-code'
 import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { MonitorRail, RailStatusPhase } from '../../types'
 import { railCheck, statusPathOf } from '../core/rail'
 import { railView } from '../core/railgraph'
 import type { GroupView } from '../core/railgraph'
+import { railLayered } from '../core/raillayers'
 import { GROUP_COLOR, GROUP_MARK, groupWord, lineColor, railSvg, railText, STATE_COLOR, STATE_MARK } from '../core/railmap'
 import { clip, fmtAge, modelColor, rowText, spinner } from '../core/style'
 import type { Switches } from '../core/switches'
@@ -12,6 +13,8 @@ import { BACKDROP } from '../core/timeline'
 import { kit } from './kit'
 
 const rail = atom({ plugin: 'definitive-monitor', key: 'rail' } as const, {} as MonitorRail)
+// Which drawing the tab shows.
+const railStyle = atom({ plugin: 'definitive-monitor', key: 'railStyle' } as const, 'layered' as 'layered' | 'metro')
 
 const PX_PER_CELL = 7.8
 const HOW_FOUND: Record<NonNullable<MonitorRail['source']>, string> = {
@@ -49,7 +52,7 @@ export async function railLabel($: EngineInterface): Promise<string> {
   return `Railmap ${view.counts.done + view.counts.skipped}/${view.total}`
 }
 
-// The Railmap tab of the Monitor pane: the run graph of the plan being executed, as a metro map, with live progress.
+// The Railmap tab of the Monitor pane: the run graph of the plan being executed, in layers or as a metro map, with live progress.
 export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Switches) {
   const ui = $.ui.resolve(e)
   const { Box, Text } = ui
@@ -61,7 +64,17 @@ export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Sw
   const r = await read($, rail)
   const now = await $.clock.now()
 
-  const tools = k.toolbar('rail', [{ key: 'rail:reload', label: 'Reload', hotkey: 'r', onPress: () => railCheck($, s, true) }], r.path === undefined ? undefined : `${baseName(r.path)} · ${HOW_FOUND[r.source ?? 'option']}`)
+  const style = await read($, railStyle)
+  // The two drawings are a choice only where there is a drawing.
+  const views =
+    Svg === undefined || r.graph === undefined
+      ? []
+      : ([
+          { key: 'rail:layered', label: 'Layered', hotkey: 'l', isOn: style === 'layered', onPress: () => update($, railStyle, () => 'layered' as const) },
+          { key: 'rail:metro', label: 'Metro', hotkey: 'm', isOn: style === 'metro', onPress: () => update($, railStyle, () => 'metro' as const) },
+        ] as const)
+
+  const tools = k.toolbar('rail', [{ key: 'rail:reload', label: 'Reload', hotkey: 'r', onPress: () => railCheck($, s, true) }, ...views], r.path === undefined ? undefined : `${baseName(r.path)} · ${HOW_FOUND[r.source ?? 'option']}`)
   if (r.path === undefined) {
     return (
       <Box flexDirection="column" gap={1}>
@@ -87,7 +100,7 @@ export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Sw
   const ready = view.groups.filter(g => g.state === 'ready')
   const width = Math.max(300, Math.min(1600, (cols - 1) * PX_PER_CELL))
   // Nothing in the drawing counts time: it is the same string until the graph or a state changes, so the surface keeps it.
-  const map = Svg === undefined ? undefined : railSvg(r.graph.plan, view, width, s.motion)
+  const map = Svg === undefined ? undefined : (style === 'metro' ? railSvg : railLayered)(r.graph.plan, view, width, s.motion)
   const updated = at(r.status?.updated)
   const lost = view.unrecorded
   const summary = [`${c.done + c.skipped}/${view.total} done`, c.running > 0 ? `${c.running} running` : '', c.failed > 0 ? `${c.failed} failed` : '', c.skipped > 0 ? `${c.skipped} skipped` : '', lost.length > 0 ? `${lost.length} not recorded` : '']

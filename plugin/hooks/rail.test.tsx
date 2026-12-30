@@ -4,6 +4,7 @@ import type { On } from 'claude-code'
 import { planInText, doArgs } from './core/rail'
 import { FrameDiff } from './core/recorder'
 import { blockLines, blockTail, deriveGraph, findBlock, graphOf, parseStatus, railView } from './core/railgraph'
+import { railLayered } from './core/raillayers'
 import { railSvg, railText } from './core/railmap'
 
 const ALL_ON = { progress: true, agents: true, filetree: true, diff: true, cctop: true, watchdog: true, notify: true }
@@ -300,7 +301,12 @@ test('the Railmap tab draws the plan, all pending without a status file, and fol
     if (surface === 'desktop') {
       const svg = await ui.find({ type: 'Svg' })
       expect(String(svg?.props.alt)).toContain('7 groups, 12 phases. 0 done')
-      expect(String(svg?.props.source)).toContain('Junction: F needs C, D, E')
+      // The layered view is the one shown first; the metro map is a button away.
+      expect(String(svg?.props.source)).toContain('data-view="layered"')
+      await ui.press({ key: 'rail:metro' })
+      expect(String((await ui.find({ type: 'Svg' }))?.props.source)).toContain('Junction: F needs C, D, E')
+      await ui.press({ key: 'rail:layered' })
+      expect(String((await ui.find({ type: 'Svg' }))?.props.source)).toContain('data-view="layered"')
     } else expect(await ui.find({ key: 'rail:text' })).toBeDefined()
     await ui.unmount()
   }
@@ -448,4 +454,56 @@ test('the session log keeps the run graph in a keyframe and a phase change as a 
   const delta = d.frame({ ...st, rail: { path: '/p/plans/build.md', graph: g, status: { phases: { '1': { state: 'running' } } } } }, 3_000, 'Idle')
   expect(delta?.key).toBe(undefined)
   expect((delta?.set as { rail?: { status?: { phases: Record<string, { state: string }> } } }).rail?.status?.phases['1']?.state).toBe('running')
+})
+
+// --- The layered view: one card per group, a row per dependency wave, drawn at the pane's own width. ---
+
+const drawn = (source: string) =>
+  [...source.matchAll(/<rect class="c" data-id="([^"]+)" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => ({ id: m[1]!, x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), h: Number(m[5]) }))
+
+const wide = (roots: number, phases: number, title = 'a title of ordinary length') => ({
+  plan: 'wide',
+  groups: Array.from({ length: roots }, (_, i) => ({ id: `R${i}`, title, model: 'opus', effort: 'high', needs: i < 6 ? [] : [`R${i - 6}`], phases: Array.from({ length: phases }, (_, j) => ({ id: `${i}.${j}`, title })) })),
+})
+
+test('the layered view is exactly as wide as the pane, with no card outside it or over another', async () => {
+  for (const width of [320, 560, 1200]) {
+    for (const g of [graph(), wide(14, 3)]) {
+      const map = railLayered(g.plan, railView(g), width)
+      expect(map.width).toBe(width)
+      expect(map.source).toContain(`viewBox="0 0 ${width} ${map.height}"`)
+      const cards = drawn(map.source)
+      expect(cards.length).toBe(g.groups.length)
+      for (const c of cards) expect(c.x >= 0 && c.x + c.w <= width).toBe(true)
+      for (const a of cards) for (const b of cards) if (a !== b) expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true)
+      for (const size of map.source.matchAll(/font-size="([\d.]+)"/g)) expect(Number(size[1])).toBeGreaterThanOrEqual(10)
+    }
+  }
+})
+
+test('the layered view puts a group under what it needs and leaves out links another link implies', async () => {
+  const map = railLayered('identity and flags', railView(graph()), 560)
+  const y = new Map(drawn(map.source).map(c => [c.id, c.y]))
+  for (const g of graph().groups) for (const n of g.needs) expect(y.get(g.id)!).toBeGreaterThan(y.get(n)!)
+  const links = [...map.source.matchAll(/data-a="([^"]+)" data-b="([^"]+)"/g)].map(m => `${m[1]}>${m[2]}`).sort()
+  expect(links).toEqual(['A>C', 'B>C', 'B>D', 'C>E', 'D>F', 'E>F', 'F>G'])
+  expect(map.source).toContain('needs A, B, C, D, E, F')
+  expect(map.source).toContain('open chain: A → C → E → F → G')
+  expect(map.alt).toContain('7 groups, 12 phases')
+})
+
+test('the layered view traces a card by style alone and escapes what the plan says', async () => {
+  const g = wide(2, 1, '<b> & "x"')
+  const map = railLayered('<p>', railView(g), 560)
+  expect(map.source).toContain(':has(.c[data-id="R0"]:hover)')
+  expect(map.source).not.toContain('<script')
+  expect(map.source).not.toContain('<b>')
+  expect(map.source).toContain('&lt;b&gt;')
+})
+
+test('the layered view of a very large plan stays within what an Svg takes', async () => {
+  const g = wide(90, 8, 'a long title that goes on and on for a while longer')
+  const map = railLayered(g.plan, railView(g), 560)
+  expect(map.source.length).toBeLessThanOrEqual(131_072)
+  expect(drawn(map.source).length).toBe(90)
 })

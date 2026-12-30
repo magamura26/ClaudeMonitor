@@ -133,6 +133,7 @@ declare module 'claude-code' {
       samples: MonitorSample[]
       cctopSort: 'tokens' | 'calls'
       rail: MonitorRail
+      railStyle: 'layered' | 'metro'
     }
   }
 }
