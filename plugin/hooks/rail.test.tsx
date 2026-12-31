@@ -814,3 +814,17 @@ test('the effort word keeps clear of the badge edge on a narrow card', async () 
     }
   }
 })
+
+// A plan file is read as it comes: one huge string in it must not stall the drawing.
+test('very long text in a plan is clipped and drawn quickly', async () => {
+  const huge = 'x'.repeat(200_000)
+  const groups = [{ id: huge, title: huge, model: huge, effort: huge, needs: [], phases: [{ id: huge, title: huge }] }]
+  const source = railLayered('huge', railView({ plan: 'huge', groups }), 812).source
+  sound(source)
+  expect(source.length).toBeLessThanOrEqual(131_072)
+  expect(drawn(source).length).toBe(1)
+  expect(words(source).join('')).toContain('\u2026')
+  expect(source).not.toContain('x'.repeat(1000))
+  // A word that happens to name something on every object is still just an unknown one.
+  expect(badgeOf('constructor', 'toString')).toMatchObject({ initial: '?', code: '?' })
+})

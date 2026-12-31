@@ -2,7 +2,7 @@
 // bottom. It is drawn at the pane's own width, never scaled down, so its text keeps its size; a wave with more
 // groups than fit takes several rows. Links another link already implies are not drawn.
 // An Svg runs no script, so tracing what a card needs and unlocks, and enlarging one, are done with style rules alone.
-import { cardFace, esc, headerNeed, r1, Sheet, tonesOf, word } from './railcard'
+import { cardFace, clipId, esc, headerNeed, r1, Sheet, tonesOf, word } from './railcard'
 import type { Tone } from './railcard'
 import type { GroupView, RailView } from './railgraph'
 import { railAlt } from './railmap'
@@ -286,7 +286,7 @@ function draw(view: RailView, width: number, plan: Plan): { source: string; heig
     return {
       rank: hot ? 3 : isRunningInput ? 2 : isTrail ? 1 : 0,
       s:
-        `<g class="e${classOf(l)}" data-a="${esc(l.from.g.group.id)}" data-b="${esc(l.to.g.group.id)}">` +
+        `<g class="e${classOf(l)}" data-a="${esc(clipId(l.from.g.group.id))}" data-b="${esc(clipId(l.to.g.group.id))}">` +
         `<path d="${d}" fill="none" stroke="${color}" stroke-width="${stroke}"${hot ? ' class="hot"' : ''}/>` +
         `<path d="M${r1(ex - 3)} ${ey - 5}l3 4 3-4" fill="none" stroke="${color}" stroke-width="1.5"/></g>`,
     }

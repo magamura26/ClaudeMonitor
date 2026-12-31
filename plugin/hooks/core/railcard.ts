@@ -9,6 +9,13 @@ export const INSET_LARGE = 174
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 export const r1 = (n: number) => Math.round(n * 10) / 10
 
+// The most of one string a card sets: a plan is read as it comes, and no drawing may stall on it.
+const MAX_ID = 24
+const MAX_TEXT = 400
+const MAX_NEEDS = 2000
+const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
+export const clipId = (s: string) => clip(s, MAX_ID)
+
 // --- Text measured as Arial sets it: advance widths in thousandths of the size, from the space on. ---
 
 const REGULAR = [
@@ -101,9 +108,10 @@ const MODEL: Record<string, [string, string]> = { opus: ['O', '#88ddff'], sonnet
 const EFFORT: Record<string, string> = { low: 'LOW', medium: 'MED', high: 'HIG', xhigh: 'XTR', max: 'MAX', ultracode: 'ULTRACODE' }
 
 export function badgeOf(model: string, effort: string): { initial: string; color: string; code: string; title: string } {
-  const [initial, color] = MODEL[model] ?? ['?', '#a2b7ce']
-  const name = MODEL[model] !== undefined ? model[0]!.toUpperCase() + model.slice(1) : model || 'model ?'
-  return { initial, color, code: EFFORT[effort] ?? '?', title: `${name} · ${effort || 'effort ?'}` }
+  const known = Object.hasOwn(MODEL, model) ? MODEL[model] : undefined
+  const [initial, color] = known ?? ['?', '#a2b7ce']
+  const name = known !== undefined ? model[0]!.toUpperCase() + model.slice(1) : clip(model, MAX_ID) || 'model ?'
+  return { initial, color, code: (Object.hasOwn(EFFORT, effort) ? EFFORT[effort] : undefined) ?? '?', title: `${name} · ${clip(effort, MAX_ID) || 'effort ?'}` }
 }
 
 // --- Times. ---
@@ -162,7 +170,7 @@ function header(g: GroupView, w: number) {
   const small = w < INSET_SMALL
   const large = w >= INSET_LARGE
   const left = small ? 6 : 7
-  const id = Math.max(small ? 22 : 30, Math.ceil(textWidth(g.group.id, 13, true)) + (small ? 4 : 6))
+  const id = Math.max(small ? 22 : 30, Math.ceil(textWidth(clipId(g.group.id), 13, true)) + (small ? 4 : 6))
   const gap = small ? 3 : 6
   const badge = badgeOf(g.group.model, g.group.effort)
   // The model's half holds one letter; the effort's is as wide as its word, set smaller where room is short.
@@ -206,7 +214,7 @@ export function cardFace(g: GroupView, w: number, o: CardOptions): { h: number; 
   const badgeX = left + id + at.gap
   out.push(
     `<rect x="${left}" y="6" width="${id}" height="19" fill="${c.id}" rx="4"/>`,
-    word(left + id / 2, 20, g.group.id, sheet.text(13, c.idInk, true, 'middle')),
+    word(left + id / 2, 20, clipId(g.group.id), sheet.text(13, c.idInk, true, 'middle')),
     `<g transform="translate(${badgeX} 6)">${o.hasTitle ? `<title>${esc(badge.title)}</title>` : ''}<rect width="${half + right}" height="19" fill="${badge.color}" rx="4"/>`,
     `<path fill="#081a2e" d="M${half} 1H${half + right - 4}q3 0 3 3v11q0 3-3 3H${half}Z"/>`,
     word(half / 2, 13.4, badge.initial, sheet.text(at.initialSize, '#081a2e', true, 'middle')),
@@ -223,13 +231,13 @@ export function cardFace(g: GroupView, w: number, o: CardOptions): { h: number; 
 
   // Each block's baselines run on from the one above.
   let y = 38 + drop
-  const needs = g.group.needs.length > 0 ? `Needs ${g.group.needs.join(', ')}` : 'Needs —'
+  const needs = g.group.needs.length > 0 ? clip(`Needs ${g.group.needs.map(clipId).join(', ')}`, MAX_NEEDS) : 'Needs —'
   wrapText(needs, 10.5, true, w - 16).forEach((said, i) => {
     y += i > 0 ? 13 : 0
     out.push(word(8, y, said, sheet.text(10.5, c.needs)))
   })
   const titleSize = large ? 13 : 12
-  wrapText(g.group.title, titleSize, true, w - 16).forEach((said, i) => {
+  wrapText(clip(g.group.title, MAX_TEXT), titleSize, true, w - 16).forEach((said, i) => {
     y += i > 0 ? 15 : 16
     out.push(word(8, y, said, sheet.text(titleSize, c.ink)))
   })
@@ -237,16 +245,16 @@ export function cardFace(g: GroupView, w: number, o: CardOptions): { h: number; 
 
   const idSize = large ? 10.5 : 10
   const nameSize = large ? 11 : 10.5
-  const idRight = Math.max(35, Math.ceil(17 + Math.max(...g.phases.map(p => textWidth(p.phase.id, idSize, true)))))
+  const idRight = Math.max(35, Math.ceil(17 + Math.max(...g.phases.map(p => textWidth(clipId(p.phase.id), idSize, true)))))
   const nameX = idRight + 4
   g.phases.forEach((p, n) => {
     y += n === 0 ? 20 : 17
     const isRunning = p.state === 'running'
-    const lines = wrapText(p.phase.title, nameSize, isRunning, w - nameX - 14)
+    const lines = wrapText(clip(p.phase.title, MAX_TEXT), nameSize, isRunning, w - nameX - 14)
     if (lines.length === 0) lines.push('')
     const tint = p.state === 'done' ? c.done : p.state === 'failed' ? BAD : isRunning ? '#17253f' : c.soft
     if (isRunning) out.push(`<rect x="6" y="${y - 13}" width="${w - 12}" height="${18 + (lines.length - 1) * 13}" fill="#ffea81" rx="4"/>`)
-    out.push(mark(p.state, 9, y - 4, tint), word(idRight, y, p.phase.id, sheet.text(idSize, tint, true, 'end')))
+    out.push(mark(p.state, 9, y - 4, tint), word(idRight, y, clipId(p.phase.id), sheet.text(idSize, tint, true, 'end')))
     lines.forEach((said, i) => {
       y += i > 0 ? 13 : 0
       const cls = sheet.text(nameSize, tint, isRunning)
@@ -272,5 +280,5 @@ export function cardFace(g: GroupView, w: number, o: CardOptions): { h: number; 
 }
 
 function faceOf(g: GroupView, w: number, h: number, c: Palette, tone: Tone, inner: string[]): string {
-  return `<rect data-id="${esc(g.group.id)}" width="${w}" height="${h}" rx="7" fill="${c.face}" stroke="${c.edge}" stroke-width="${tone === 'running' ? 2.4 : tone === 'failed' ? 2 : 1}"/>${inner.join('')}`
+  return `<rect data-id="${esc(clipId(g.group.id))}" width="${w}" height="${h}" rx="7" fill="${c.face}" stroke="${c.edge}" stroke-width="${tone === 'running' ? 2.4 : tone === 'failed' ? 2 : 1}"/>${inner.join('')}`
 }
