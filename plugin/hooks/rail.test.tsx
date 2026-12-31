@@ -459,7 +459,7 @@ test('the session log keeps the run graph in a keyframe and a phase change as a 
 // --- The layered view: one card per group, a row per dependency wave, drawn at the pane's own width. ---
 
 const drawn = (source: string) =>
-  [...source.matchAll(/<rect class="c" data-id="([^"]+)" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => ({ id: m[1]!, x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), h: Number(m[5]) }))
+  [...source.matchAll(/<rect class="c c\d+" data-id="([^"]+)" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => ({ id: m[1]!, x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), h: Number(m[5]) }))
 
 const wide = (roots: number, phases: number, title = 'a title of ordinary length') => ({
   plan: 'wide',
@@ -495,7 +495,7 @@ test('the layered view puts a group under what it needs and leaves out links ano
 test('the layered view traces a card by style alone and escapes what the plan says', async () => {
   const g = wide(2, 1, '<b> & "x"')
   const map = railLayered('<p>', railView(g), 560)
-  expect(map.source).toContain(':has(.c[data-id="R0"]:hover)')
+  expect(map.source).toContain(':has(.c0:hover)')
   expect(map.source).not.toContain('<script')
   expect(map.source).not.toContain('<b>')
   expect(map.source).toContain('&lt;b&gt;')
@@ -506,4 +506,27 @@ test('the layered view of a very large plan stays within what an Svg takes', asy
   const map = railLayered(g.plan, railView(g), 560)
   expect(map.source.length).toBeLessThanOrEqual(131_072)
   expect(drawn(map.source).length).toBe(90)
+})
+
+test('the layered view keeps plan text out of its style rules', async () => {
+  const g = wide(2, 1)
+  g.groups[0]!.id = 'X\n"]{}*{display:none}\f'
+  const map = railLayered(g.plan, railView(g), 560)
+  const style = /<style>([\s\S]*?)<\/style>/.exec(map.source)![1]!
+  expect(style).not.toContain('display:none')
+  expect(style).not.toContain('X')
+})
+
+// The app removes every data-* attribute from a drawing before showing it, so no style rule may lean on one.
+test('the layered view still lights the pointed card once the app has removed data attributes', async () => {
+  const map = railLayered('identity and flags', railView(graph()), 560)
+  const shown = map.source.replace(/ data-[\w-]+="[^"]*"/g, '')
+  const style = /<style>([\s\S]*?)<\/style>/.exec(shown)![1]!
+  expect(style).not.toContain('[data-')
+  const restores = [...style.matchAll(/svg:has\(\.(c\d+):hover\) \.(k\d+)\{opacity:1\}/g)]
+  expect(restores.length).toBe(7)
+  for (const [, hovered, lit] of restores) {
+    expect(shown).toMatch(new RegExp(`<rect class="c ${hovered}"`))
+    expect(shown).toMatch(new RegExp(`<g class="n[^"]* ${lit}[ "]`))
+  }
 })

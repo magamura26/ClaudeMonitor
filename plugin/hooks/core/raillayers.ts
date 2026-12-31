@@ -276,7 +276,9 @@ function openChain(byId: Map<string, Node>, links: Link[]): Node[] {
 function tracing(byId: Map<string, Node>, links: Link[]) {
   const classes = new Map<Node | Link, string[]>()
   const rules = ['.n text{pointer-events:none}', 'svg:has(.c:hover) :is(.n,.e){opacity:.14}']
-  Array.from(byId).forEach(([id, start], k) => {
+  // Rules name a card by a class with its number: nothing the plan says goes into the style block,
+  // and the app removes data attributes from a drawing, so a rule cannot lean on one.
+  Array.from(byId.values()).forEach((start, k) => {
     const lit = new Set<Node | Link>([start])
     for (const [near, far] of [['to', 'from'], ['from', 'to']] as const) {
       const queue = [start]
@@ -291,7 +293,7 @@ function tracing(byId: Map<string, Node>, links: Link[]) {
       }
     }
     for (const item of lit) classes.set(item, [...(classes.get(item) ?? []), `k${k}`])
-    rules.push(`svg:has(.c[data-id="${esc(id.replace(/["\\]/g, '\\$&'))}"]:hover) .k${k}{opacity:1}`)
+    rules.push(`svg:has(.c${k}:hover) .k${k}{opacity:1}`)
   })
   return { style: `<style>${rules.join('')}</style>`, classOf: (item: Node | Link) => ` ${(classes.get(item) ?? []).join(' ')}` }
 }
@@ -359,7 +361,7 @@ function draw(plan: string, view: RailView, width: number, motion: Motion, detai
     }
   })
 
-  const cards = Array.from(byId.values(), n => {
+  const cards = Array.from(byId.values(), (n, k) => {
     const { g, y: cy, h, body } = n.card!
     const x = r1(n.x - n.w / 2)
     const stroke = GROUP_COLOR[g.state]
@@ -369,7 +371,7 @@ function draw(plan: string, view: RailView, width: number, motion: Motion, detai
     return (
       `<g class="n${trace.classOf(n)}">` +
       (detail === 2 ? `<title>${esc([said, ...phases].join('\n'))}</title>` : '') +
-      `<rect class="c" data-id="${esc(g.group.id)}" x="${x}" y="${r1(cy)}" width="${n.w}" height="${h}" rx="7" fill="${FILL[g.state]}" stroke="${stroke}" stroke-width="${g.state === 'done' || g.state === 'waiting' ? 1 : 2}"${g.state === 'done' ? ' stroke-opacity=".6"' : ''}${g.state === 'waiting' ? ' stroke-dasharray="5 4"' : ''}>${pulse}</rect>` +
+      `<rect class="c c${k}" data-id="${esc(g.group.id)}" x="${x}" y="${r1(cy)}" width="${n.w}" height="${h}" rx="7" fill="${FILL[g.state]}" stroke="${stroke}" stroke-width="${g.state === 'done' || g.state === 'waiting' ? 1 : 2}"${g.state === 'done' ? ' stroke-opacity=".6"' : ''}${g.state === 'waiting' ? ' stroke-dasharray="5 4"' : ''}>${pulse}</rect>` +
       body(x, cy) +
       '</g>'
     )
