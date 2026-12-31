@@ -8,7 +8,7 @@
 //     - id: A
 //       title: <group name>
 //       model: fable | opus | sonnet | haiku
-//       effort: low | medium | high | xhigh | max
+//       effort: low | medium | high | xhigh | max | ultracode
 //       needs: []            # ids of the groups that must be done first
 //       phases:
 //         - {id: "1", title: <phase name>}
@@ -21,7 +21,7 @@ import type { RailGraph, RailGroup, RailPhase, RailState, RailStatus, RailStatus
 
 export const RAIL_MARK = '# run-graph v1'
 export const MODELS = ['fable', 'opus', 'sonnet', 'haiku'] as const
-export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'ultracode'] as const
 const STATES: readonly RailState[] = ['pending', 'running', 'done', 'failed', 'skipped']
 
 export type Parsed = { graph: RailGraph; error?: undefined } | { graph?: undefined; error: string }

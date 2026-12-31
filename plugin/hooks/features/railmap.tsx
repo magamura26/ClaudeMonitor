@@ -5,7 +5,7 @@ import type { MonitorRail, RailStatusPhase } from '../../types'
 import { railCheck, statusPathOf } from '../core/rail'
 import { railView } from '../core/railgraph'
 import type { GroupView } from '../core/railgraph'
-import { railLayered } from '../core/raillayers'
+import { RAIL_CANVAS, railLayered } from '../core/raillayers'
 import { GROUP_COLOR, GROUP_MARK, groupWord, lineColor, railSvg, railText, STATE_COLOR, STATE_MARK } from '../core/railmap'
 import { clip, fmtAge, modelColor, rowText, spinner } from '../core/style'
 import type { Switches } from '../core/switches'
@@ -139,7 +139,7 @@ export async function railBody($: EngineInterface, e: RenderInput<'Pane'>, s: Sw
       {r.derived === 'added' && k.notice('rail:added', 'This plan had no run-graph block: one was made from its group headers and added at its end.')}
       {r.derived === 'shown' && k.notice('rail:shown', 'This plan has no run-graph block. The map is read from its group headers; the block is added when you run the plan with a do command or name it with /railmap.')}
       {map !== undefined && Svg !== undefined && (
-        <Box alignSelf="flex-start" backgroundColor={BACKDROP}>
+        <Box alignSelf="flex-start" backgroundColor={style === 'metro' ? BACKDROP : RAIL_CANVAS}>
           <Svg source={map.source} alt={map.alt} width={map.width} height={map.height} isInteractive />
         </Box>
       )}

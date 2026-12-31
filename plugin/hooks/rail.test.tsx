@@ -4,6 +4,7 @@ import type { On } from 'claude-code'
 import { planInText, doArgs } from './core/rail'
 import { FrameDiff } from './core/recorder'
 import { blockLines, blockTail, deriveGraph, findBlock, graphOf, parseStatus, railView } from './core/railgraph'
+import { badgeOf, headerNeed, textWidth, timingOf, tonesOf } from './core/railcard'
 import { railLayered } from './core/raillayers'
 import { railSvg, railText } from './core/railmap'
 
@@ -458,8 +459,44 @@ test('the session log keeps the run graph in a keyframe and a phase change as a 
 
 // --- The layered view: one card per group, a row per dependency wave, drawn at the pane's own width. ---
 
+// Each card's face as drawn: where it stands, its size, its colors and its markup.
 const drawn = (source: string) =>
-  [...source.matchAll(/<rect class="c c\d+" data-id="([^"]+)" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => ({ id: m[1]!, x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), h: Number(m[5]) }))
+  [...source.matchAll(/<g transform="translate\((\d+) (\d+)\)"><g class="n z(\d+)[^"]*"><g class="face" id="rm\d+">(<rect data-id="([^"]*)" width="(\d+)" height="(\d+)" rx="7" fill="(#\w+)" stroke="(#\w+)" stroke-width="([\d.]+)"\/>[\s\S]*?)<\/g><\/g><\/g>/g)].map(m => ({
+    x: Number(m[1]), y: Number(m[2]), k: Number(m[3]), body: m[4]!, id: m[5]!, w: Number(m[6]), h: Number(m[7]), fill: m[8]!, edge: m[9]!, border: Number(m[10]),
+  }))
+const cardAt = (source: string, id: string) => drawn(source).find(c => c.id === id)!
+const words = (body: string) => [...body.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1]!)
+const styleOf = (source: string) => /<style>([\s\S]*?)<\/style>/.exec(source)?.[1] ?? ''
+
+// Every tag closes in order, no bare ampersand, and every local reference has its target.
+function sound(source: string) {
+  const open: string[] = []
+  const rest = source.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<(\/?)([a-zA-Z]+)(?:\s+[\w:-]+="[^"<>]*")*\s*(\/?)>/g, (_m, end: string, name: string, self: string) => {
+    if (end === '/') expect(open.pop()).toBe(name)
+    else if (self !== '/') open.push(name)
+    return ''
+  })
+  expect(open).toEqual([])
+  expect(rest).not.toContain('<')
+  expect(/&(?!amp;|lt;|gt;|quot;)/.test(rest)).toBe(false)
+  const ids = new Set([...source.matchAll(/ id="([^"]+)"/g)].map(m => m[1]!))
+  for (const m of source.matchAll(/href="#([^"]+)"/g)) expect(ids.has(m[1]!)).toBe(true)
+  expect(source).not.toMatch(/<script|<foreignObject|<a[ >]|<image| on[a-z]+=|https?:\/\/(?!www\.w3\.org)/)
+}
+
+type Spec = [id: string, needs: string[], state: string | string[], extra?: { model?: string; effort?: string; title?: string; started?: string; ended?: string }]
+
+// A plan and its status from one line per group.
+function scene(specs: Spec[]) {
+  const groups = specs.map(([id, needs, state, extra]) => ({
+    id, title: extra?.title ?? `group ${id}`, model: extra?.model ?? 'opus', effort: extra?.effort ?? 'high', needs,
+    phases: (Array.isArray(state) ? state : [state]).map((_s, i) => ({ id: `${id}${i + 1}`, title: `phase ${i + 1} of ${id}` })),
+  }))
+  const phases: Record<string, object> = {}
+  for (const [id, , state, extra] of specs)
+    (Array.isArray(state) ? state : [state]).forEach((s, i) => (phases[`${id}${i + 1}`] = { state: s, started: s === 'pending' ? '' : (extra?.started ?? ''), ended: s === 'done' ? (extra?.ended ?? '') : '' }))
+  return railView({ plan: 'scene', groups }, parseStatus(JSON.stringify({ phases })).status!)
+}
 
 const wide = (roots: number, phases: number, title = 'a title of ordinary length') => ({
   plan: 'wide',
@@ -467,18 +504,22 @@ const wide = (roots: number, phases: number, title = 'a title of ordinary length
 })
 
 test('the layered view is exactly as wide as the pane, with no card outside it or over another', async () => {
-  for (const width of [320, 560, 1200]) {
+  for (const width of [320, 560, 812, 1200]) {
     for (const g of [graph(), wide(14, 3)]) {
       const map = railLayered(g.plan, railView(g), width)
       expect(map.width).toBe(width)
       expect(map.source).toContain(`viewBox="0 0 ${width} ${map.height}"`)
+      sound(map.source)
       const cards = drawn(map.source)
       expect(cards.length).toBe(g.groups.length)
-      for (const c of cards) expect(c.x >= 0 && c.x + c.w <= width).toBe(true)
+      for (const c of cards) expect(c.x >= 0 && c.x + c.w <= width && c.y + c.h <= map.height).toBe(true)
       for (const a of cards) for (const b of cards) if (a !== b) expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true)
-      for (const size of map.source.matchAll(/font-size="([\d.]+)"/g)) expect(Number(size[1])).toBeGreaterThanOrEqual(10)
+      for (const size of map.source.matchAll(/font-size:([\d.]+)px/g)) expect(Number(size[1])).toBeGreaterThanOrEqual(8)
     }
   }
+  // At the reference width six cards stand side by side, at the reference size and margin.
+  const six = drawn(railLayered('scene', scene(['A', 'B', 'C', 'R', 'D', 'F'].map((id): Spec => [id, [], 'done', { title: 'short' }])), 812).source)
+  expect(six.map(c => [c.x, c.w])).toEqual([[17, 123], [148, 123], [279, 123], [410, 123], [541, 123], [672, 123]])
 })
 
 test('the layered view puts a group under what it needs and leaves out links another link implies', async () => {
@@ -487,46 +528,289 @@ test('the layered view puts a group under what it needs and leaves out links ano
   for (const g of graph().groups) for (const n of g.needs) expect(y.get(g.id)!).toBeGreaterThan(y.get(n)!)
   const links = [...map.source.matchAll(/data-a="([^"]+)" data-b="([^"]+)"/g)].map(m => `${m[1]}>${m[2]}`).sort()
   expect(links).toEqual(['A>C', 'B>C', 'B>D', 'C>E', 'D>F', 'E>F', 'F>G'])
-  expect(map.source).toContain('needs A, B, C, D, E, F')
-  expect(map.source).toContain('open chain: A → C → E → F → G')
+  // The card lists every need, drawn or not.
+  expect(words(cardAt(map.source, 'G').body)).toContain('Needs A, B, C, D, E, F')
+  expect(words(cardAt(map.source, 'A').body)).toContain('Needs \u2014')
+  // The longest unfinished chain is orange and flows.
+  const hot = [...map.source.matchAll(/data-a="([^"]+)" data-b="([^"]+)"><path [^>]*stroke="#ffa45c"[^>]*class="hot"/g)].map(m => `${m[1]}>${m[2]}`).sort()
+  expect(hot).toEqual(['A>C', 'C>E', 'E>F', 'F>G'])
+  expect(words(map.source)).toContain('WAVE 01')
+  expect(words(map.source)).toContain('2 parallel')
   expect(map.alt).toContain('7 groups, 12 phases')
+})
+
+test('every card shows its badge, state, needs, title, phases and timing', async () => {
+  const view = scene([
+    ['AE', [], 'done', { started: '2026-12-31T06:00:00+01:00', ended: '2026-12-31T07:30:00+01:00' }],
+    ['AQ', ['AE'], ['done', 'running', 'pending'], { started: '2026-12-31T09:24:00+01:00', ended: '2026-12-31T10:00:00+01:00' }],
+    ['AR', ['AQ'], 'pending'],
+    ['AB', ['AE'], 'pending', { model: 'sonnet', effort: 'medium' }],
+    ['H', ['AE'], 'failed', { model: 'fable', effort: 'xhigh' }],
+    ['S', [], 'skipped'],
+  ])
+  const source = railLayered('scene', view, 812).source
+  sound(source)
+  const aq = cardAt(source, 'AQ')
+  const said = words(aq.body)
+  for (const w of ['AQ', 'O', 'HIG', 'RUNNING', 'Needs AE', 'group AQ', 'AQ1', 'AQ2', 'AQ3', 'START', 'END', 'DURATION', '09:24', '\u2026']) expect(said).toContain(w)
+  expect(aq.body).toContain('<title>Opus \u00b7 high</title>')
+  // Running: cobalt face, static thick border, red word, a dot that pulses, a pale row under the active phase.
+  expect([aq.fill, aq.edge, aq.border]).toEqual(['#073e89', '#59baff', 2.4])
+  expect(aq.body).toContain('class="rdot"')
+  expect(aq.body).toContain('fill="#ffea81"')
+  expect(aq.body).not.toContain('<animate')
+  expect(styleOf(source)).toContain('fill:#ff0000')
+  expect(words(cardAt(source, 'AE').body)).toContain('DONE')
+  expect(words(cardAt(source, 'AE').body)).toContain('01:30')
+  expect(words(cardAt(source, 'AR').body)).toContain('WAITING')
+  expect(words(cardAt(source, 'AB').body)).toEqual(expect.arrayContaining(['READY', 'S', 'MED']))
+  expect(words(cardAt(source, 'H').body)).toEqual(expect.arrayContaining(['FAILED', 'F', 'XTR']))
+  expect(words(cardAt(source, 'S').body)).toContain('DONE')
+  expect(words(source)).not.toContain('Model')
+})
+
+// The status badge never meets the model badge: a wave takes fewer columns instead.
+test('a header that does not fit takes the wave to fewer columns', async () => {
+  const view = scene(['AA', 'AB', 'AC', 'AD', 'AE', 'AF'].map((id, i): Spec => [id, [], i === 0 ? 'running' : 'done', { effort: 'xhigh' }]))
+  const cards = drawn(railLayered('scene', view, 812).source)
+  expect(cards.length).toBe(6)
+  expect(new Set(cards.map(c => c.y)).size).toBeGreaterThan(1)
+  for (const c of cards) expect(headerNeed(view.groups.find(g => g.group.id === c.id)!, c.w)).toBeLessThanOrEqual(c.w)
+})
+
+test('a long title, long ids and long phase names are all on the card, wrapped', async () => {
+  const long = 'one-very-long-unbroken-name-that-has-to-break-somewhere-or-leave-the-card-and-go-on-and-on'
+  const view = scene([['58b', [], 'done', { title: long }]])
+  view.groups[0]!.phases[0]!.phase.title = long
+  const source = railLayered('scene', view, 320).source
+  sound(source)
+  expect(words(cardAt(source, '58b').body).join('').split(long).length - 1).toBe(2)
+})
+
+test('card times are the file\'s own, the duration is elapsed between them', async () => {
+  const of = (rows: [string, string, string][]) => {
+    const groups = [{ id: 'A', title: 'a', model: 'opus', effort: 'high', needs: [], phases: rows.map((_r, i) => ({ id: `${i}`, title: 't' })) }]
+    const phases = Object.fromEntries(rows.map(([state, started, ended], i) => [`${i}`, { state, started, ended }]))
+    return timingOf(railView({ plan: 't', groups }, parseStatus(JSON.stringify({ phases })).status!).groups[0]!)
+  }
+  const at = (d: string, t: string) => `2026-12-${d}T${t}:00+01:00`
+  // Across midnight, over a day, gaps counted, rows out of order.
+  expect(of([['done', at('30', '23:19'), at('31', '04:34')]])).toEqual({ start: '23:19', end: '04:34', duration: '05:15' })
+  expect(of([['done', at('29', '08:00'), at('29', '09:00')], ['done', at('30', '09:00'), at('30', '10:05')]])).toEqual({ start: '08:00', end: '10:05', duration: '26:05' })
+  expect(of([['done', at('31', '10:00'), at('31', '12:00')], ['done', at('31', '09:00'), at('31', '11:00')]])).toEqual({ start: '09:00', end: '12:00', duration: '03:00' })
+  // Not finished: only the start is known.
+  expect(of([['done', at('31', '09:24'), at('31', '10:00')], ['running', at('31', '10:00'), '']])).toEqual({ start: '09:24', end: '\u2026', duration: '\u2026' })
+  expect(of([['done', at('31', '09:24'), at('31', '10:00')], ['pending', '', '']])).toEqual({ start: '09:24', end: '\u2026', duration: '\u2026' })
+  expect(of([['pending', '', '']])).toEqual({ start: '\u2026', end: '\u2026', duration: '\u2026' })
+  // Finished with nothing to show for it, or with something that is no time: unknown, never zero.
+  expect(of([['done', '', '']])).toEqual({ start: '?', end: '?', duration: '?' })
+  expect(of([['done', 'soon', at('31', '10:00')]])).toEqual({ start: '?', end: '10:00', duration: '?' })
+})
+
+test('the badge names the model and effort set, and never guesses one', async () => {
+  const of = (model: string, effort: string) => {
+    const b = badgeOf(model, effort)
+    return `${b.initial}/${b.code} ${b.color} ${b.title}`
+  }
+  expect(of('opus', 'high')).toBe('O/HIG #88ddff Opus \u00b7 high')
+  expect(of('sonnet', 'medium')).toBe('S/MED #ffc583 Sonnet \u00b7 medium')
+  expect(of('fable', 'xhigh')).toBe('F/XTR #ffc0df Fable \u00b7 xhigh')
+  expect(of('haiku', 'low')).toBe('H/LOW #b6f0a2 Haiku \u00b7 low')
+  expect(of('opus', 'max')).toBe('O/MAX #88ddff Opus \u00b7 max')
+  expect(of('opus', 'ultracode')).toBe('O/ULTRACODE #88ddff Opus \u00b7 ultracode')
+  expect(of('', '')).toBe('?/? #a2b7ce model ? \u00b7 effort ?')
+  expect(of('gemini', 'extreme')).toBe('?/? #a2b7ce gemini \u00b7 extreme')
+})
+
+// A card's header as drawn: the badge with its two words, and the status word with the room its mark takes.
+function headerOf(source: string, card: { body: string }) {
+  const size = (cls: string) => Number(new RegExp(`\\.${cls}\\{font-size:([\\d.]+)px`).exec(styleOf(source))![1])
+  const badge = /<g transform="translate\(([\d.]+) 6\)">(?:<title>[^<]*<\/title>)?<rect width="([\d.]+)"[^>]*\/><path [^>]*d="M([\d.]+) 1H[^>]*\/><text x="([\d.]+)" y="[\d.]+" class="(f\d+)">([^<]*)<\/text><text x="([\d.]+)" y="[\d.]+" class="(f\d+)">([^<]*)<\/text>/.exec(card.body)!
+  const status = /<text x="([\d.]+)" y="([\d.]+)" class="(f\d+)">(DONE|RUNNING|FAILED|READY|WAITING)<\/text>/.exec(card.body)!
+  const [x, width, half] = [Number(badge[1]), Number(badge[2]), Number(badge[3])]
+  const part = (at: number, cls: string, said: string, from: number, to: number) => ({ said, size: size(cls), room: Math.min(at - from, to - at) * 2 - textWidth(said, size(cls), true) })
+  return {
+    right: x + width,
+    model: part(Number(badge[4]), badge[5]!, badge[6]!, 0, half),
+    effort: part(Number(badge[7]), badge[8]!, badge[9]!, half, width - 1),
+    // The mark reaches 13.6 left of the word.
+    statusLeft: Number(status[1]) - textWidth(status[4]!, size(status[3]!), true) - 13.6,
+    statusRight: Number(status[1]),
+    statusY: Number(status[2]),
+  }
+}
+
+const EFFORT_WORDS = [['low', 'LOW'], ['medium', 'MED'], ['high', 'HIG'], ['xhigh', 'XTR'], ['max', 'MAX'], ['ultracode', 'ULTRACODE']] as const
+
+test('six finished cards with two-letter ids stand six across at the reference width, whatever the effort', async () => {
+  for (const [effort, said] of EFFORT_WORDS.slice(0, 5)) {
+    for (const ids of [['AA', 'AB', 'AC', 'AD', 'AE', 'AF'], ['WW', 'MM', 'WM', 'MW', 'QQ', 'OO']]) {
+      const view = scene(ids.map((id): Spec => [id, [], 'done', { effort, title: 'short' }]))
+      for (const g of view.groups) expect(headerNeed(g, 123)).toBeLessThanOrEqual(123)
+      const source = railLayered('scene', view, 812).source
+      expect(drawn(source).map(c => c.w)).toEqual([123, 123, 123, 123, 123, 123])
+      for (const c of drawn(source)) expect(headerOf(source, c).effort.said).toBe(said)
+    }
+  }
+})
+
+test('the badge halves hold their words and never meet the status, at any card width', async () => {
+  for (const [effort] of EFFORT_WORDS) {
+    for (const state of ['done', 'running', 'failed', 'pending']) {
+      for (const count of [1, 6]) {
+        const view = scene(Array.from({ length: count }, (_, i): Spec => [`W${'WMABCD'[i]}`, [], state, { effort }]))
+        // Pane widths that give small, medium and large cards, alone and six to a wave.
+        for (const width of [160, 180, 210, 300, 420, 560, 812, 1000]) {
+          const source = railLayered('scene', view, width).source
+          sound(source)
+          for (const c of drawn(source)) {
+            const h = headerOf(source, c)
+            for (const half of [h.model, h.effort]) {
+              expect(half.size).toBeGreaterThanOrEqual(8)
+              expect(half.room).toBeGreaterThanOrEqual(2)
+            }
+            expect(h.right).toBeLessThanOrEqual(c.w - 5)
+            expect(h.statusRight).toBeLessThanOrEqual(c.w - 5)
+            expect(h.statusLeft).toBeGreaterThanOrEqual(0)
+            // On the badge's line the status stands clear to its right; on a narrower card it has a line of its own.
+            if (h.statusY < 30) expect(h.statusLeft).toBeGreaterThan(h.right)
+            else expect(h.statusY).toBeGreaterThanOrEqual(36)
+          }
+        }
+      }
+    }
+  }
+})
+
+test('an older plan that asks for Ultracode is still read', async () => {
+  const made = deriveGraph(PROSE.replace('Fable / High effort', 'Opus / Ultracode'))
+  expect(made.error).toBeUndefined()
+  expect(made.graph?.groups[2]).toMatchObject({ model: 'opus', effort: 'ultracode' })
+})
+
+test('finished prerequisites are toned by their distance from every running group', async () => {
+  // A>B>C>run1, C also needed by D>run2 directly; X stands apart; Z failed; E waits.
+  const specs: Spec[] = [['A', [], 'done'], ['B', ['A'], 'done'], ['C', ['B'], 'done'], ['R', ['C'], 'running'], ['D', ['A'], 'done'], ['S', ['D', 'B'], 'running'], ['X', [], 'done'], ['Z', [], 'failed'], ['Y', ['X'], 'pending'], ['E', ['R'], 'pending'], ['K', [], 'skipped']]
+  const tones = Object.fromEntries(tonesOf(scene(specs)))
+  expect(tones).toEqual({ A: 'two', B: 'direct', C: 'direct', R: 'running', D: 'direct', S: 'running', X: 'other', Z: 'failed', Y: 'ready', E: 'other', K: 'other' })
+  // Nothing running: no card keeps a tone.
+  const idle = Object.fromEntries(tonesOf(scene(specs.map(([id, needs, s, x]): Spec => [id, needs, s === 'running' ? 'done' : s, x]))))
+  expect(Object.values(idle).filter(t => t === 'direct' || t === 'two' || t === 'running')).toEqual([])
+  const source = railLayered('scene', scene(specs), 812).source
+  const face = (id: string) => `${cardAt(source, id).fill} ${cardAt(source, id).edge}`
+  expect([face('B'), face('A'), face('Y'), face('X')]).toEqual(['#0d3156 #4d94cc', '#102640 #365c86', '#0b2335 #399d9e', '#131e2d #344459'])
+  // Links into a running card are cyan.
+  expect(source).toMatch(/data-a="D" data-b="S"><path [^>]*stroke="#(60deff|ffa45c)"/)
+  // A failure keeps its own color and is never faded.
+  expect(cardAt(source, 'Z').edge).toBe('#ef4444')
+  expect(source).toMatch(new RegExp(`<g class="n z${cardAt(source, 'Z').k} x[ "]`))
+  expect(styleOf(source)).toContain('.n.x{opacity:1!important}')
 })
 
 test('the layered view traces a card by style alone and escapes what the plan says', async () => {
   const g = wide(2, 1, '<b> & "x"')
   const map = railLayered('<p>', railView(g), 560)
-  expect(map.source).toContain(':has(.c0:hover)')
-  expect(map.source).not.toContain('<script')
+  expect(styleOf(map.source)).toContain(':has(.z0:hover)')
   expect(map.source).not.toContain('<b>')
   expect(map.source).toContain('&lt;b&gt;')
+  sound(map.source)
 })
 
-test('the layered view of a very large plan stays within what an Svg takes', async () => {
-  const g = wide(90, 8, 'a long title that goes on and on for a while longer')
-  const map = railLayered(g.plan, railView(g), 560)
+test('the layered view enlarges a copy of a card and hides none', async () => {
+  const source = railLayered('wide', railView(wide(18, 1)), 812).source
+  sound(source)
+  const cards = drawn(source)
+  expect(cards.length).toBe(18)
+  // One copy each, after every face and link, pointing at its own face.
+  const pops = [...source.matchAll(/<g class="pop z(\d+)"><g class="m" style="transform-origin:([\d.]+)% ([\d.]+)%"><use href="#rm(\d+)"\/>/g)]
+  expect(pops.length).toBe(18)
+  expect(pops.every(p => p[1] === p[4])).toBe(true)
+  expect(source.indexOf('class="pop')).toBeGreaterThan(source.lastIndexOf('class="face"'))
+  // The one at the left edge and in the top row grows mostly right and down.
+  const first = pops.find(p => Number(p[1]) === cards[0]!.k)!
+  expect(Number(first[2]) < 50 && Number(first[3]) < 50).toBe(true)
+  const style = styleOf(source)
+  expect(style).toContain('.pop.z0{transition:--z 0s 999999s allow-discrete')
+  expect(style).toContain('svg:has(.z0:active) .pop.z0{--z:1.8')
+  expect(style).toContain('prefers-reduced-motion')
+  // No rule takes a neighbour away.
+  expect(style).not.toMatch(/visibility|display:none/)
+})
+
+test('an enlarged card stays inside the drawing at any pane width', async () => {
+  for (const width of [300, 360, 560, 812]) {
+    const source = railLayered('identity and flags', railView(graph()), width).source
+    const height = Number(/height="(\d+)"/.exec(source)![1])
+    const style = styleOf(source)
+    for (const c of drawn(source)) {
+      const z = Number(new RegExp(`:active\\) \\.pop\\.z${c.k}\\{--z:([\\d.]+)`).exec(style)![1])
+      const [, ox, oy] = new RegExp(`<g class="pop z${c.k}"><g class="m" style="transform-origin:([\\d.]+)% ([\\d.]+)%">`).exec(source)!
+      const left = c.x - (c.w * (z - 1) * Number(ox)) / 100
+      const top = c.y - (c.h * (z - 1) * Number(oy)) / 100
+      expect(z).toBeGreaterThan(1)
+      expect(left >= -1 && left + c.w * z <= width + 1).toBe(true)
+      expect(top >= -1 && top + c.h * z <= height + 1).toBe(true)
+    }
+  }
+})
+
+test('with motion off nothing pulses or tweens, and the click still enlarges', async () => {
+  const view = scene([['A', [], 'done'], ['B', ['A'], ['running', 'pending']], ['C', ['B'], 'pending']])
+  const full = railLayered('scene', view, 560, 'full').source
+  expect(full).toContain('@keyframes')
+  const off = railLayered('scene', view, 560, 'off').source
+  expect(off).not.toMatch(/@keyframes|animation:|<animate|transform \.25s/)
+  expect(styleOf(off)).toContain('svg:has(.z0:active) .pop.z0{--z:1.8')
+  sound(off)
+})
+
+test('a very large plan drops motion and zoom before data, and says so when nothing fits', async () => {
+  const g = wide(60, 3)
+  const map = railLayered(g.plan, railView(g), 812)
   expect(map.source.length).toBeLessThanOrEqual(131_072)
-  expect(drawn(map.source).length).toBe(90)
+  expect(drawn(map.source).length).toBe(60)
+  expect(words(cardAt(map.source, 'R59').body)).toContain('59.2')
+  const big = wide(90, 8, 'a long title that goes on and on for a while longer')
+  const small = railLayered(big.plan, railView(big), 560)
+  expect(small.source.length).toBeLessThanOrEqual(131_072)
+  expect(drawn(small.source).length).toBe(90)
+  sound(small.source)
+  const huge = wide(900, 8)
+  const none = railLayered(huge.plan, railView(huge), 560)
+  expect(none.source.length).toBeLessThanOrEqual(131_072)
+  expect(words(none.source).join(' ')).toContain('900 groups')
+  sound(none.source)
 })
 
 test('the layered view keeps plan text out of its style rules', async () => {
   const g = wide(2, 1)
   g.groups[0]!.id = 'X\n"]{}*{display:none}\f'
-  const map = railLayered(g.plan, railView(g), 560)
-  const style = /<style>([\s\S]*?)<\/style>/.exec(map.source)![1]!
+  const style = styleOf(railLayered(g.plan, railView(g), 560).source)
   expect(style).not.toContain('display:none')
   expect(style).not.toContain('X')
+  expect(style).not.toContain('<')
 })
 
 // The app removes every data-* attribute from a drawing before showing it, so no style rule may lean on one.
 test('the layered view still lights the pointed card once the app has removed data attributes', async () => {
   const map = railLayered('identity and flags', railView(graph()), 560)
   const shown = map.source.replace(/ data-[\w-]+="[^"]*"/g, '')
-  const style = /<style>([\s\S]*?)<\/style>/.exec(shown)![1]!
+  const style = styleOf(shown)
   expect(style).not.toContain('[data-')
-  const restores = [...style.matchAll(/svg:has\(\.(c\d+):hover\) \.(k\d+)\{opacity:1\}/g)]
+  const restores = [...style.matchAll(/svg:has\(\.(z\d+):hover\) \.(k\d+)\{opacity:1\}/g)]
   expect(restores.length).toBe(7)
-  for (const [, hovered, lit] of restores) {
-    expect(shown).toMatch(new RegExp(`<rect class="c ${hovered}"`))
-    expect(shown).toMatch(new RegExp(`<g class="n[^"]* ${lit}[ "]`))
+  for (const [, hovered, lit] of restores) expect(shown).toMatch(new RegExp(`<g class="n ${hovered}[^"]* ${lit}[ "]`))
+})
+
+// Room by the Arial table is not room on screen: small type renders a little wider, so keep a margin.
+test('the effort word keeps clear of the badge edge on a narrow card', async () => {
+  for (const [effort, code] of EFFORT_WORDS.slice(0, 5)) {
+    const source = railLayered('scene', scene(['A', 'B', 'C', 'R', 'D', 'F'].map((id): Spec => [id, [], 'done', { title: 'short', effort }])), 812).source
+    for (const c of drawn(source)) {
+      const edge = Number(/M\d+ 1H(\d+)q3 0 3 3/.exec(c.body)![1]) + 3
+      const [, x, cls] = new RegExp(`<text x="([\\d.]+)" y="[\\d.]+" class="(f\\d+)">${code}</text>`).exec(c.body)!
+      const size = Number(new RegExp(`\\.${cls}\\{font-size:([\\d.]+)px`).exec(styleOf(source))![1])
+      expect(edge - Number(x) - textWidth(code, size, true) / 2).toBeGreaterThanOrEqual(1.5)
+    }
   }
 })

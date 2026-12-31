@@ -118,7 +118,7 @@ Every HTTP call with status, size and duration. Export as CSV or JSON.
 
 ## Railmap
 
-The tab shows the run graph in one of two drawings. **Layered** (first shown) has a card per group and a row per dependency wave, at the pane's own width; point at a card to trace what it needs and unlocks. **Metro** has a line per group and a station per phase.
+The tab shows the run graph in one of two drawings. **Layered** (first shown) has a card per group and a row per dependency wave, at the pane's own width. Each card shows its model and effort, state, needs, phases, and start, end and duration. The running card is cobalt blue; the finished cards it waited for are toned two steps back. Point at a card to trace what it needs and unlocks; click it to enlarge it until the pointer leaves. **Metro** has a line per group and a station per phase.
 
 It draws the `yaml` block of a plan whose first line is `# run-graph v1`, and reads progress from `<plan name>.status.json` beside it. With `railGenerate` on (default), a plan you name that has no block gets one appended, made from its group headers. Nothing else in the file changes.
 
